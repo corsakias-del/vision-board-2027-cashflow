@@ -330,7 +330,7 @@
   <section id="tab-byproject" class="tab-section card">
     <div class="row" style="justify-content:space-between">
       <h2 style="margin:0">Συγκεντρωτική Εικόνα ανά Έργο</h2>
-      <span class="sub">Ομαδοποιεί αυτόματα Πληρωμές, Υλικά, Βοηθό &amp; Έξοδα ανά έργο</span>
+      <span class="sub">Ομαδοποιεί Πληρωμές, Υλικά &amp; Έξοδα ανά έργο (ο βοηθός προσμετράται μόνο σε υπαρκτά έργα · η μισθωτή εργασία και η επιστροφή ΦΠΑ μένουν ως πληροφορία)</span>
     </div>
     <div class="grid" id="projectSummaryKpis" style="margin-top:8px"></div>
     <div class="filter-bar">
@@ -377,7 +377,7 @@
         <select id="paySource">
           <option>Νέα Εγκατάσταση / Ανακαίνιση</option>
           <option>Βλάβη / Συντήρηση</option>
-          <option value="Ημερομίσθιο">Ημερομίσθιο (καθαρό στο χέρι)</option>
+          <option value="Ημερομίσθιο">Μισθωτή εργασία / Ημερομίσθιο (καθαρό στο χέρι)</option>
           <option>ΥΔΕ / Πιστοποιητικό</option>
           <option>Συνεργασία / Υπεργολαβία</option>
           <option value="επιστροφή φπα">επιστροφή φπα (παλαιές εγγραφές)</option>
@@ -723,7 +723,8 @@
   var INCOME_DESCRIPTIONS = {
     'Νέα Εγκατάσταση / Ανακαίνιση':'Έσοδα από ολοκληρωμένα έργα και ανακαινίσεις.',
     'Βλάβη / Συντήρηση':'Επισκευές, αποκαταστάσεις βλαβών & συντηρήσεις.',
-    'Ημερομίσθιο':'Καθαρή αμοιβή εργασίας στο χέρι.',
+    'Ημερομίσθιο':'Προέλευση από μισθωτή εργασία (καθαρή αμοιβή στο χέρι).',
+    'Μισθωτή εργασία':'Προέλευση από μισθωτή εργασία (καθαρή αμοιβή στο χέρι).',
     'ΥΔΕ / Πιστοποιητικό':'Έλεγχοι & εκδόσεις ΥΔΕ.',
     'Συνεργασία / Υπεργολαβία':'Αμοιβές από συνεργάτες ή υπεργολαβίες.',
     'επιστροφή φπα':'Καταχωρημένη παλαιά εγγραφή επιστροφής ΦΠΑ.'
@@ -963,12 +964,23 @@
     }
   }
 
+  function isInfoOnlyPayment(p){
+    if(!p) return true;
+    var srcLow = normText(p.source);
+    return p.kind === 'wage' || srcLow === 'ημερομίσθιο' || srcLow === 'μισθωτή εργασία' || srcLow === 'επιστροφή φπα';
+  }
+  function getIncomeDisplayLabel(cat){
+    if(normText(cat) === 'ημερομίσθιο') return 'Μισθωτή εργασία (Ημερομίσθιο)';
+    return cat;
+  }
+
   function updateProjectDatalist(){
     var dl = document.getElementById('projectDatalist');
     if(!dl) return;
     var map = {};
-    ['payments','expenses','helper','materials'].forEach(function(k){
+    ['payments','expenses','materials'].forEach(function(k){
       (state[k]||[]).forEach(function(r){
+        if(k === 'payments' && isInfoOnlyPayment(r)) return;
         var raw = String(r && r.project || '').trim();
         if(!raw) return;
         var key = normText(raw);
@@ -1352,6 +1364,7 @@
       return map[key];
     }
     state.payments.forEach(function(p){
+      if(isInfoOnlyPayment(p)) return;
       if(scope === 'year' && (p.date||'').slice(0,4) !== selectedYear) return;
       var entry = ensure(p.project);
       var c = calcPayment(p);
@@ -1370,12 +1383,6 @@
       entry.materials += Number(m.cost)||0;
       entry.count++;
     });
-    state.helper.forEach(function(h){
-      if(scope === 'year' && (h.date||'').slice(0,4) !== selectedYear) return;
-      var entry = ensure(h.project);
-      entry.helper += Number(h.amount)||0;
-      entry.count++;
-    });
     state.expenses.forEach(function(e){
       if(isVatPaymentCategory(e.category)) return;
       if(scope === 'year' && (e.date||'').slice(0,4) !== selectedYear) return;
@@ -1383,6 +1390,16 @@
       var entry = ensure(e.project);
       entry.expenses += Number(e.amount)||0;
       entry.count++;
+    });
+    // Ο βοηθός δεν δημιουργεί ξεχωριστό έργο στη σύνοψη — προσμετράται μόνο αν το έργο υπάρχει ήδη
+    state.helper.forEach(function(h){
+      if(scope === 'year' && (h.date||'').slice(0,4) !== selectedYear) return;
+      var trimmed = String(h.project||'').trim();
+      if(!trimmed) return;
+      var key = normText(trimmed);
+      if(!map[key]) return;
+      map[key].helper += Number(h.amount)||0;
+      map[key].count++;
     });
     var list = Object.keys(map).map(function(k){
       var x = map[k];
@@ -1458,7 +1475,7 @@
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Καθαρό Κέρδος Έργων</div><div class="kpi '+(tProf>=0?'ok':'')+'" style="font-size:19px">'+fmt(tProf)+'</div></div>';
 
     document.getElementById('projSummaryStats').textContent = rows.length + ' γραμμές' + (scope==='year'?' ('+selectedYear+')':'');
-    document.getElementById('byProjectNote').textContent = 'Υπολογισμός κέρδους: Καθαρά έσοδα (χωρίς ΦΠΑ) − Υλικά − Βοηθός − Έξοδα έργου. Κλικ σε όνομα έργου για φιλτράρισμα στις Πληρωμές.';
+    document.getElementById('byProjectNote').textContent = 'Υπολογισμός κέρδους: Καθαρά έσοδα (χωρίς ΦΠΑ) − Υλικά − Βοηθός − Έξοδα έργου. Οι καταχωρήσεις βοηθού δεν δημιουργούν ξεχωριστό έργο (μετρούν μόνο αν το έργο υπάρχει ήδη). Εξαιρούνται η μισθωτή εργασία/ημερομίσθιο και η επιστροφή ΦΠΑ.';
   }
 
   function exportAnnualAccountant(year){
@@ -1942,7 +1959,7 @@
       }
 
       var incKeys = Object.keys(incByCatYear);
-      document.getElementById('annualIncomeBody').innerHTML = incKeys.length ? incKeys.map(function(cat){ return '<tr><td><strong>'+esc(cat)+'</strong></td><td class="sub">'+esc(INCOME_DESCRIPTIONS[cat]||'Έσοδο δραστηριότητας.')+'</td><td class="ok">'+fmt(incByCatYear[cat])+'</td></tr>'; }).join('') : '<tr><td colspan="3" class="sub">Δεν υπάρχουν καταχωρημένα έσοδα για το έτος.</td></tr>';
+      document.getElementById('annualIncomeBody').innerHTML = incKeys.length ? incKeys.map(function(cat){ return '<tr><td><strong>'+esc(getIncomeDisplayLabel(cat))+'</strong></td><td class="sub">'+esc(INCOME_DESCRIPTIONS[cat]||'Έσοδο δραστηριότητας.')+'</td><td class="ok">'+fmt(incByCatYear[cat])+'</td></tr>'; }).join('') : '<tr><td colspan="3" class="sub">Δεν υπάρχουν καταχωρημένα έσοδα για το έτος.</td></tr>';
 
       var expKeys = Object.keys(expByCatYear);
       document.getElementById('annualExpenseBody').innerHTML = expKeys.length ? expKeys.map(function(cat){ var desc = EXPENSE_DESCRIPTIONS[cat] || (isVariableFixed(cat)?'Μεταβλητό λειτουργικό έξοδο.':'Σταθερό πάγιο έξοδο.'); return '<tr><td><strong>'+esc(cat)+'</strong></td><td class="sub">'+esc(desc)+'</td><td class="bad">'+fmt(expByCatYear[cat])+'</td></tr>'; }).join('') : '<tr><td colspan="3" class="sub">Δεν υπάρχουν καταχωρημένα έξοδα για το έτος.</td></tr>';
