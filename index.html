@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TN // Έλεγχος Ταμείου & Έργων</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --bg:#121316;
+      --panel:#1b1d22;
+      --panel-2:#23262d;
+      --text:#f3f4f6;
+      --muted:#9ca3af;
+      --line:#323640;
+      --accent:#f97316;
+      --accent-2:#ea580c;
+      --ok:#22c55e;
+      --warn:#eab308;
+      --bad:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      background:var(--bg);color:var(--text);line-height:1.45;
+    }
+    header{
+      position:sticky;top:0;z-index:10;
+      background:rgba(18,19,22,.94);backdrop-filter:blur(8px);
+      border-bottom:2px solid var(--accent);padding:12px 16px;
+      display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+    }
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{
+      width:38px;height:38px;border-radius:8px;background:var(--accent);color:#111;
+      font-weight:800;display:grid;place-items:center;letter-spacing:-.5px;
+    }
+    .brand h1{margin:0;font-size:16px}
+    .brand small{color:var(--muted);display:block;font-size:12px}
+    nav{display:flex;flex-wrap:wrap;gap:6px}
+    button,input,select,textarea{
+      font:inherit;color:var(--text);background:var(--panel-2);
+      border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    }
+    button{cursor:pointer;font-weight:600}
+    button.primary{background:var(--accent);color:#111;border-color:var(--accent)}
+    button.primary:hover{background:var(--accent-2)}
+    button.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:2px 6px}
+    button.ghost:hover{color:var(--bad)}
+    button.active{border-color:var(--accent);color:var(--accent)}
+    main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:16px}
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    .card{
+      background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;
+    }
+    .card h2,.card h3{margin:0 0 10px;font-size:15px}
+    .kpi{font-size:22px;font-weight:800;color:var(--accent)}
+    .sub{font-size:12px;color:var(--muted)}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .form-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+    label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    th{color:var(--muted);font-size:12px}
+    a{color:var(--accent)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--panel-2);border:1px solid var(--line)}
+    .bad{color:var(--bad)} .ok{color:var(--ok)} .warn{color:var(--warn)}
+    .bar{height:10px;background:var(--panel-2);border-radius:999px;overflow:hidden;margin-top:6px}
+    .bar > div{height:100%;background:var(--accent)}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">TN</div>
+    <div>
+      <h1>Έλεγχος Ταμείου & Έργων</h1>
+      <small id="syncStatus">Τοπική λειτουργία (έτοιμο για Firebase sync)</small>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-tab="dash" class="active">Σύνοψη</button>
+    <button data-tab="payments">Πληρωμές</button>
+    <button data-tab="expenses">Έξοδα & Βοηθός</button>
+    <button data-tab="projects">Έργα & Υλικά</button>
+    <button data-tab="fixed">Πάγια</button>
+    <button data-tab="cloud">Cloud & Backup</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ΣΥΝΟΨΗ -->
+  <section id="tab-dash">
+    <div class="card" style="margin-bottom:12px">
+      <div class="row" style="justify-content:space-between">
+        <strong>Επισκόπηση Μήνα</strong>
+        <label style="flex-direction:row;align-items:center;gap:6px">
+          Μήνας: <input type="month" id="monthFilter" />
+        </label>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="sub">Μηνιαία Πάγια (αναγωγή)</div>
+        <div class="kpi" id="kpiFixed">0,00 €</div>
+        <div class="sub" id="kpiBreakEven">Νεκρό σημείο: 0,00 €</div>
+      </div>
+      <div class="card">
+        <div class="sub">Προσωπικό Όφελος (Μήνας)</div>
+        <div class="kpi" id="kpiBenefit">0,00 €</div>
+        <div class="sub">Στόχος: 1.200,00 €</div>
+        <div class="bar"><div id="benefitBar" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="sub">Δεσμευμένο (Τρόπος Β)</div>
+        <div class="kpi" id="kpiHeld">0,00 €</div>
+        <div class="sub">Απελευθερώνεται στην εξόφληση</div>
+      </div>
+      <div class="card">
+        <div class="sub">Κουμπαράς ΦΠΑ 24% (Μήνας)</div>
+        <div class="kpi" id="kpiVat">0,00 €</div>
+        <div class="sub">Αποθεματικό: <strong id="kpiReserve">0,00 €</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ΠΛΗΡΩΜΕΣ -->
+  <section id="tab-payments" class="card hidden">
+    <h2>Καταχώρηση Πληρωμής / Ημερομισθίου</h2>
+    <form id="paymentForm" class="form-grid">
+      <label>Ημερομηνία <input type="date" name="date" required /></label>
+      <label>Προέλευση / Κατηγορία
+        <select name="source">
+          <option>Νέα Εγκατάσταση / Ανακαίνιση</option>
+          <option>Βλάβη / Συντήρηση</option>
+          <option value="Ημερομίσθιο">Ημερομίσθιο (καθαρό στο χέρι)</option>
+          <option>ΥΔΕ / Πιστοποιητικό</option>
+          <option>Συνεργασία / Υπεργολαβία</option>
+        </select>
+      </label>
+      <label>Έργο / Πελάτης <input type="text" name="project" placeholder="π.χ. Κατοικία Νικήσιανη" /></label>
+      <label>Ποσό (€) <input type="number" step="0.01" name="amount" required /></label>
+      <label>ΦΠΑ 24%
+        <select name="vat">
+          <option value="yes">Περιλαμβάνει ΦΠΑ 24%</option>
+          <option value="no">Χωρίς ΦΠΑ</option>
+        </select>
+      </label>
+      <label>Τύπος
+        <select name="kind">
+          <option value="advance">Έναντι / Προκαταβολή (Τρόπος Β)</option>
+          <option value="final">Εξόφληση</option>
+          <option value="wage">Ημερομίσθιο</option>
+        </select>
+      </label>
+      <label>Γνωστά υλικά πληρωμής (€) <input type="number" step="0.01" name="knownMaterials" value="0" /></label>
+      <label>Αρχική προσφορά έργου (€) <input type="number" step="0.01" name="quoteTotal" value="0" /></label>
+      <div style="display:flex;align-items:flex-end">
+        <button class="primary" type="submit" style="width:100%">+ Καταχώρηση</button>
+      </div>
+    </form>
+    <div style="overflow:auto;margin-top:12px">
+      <table>
+        <thead>
+          <tr>
+            <th>Ημ/νία</th><th>Προέλευση / Έργο</th><th>Τύπος</th><th>Καθαρά</th>
+            <th>ΦΠΑ</th><th>Υλικά</th><th>Πάγια (35%)</th><th>Αποθ. (12%)</th>
+            <th>Προσωπικό (Άμεσα)</th><th>Δεσμευμένο</th><th>Υπόλοιπο Έργου</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="paymentsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ΕΞΟΔΑ & ΒΟΗΘΟΣ -->
+  <section id="tab-expenses" class="card hidden">
+    <h2>Έξοδα (Καύσιμα, Ημερομίσθιο Βοηθού, Λοιπά)</h2>
+    <form id="expenseForm" class="form-grid">
+      <label>Ημερομηνία <input type="date" name="date" required /></label>
+      <label>Κατηγορία
+        <select name="category">
+          <option>Καύσιμα</option>
+          <option>Ημερομίσθιο βοηθού (ημερήσιο)</option>
+          <option>Ημερομίσθιο βοηθού (μηνιαίο)</option>
+          <option>Λοιπά έξοδα</option>
+        </select>
+      </label>
+      <label>Έργο (προαιρετικό) <input type="text" name="project" /></label>
+      <label>Ποσό (€) <input type="number" step="0.01" name="amount" required /></label>
+      <label>Σημείωση <input type="text" name="note" /></label>
+      <div style="display:flex;align-items:flex-end">
+        <button class="primary" type="submit" style="width:100%">+ Προσθήκη Εξόδου</button>
+      </div>
+    </form>
+    <div style="overflow:auto;margin-top:12px">
+      <table>
+        <thead><tr><th>Ημ/νία</th><th>Κατηγορία</th><th>Έργο</th><th>Ποσό</th><th>Σημείωση</th><th></th></tr></thead>
+        <tbody id="expensesBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ΕΡΓΑ & ΥΛΙΚΑ -->
+  <section id="tab-projects" class="card hidden">
+    <h2>Έργα & Υλικά (Χειροκίνητο ποσό, PDF τιμολογίου & Excel .xls/.xlsx/.csv)</h2>
+    <form id="materialForm" class="form-grid">
+      <label>Έργο <input type="text" name="project" required placeholder="π.χ. Κατοικία Νικήσιανη" /></label>
+      <label>Κατάσταση Έργου
+        <select name="status">
+          <option>Σε εξέλιξη</option>
+          <option>Ανοιχτό</option>
+          <option>Εξοφλημένο</option>
+        </select>
+      </label>
+      <label>Τρόπος καταχώρησης
+        <select name="mode">
+          <option value="manual">Χειροκίνητο ποσό</option>
+          <option value="pdf">Παραπομπή σε PDF τιμολογίου</option>
+          <option value="xls">Αρχείο / Link τοποθετημένων υλικών (XLS/XLSX)</option>
+        </select>
+      </label>
+      <label>Περιγραφή / Αρ. Τιμολογίου <input type="text" name="item" required placeholder="π.χ. Τιμολόγιο Καύκα #412" /></label>
+      <label>Ποσό (€, αρνητικό = επιστροφή) <input type="number" step="0.01" name="cost" required /></label>
+      <label>Link αρχείου (OneDrive / Drive) <input type="url" name="fileUrl" placeholder="https://..." /></label>
+      <div style="display:flex;align-items:flex-end">
+        <button class="primary" type="submit" style="width:100%">+ Καταχώρηση</button>
+      </div>
+    </form>
+
+    <div class="row" style="margin-top:12px">
+      <label class="sub">
+        Εισαγωγή τοποθετημένων υλικών από Excel / CSV (στήλες: <em>έργο, περιγραφή, ποσό</em>):
+        <input type="file" id="xlsMaterials" accept=".xlsx,.xls,.csv,text/csv" />
+      </label>
+      <span class="sub" id="xlsStatus"></span>
+    </div>
+
+    <h3 style="margin-top:16px">Σύνοψη ανά Έργο</h3>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>Έργο</th><th>Κατάσταση</th><th>Εισπράξεις</th><th>Καθαρό Κόστος Υλικών</th><th>Έλλειμμα / Υπόλοιπο</th></tr></thead>
+        <tbody id="projectsBody"></tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:16px">Καταχωρημένα Υλικά & Παραπομπές</h3>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>Έργο</th><th>Τρόπος</th><th>Περιγραφή</th><th>Ποσό</th><th>Παραπομπή</th><th></th></tr></thead>
+        <tbody id="materialsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ΠΑΓΙΑ -->
+  <section id="tab-fixed" class="card hidden">
+    <h2>Λίστα Παγίων Εξόδων (Μηνιαία Αναγωγή)</h2>
+    <form id="fixedForm" class="form-grid">
+      <label>Ονομασία <input type="text" name="name" required /></label>
+      <label>Ποσό (€) <input type="number" step="0.01" name="amount" required /></label>
+      <label>Συχνότητα
+        <select name="freq">
+          <option value="monthly">Μηνιαίο</option>
+          <option value="weekly">Εβδομαδιαίο (×4.33)</option>
+          <option value="semi">Εξαμηνιαίο (÷6)</option>
+          <option value="yearly">Ετήσιο (÷12)</option>
+          <option value="biennial">Ανά 2 έτη (÷24)</option>
+        </select>
+      </label>
+      <div style="display:flex;align-items:flex-end">
+        <button class="primary" type="submit" style="width:100%">+ Προσθήκη Παγίου</button>
+      </div>
+    </form>
+    <div style="overflow:auto;margin-top:12px">
+      <table>
+        <thead><tr><th>Πάγιο</th><th>Ποσό</th><th>Συχνότητα</th><th>Μηνιαίο (€)</th><th></th></tr></thead>
+        <tbody id="fixedBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CLOUD & BACKUP -->
+  <section id="tab-cloud" class="card hidden">
+    <h2>Cloud Sync (Firebase) & Αντίγραφο Ασφαλείας</h2>
+    <p class="sub">
+      Στο δωρεάν GitHub Pages κρατάμε μόνο το δημόσιο Firebase config (όχι μυστικά κλειδιά) και προστατεύουμε τα δεδομένα με Firebase Auth + Firestore Security Rules (<code>request.auth.uid == userId</code>).
+    </p>
+    <div class="row" style="margin-bottom:10px">
+      <button id="exportJson">Εξαγωγή JSON Backup</button>
+      <button id="exportCsv">Εξαγωγή CSV Πληρωμών</button>
+      <label class="sub">Εισαγωγή JSON: <input type="file" id="importJson" accept="application/json" /></label>
+    </div>
+    <textarea id="firebaseConfigInput" rows="5" style="width:100%" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="saveFbConfig">Αποθήκευση Config</button>
+      <span class="sub" id="fbMsg"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+const DEFAULT_FIXED = [
+  {id:1,name:'Καύσιμα',amount:40,freq:'weekly'},
+  {id:2,name:'Κινητό',amount:15,freq:'monthly'},
+  {id:3,name:'ΕΦΚΑ',amount:265,freq:'monthly'},
+  {id:4,name:'Λογιστής',amount:450,freq:'yearly'},
+  {id:5,name:'Εφορία (εκτίμηση)',amount:2200,freq:'yearly'},
+  {id:6,name:'Σέρβις οχήματος',amount:150,freq:'yearly'},
+  {id:7,name:'Ελαστικά',amount:350,freq:'biennial'},
+  {id:8,name:'Τέλη κυκλοφορίας',amount:105,freq:'yearly'},
+  {id:9,name:'Ασφάλεια οχήματος',amount:130,freq:'semi'},
+  {id:10,name:'ΚΤΕΟ',amount:55,freq:'biennial'},
+  {id:11,name:'POS',amount:10,freq:'monthly'},
+  {id:12,name:'Εργαλεία / εξοπλισμός',amount:30,freq:'monthly'},
+  {id:13,name:'ΕΕΤΕΜ',amount:30,freq:'yearly'},
+  {id:14,name:'Σχεδιαστικό πρόγραμμα',amount:150,freq:'yearly'}
+];
+
+const STORAGE_KEY = 'tn_cashflow_v3';
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+  fixed: DEFAULT_FIXED,
+  payments: [],
+  expenses: [],
+  materials: [],
+  projectStatus: {},
+  firebaseConfig: ''
+};
+
+const monthInput = document.getElementById('monthFilter');
+monthInput.value = new Date().toISOString().slice(0,7);
+monthInput.onchange = () => render();
+
+const fmt = n => (Number(n)||0).toLocaleString('el-GR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' €';
+const monthlyFixed = item => ({
+  monthly: item.amount,
+  weekly: item.amount * 4.3333,
+  semi: item.amount / 6,
+  yearly: item.amount / 12,
+  biennial: item.amount / 24
+}[item.freq] || item.amount);
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  render();
+}
+
+document.querySelectorAll('#tabs button').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+  };
+});
+
+function calcPayment(p){
+  const amt = Number(p.amount)||0;
+  const vat = (p.vat === 'yes' && p.kind !== 'wage') ? amt - (amt/1.24) : 0;
+  const netAfterVat = amt - vat;
+  const materials = p.kind === 'wage' ? 0 : Math.min(Number(p.knownMaterials)||0, netAfterVat);
+  const base = Math.max(0, netAfterVat - materials);
+  const fixedShare = base * 0.35;
+  const reserveShare = base * 0.12;
+  const rem = Math.max(0, base - fixedShare - reserveShare);
+
+  let personalDirect = 0, held = 0;
+  if(p.kind === 'wage' || p.kind === 'final'){
+    personalDirect = rem;
+  } else {
+    personalDirect = rem * 0.5;
+    held = rem * 0.5;
+  }
+  return {amt, vat, netAfterVat, materials, fixedShare, reserveShare, personalDirect, held};
+}
+
+function render(){
+  const selectedMonth = monthInput.value;
+  const fixedTotal = state.fixed.reduce((s,i)=>s+monthlyFixed(i),0);
+  const breakEven = fixedTotal + 1200;
+
+  // Πρώτο πέρασμα: συνολικές εισπράξεις & προσφορές ανά έργο (σωστό υπόλοιπο έργου)
+  const paidByProject = {};
+  state.payments.forEach(p=>{
+    if(p.project){
+      paidByProject[p.project] = (paidByProject[p.project]||0) + (Number(p.amount)||0);
+    }
+  });
+
+  let vatMonth=0, reserveMonth=0, personalMonth=0, heldMonth=0;
+  const pBody = document.getElementById('paymentsBody');
+  pBody.innerHTML = '';
+  state.payments.forEach((p, idx)=>{
+    const c = calcPayment(p);
+    if(!selectedMonth || (p.date||'').startsWith(selectedMonth)){
+      vatMonth += c.vat;
+      reserveMonth += c.reserveShare;
+      personalMonth += c.personalDirect;
+      heldMonth += c.held;
+    }
+    const remProject = (p.project && p.quoteTotal)
+      ? Math.max(0, Number(p.quoteTotal) - (paidByProject[p.project]||0))
+      : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.date||''}</td>
+      <td><strong>${p.source}</strong><br><span class="sub">${p.project||''}</span></td>
+      <td><span class="badge">${p.kind}</span></td>
+      <td>${fmt(c.netAfterVat)}</td>
+      <td>${fmt(c.vat)}</td>
+      <td>${fmt(c.materials)}</td>
+      <td>${fmt(c.fixedShare)}</td>
+      <td>${fmt(c.reserveShare)}</td>
+      <td class="ok">${fmt(c.personalDirect)}</td>
+      <td class="warn">${fmt(c.held)}</td>
+      <td>${p.quoteTotal ? fmt(remProject) : '—'}</td>
+      <td><button class="ghost" onclick="delPayment(${idx})">×</button></td>
+    `;
+    pBody.appendChild(tr);
+  });
+
+  let expMonth = 0;
+  const eBody = document.getElementById('expensesBody');
+  eBody.innerHTML = '';
+  state.expenses.forEach((e, idx)=>{
+    if(!selectedMonth || (e.date||'').startsWith(selectedMonth)){
+      expMonth += Number(e.amount)||0;
+    }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${e.date}</td><td>${e.category}</td><td>${e.project||''}</td>
+      <td class="bad">${fmt(e.amount)}</td><td>${e.note||''}</td>
+      <td><button class="ghost" onclick="delExpense(${idx})">×</button></td>
+    `;
+    eBody.appendChild(tr);
+  });
+
+  const matByProject = {};
+  const mBody = document.getElementById('materialsBody');
+  mBody.innerHTML = '';
+  state.materials.forEach((m, idx)=>{
+    if(m.status) state.projectStatus[m.project] = m.status;
+    matByProject[m.project] = (matByProject[m.project]||0) + (Number(m.cost)||0);
+    const linkHtml = m.fileUrl ? `<a href="${m.fileUrl}" target="_blank" rel="noopener">Άνοιγμα αρχείου</a>` : '—';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${m.project}</strong></td>
+      <td><span class="badge">${m.mode||'manual'}</span></td>
+      <td>${m.item}</td>
+      <td class="${m.cost<0?'ok':''}">${fmt(m.cost)}</td>
+      <td>${linkHtml}</td>
+      <td><button class="ghost" onclick="delMat(${idx})">×</button></td>
+    `;
+    mBody.appendChild(tr);
+  });
+
+  const allProjects = new Set([...Object.keys(paidByProject), ...Object.keys(matByProject)]);
+  const prBody = document.getElementById('projectsBody');
+  prBody.innerHTML = '';
+  allProjects.forEach(proj=>{
+    const paid = paidByProject[proj]||0;
+    const mat = matByProject[proj]||0;
+    const diff = paid - mat;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${proj}</strong></td>
+      <td>${state.projectStatus[proj]||'Ανοιχτό'}</td>
+      <td>${fmt(paid)}</td>
+      <td>${fmt(mat)}</td>
+      <td class="${diff<0?'bad':'ok'}">${diff<0?'Έλλειμμα ':''}${fmt(diff)}</td>
+    `;
+    prBody.appendChild(tr);
+  });
+
+  const fBody = document.getElementById('fixedBody');
+  fBody.innerHTML = '';
+  state.fixed.forEach(item=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${item.name}</td><td>${fmt(item.amount)}</td><td>${item.freq}</td>
+      <td>${fmt(monthlyFixed(item))}</td>
+      <td><button class="ghost" onclick="delFixed(${item.id})">×</button></td>
+    `;
+    fBody.appendChild(tr);
+  });
+
+  document.getElementById('kpiFixed').textContent = fmt(fixedTotal);
+  document.getElementById('kpiBreakEven').textContent = `Νεκρό σημείο: ${fmt(breakEven)} | Έξοδα μήνα: ${fmt(expMonth)}`;
+  document.getElementById('kpiBenefit').textContent = fmt(personalMonth);
+  document.getElementById('kpiHeld').textContent = fmt(heldMonth);
+  document.getElementById('kpiVat').textContent = fmt(vatMonth);
+  document.getElementById('kpiReserve').textContent = fmt(reserveMonth);
+  document.getElementById('benefitBar').style.width = Math.min(100, (personalMonth/1200)*100) + '%';
+  document.getElementById('firebaseConfigInput').value = state.firebaseConfig || '';
+}
+
+window.delFixed = id => { state.fixed = state.fixed.filter(i=>i.id!==id); save(); };
+window.delMat = idx => { state.materials.splice(idx,1); save(); };
+window.delPayment = idx => { state.payments.splice(idx,1); save(); };
+window.delExpense = idx => { state.expenses.splice(idx,1); save(); };
+
+document.getElementById('paymentForm').onsubmit = e=>{
+  e.preventDefault();
+  const p = Object.fromEntries(new FormData(e.target).entries());
+  p.amount = Number(p.amount)||0;
+  p.knownMaterials = Number(p.knownMaterials)||0;
+  p.quoteTotal = Number(p.quoteTotal)||0;
+  state.payments.unshift(p);
+  e.target.reset();
+  save();
+};
+
+document.getElementById('expenseForm').onsubmit = e=>{
+  e.preventDefault();
+  const exp = Object.fromEntries(new FormData(e.target).entries());
+  exp.amount = Number(exp.amount)||0;
+  state.expenses.unshift(exp);
+  e.target.reset();
+  save();
+};
+
+document.getElementById('materialForm').onsubmit = e=>{
+  e.preventDefault();
+  const m = Object.fromEntries(new FormData(e.target).entries());
+  m.cost = Number(m.cost)||0;
+  state.materials.unshift(m);
+  e.target.reset();
+  save();
+};
+
+document.getElementById('fixedForm').onsubmit = e=>{
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  f.id = Date.now();
+  f.amount = Number(f.amount)||0;
+  state.fixed.push(f);
+  e.target.reset();
+  save();
+};
+
+document.getElementById('xlsMaterials').onchange = async e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type:'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1});
+  let count = 0;
+  rows.forEach(r=>{
+    const [project,item,cost] = r;
+    if(project && item && !Number.isNaN(Number(cost))){
+      state.materials.unshift({
+        project:String(project).trim(),
+        item:String(item).trim(),
+        cost:Number(cost),
+        mode:'xls',
+        status:'Σε εξέλιξη'
+      });
+      count++;
+    }
+  });
+  document.getElementById('xlsStatus').textContent = `Εισήχθησαν ${count} γραμμές από ${file.name}`;
+  save();
+};
+
+document.getElementById('exportJson').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tn-cashflow-backup.json';
+  a.click();
+};
+
+document.getElementById('exportCsv').onclick = ()=>{
+  const rows = [['date','source','project','kind','amount','vat','knownMaterials','quoteTotal']];
+  state.payments.forEach(p=>rows.push([p.date,p.source,p.project,p.kind,p.amount,p.vat,p.knownMaterials,p.quoteTotal]));
+  const csv = rows.map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tn-payments.csv';
+  a.click();
+};
+
+document.getElementById('importJson').onchange = async e=>{
+  const file = e.target.files[0]; if(!file) return;
+  state = JSON.parse(await file.text());
+  save();
+};
+
+document.getElementById('saveFbConfig').onclick = ()=>{
+  state.firebaseConfig = document.getElementById('firebaseConfigInput').value.trim();
+  save();
+  document.getElementById('fbMsg').textContent = 'Αποθηκεύτηκε το config τοπικά. Αν θέλεις, συνδέουμε και το login/Firestore script.';
+};
+
+render();
+</script>
+</body>
+</html>
