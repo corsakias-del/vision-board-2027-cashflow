@@ -100,6 +100,44 @@
       .filter-stats{width:100%;margin-left:0}
       th,td{padding:6px 7px;font-size:12.5px}
     }
+    .print-only{display:none}
+    @page{size:A4 portrait;margin:12mm}
+    @media print{
+      :root{--bg:#fff;--panel:#fff;--panel-2:#f3f4f6;--text:#111827;--muted:#4b5563;--line:#d1d5db;--accent:#c2410c;--ok:#15803d;--warn:#a16207;--bad:#b91c1c;--info:#0369a1}
+      *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}
+      body{background:#fff !important;color:#111827 !important;font-size:11px;line-height:1.35}
+      header,nav,#yearEndPromptBox,#vatDeadlineBanner,.no-print,.toast{display:none !important}
+      main{max-width:none;margin:0;padding:0}
+      .tab-section{display:none !important}
+      #tab-dash{display:grid !important;gap:8px !important}
+      .print-only{display:block !important}
+      .print-header{background:#fff7ed !important;border:1px solid #fdba74;border-bottom:3px solid #f97316;border-radius:6px;padding:8px 12px;margin-bottom:2px;display:flex !important;justify-content:space-between;align-items:flex-end;gap:12px}
+      .print-header h1{margin:0;font-size:17px;color:#111827}
+      .print-header .meta{font-size:10.5px;color:#4b5563;text-align:right}
+      .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+      #cashBalanceBox .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .card{background:#f9fafb !important;border:1px solid #d1d5db !important;border-radius:6px;padding:8px 10px;box-shadow:none !important;break-inside:avoid;page-break-inside:avoid}
+      .card.goal-met{background:#f0fdf4 !important;border-color:#22c55e !important}
+      .card h2,.card h3{font-size:12px;margin:0 0 6px;color:#111827}
+      .kpi{font-size:14px !important;color:#c2410c}
+      .kpi.ok{color:#15803d}
+      .sub,.hint{color:#4b5563;font-size:9.5px}
+      .callout{background:#f0fdf4 !important;border:1px solid #86efac !important;color:#14532d !important;padding:7px 9px;font-size:10.5px}
+      .callout.info{background:#fff7ed !important;border:1px solid #fdba74 !important;color:#7c2d12 !important}
+      .bar{background:#e5e7eb !important;height:7px}
+      .bar>div{background:#f97316 !important}
+      .bar>div.ok{background:#22c55e !important}
+      .chart-wrap{overflow:visible}
+      .chart-wrap svg{min-width:0 !important;width:100% !important;max-height:175px}
+      .chart-wrap svg text{fill:#374151 !important}
+      .chart-wrap svg line{stroke:#d1d5db !important}
+      .table-wrap{overflow:visible}
+      table{font-size:10px}
+      th,td{padding:4px 5px;border-bottom:1px solid #e5e7eb}
+      th{color:#1f2937;background:#ffedd5 !important}
+      tr.total-row td{background:#f3f4f6 !important;border-top:1.5px solid #9ca3af}
+    }
   </style>
   <script>
     function showTab(name, el){
@@ -142,15 +180,26 @@
 <main>
   <!-- ΣΥΝΟΨΗ -->
   <section id="tab-dash" class="tab-section active">
+    <div class="print-only print-header" id="printHeader">
+      <div>
+        <h1>TN — Ετήσια Σύνοψη Ταμείου &amp; Έργων (<span class="yrTxt"></span>)</h1>
+        <div class="sub">Επιλεγμένος μήνας: <strong id="printMonthLabel"></strong> · <span id="printMatMode"></span></div>
+      </div>
+      <div class="meta">Εκτύπωση: <span id="printDateLabel"></span></div>
+    </div>
+
     <div id="yearEndPromptBox"></div>
     <div id="vatDeadlineBanner"></div>
 
-    <div class="card">
+    <div class="card no-print">
       <div class="row" style="justify-content:space-between">
         <strong>Επισκόπηση Μήνα &amp; Έτους</strong>
-        <label style="flex-direction:row;align-items:center;gap:6px">
-          Μήνας: <input type="month" id="monthFilter" />
-        </label>
+        <div class="row">
+          <label style="flex-direction:row;align-items:center;gap:6px">
+            Μήνας: <input type="month" id="monthFilter" />
+          </label>
+          <button type="button" id="printSummaryBtn" title="Εκτύπωση ή αποθήκευση PDF της ετήσιας σύνοψης">🖨️ Εκτύπωση Σύνοψης</button>
+        </div>
       </div>
     </div>
 
@@ -264,6 +313,16 @@
         <h3>Ετήσια Επισκόπηση Εξόδων &amp; Βοηθού (<span class="yrTxt"></span>)</h3>
         <div class="table-wrap"><table><thead><tr><th>Κατηγορία</th><th>Περιγραφή Προέλευσης</th><th>Σύνολο (€)</th></tr></thead><tbody id="annualExpenseBody"></tbody></table></div>
       </div>
+    </div>
+
+    <div class="card print-only" id="printProjectsCard">
+      <h3>Σύνοψη Έργων Έτους (<span class="yrTxt"></span>)</h3>
+      <table>
+        <thead>
+          <tr><th>Έργο</th><th>Προσφορά</th><th>Εισπράξεις</th><th>ΦΠΑ</th><th>Καθαρά</th><th>Υπόλοιπο</th><th>Υλικά</th><th>Βοηθός</th><th>Έξοδα</th><th>Κέρδος</th></tr>
+        </thead>
+        <tbody id="printProjectsBody"></tbody>
+      </table>
     </div>
   </section>
 
@@ -706,6 +765,8 @@
   if(typeof state.prefs.includeMaterialsInBalance !== 'boolean') state.prefs.includeMaterialsInBalance = true;
   if(typeof state.firebaseConfig !== 'string' || !state.firebaseConfig.trim()) state.firebaseConfig = DEFAULT_FIREBASE_CONFIG;
   if(state.lastExportPromptYear == null) state.lastExportPromptYear = '';
+  if(typeof state.pendingSync !== 'boolean') state.pendingSync = false;
+  if(typeof state.fixedUpdatedAt !== 'number') state.fixedUpdatedAt = 0;
 
   // Ensure every loaded record has a stable id for safe edit/delete/release
   function ensureIds(){
@@ -769,6 +830,10 @@
   }
 
   window.__getCashflowState = function(){ return state; };
+  window.__setPendingSync = function(flag){
+    state.pendingSync = !!flag;
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  };
 
   window.__mergeStateFromCloud = function(remoteState, opts){
     if(!remoteState || typeof remoteState !== 'object') return;
@@ -780,7 +845,13 @@
       }
     });
     if(Array.isArray(remoteState.fixed)){
-      state.fixed = remoteState.fixed.filter(function(f){ return f && !delSet.has(String(f.id)); });
+      var remoteFixedTs = Number(remoteState.fixedUpdatedAt) || 0;
+      if(!state.pendingSync || remoteFixedTs > (state.fixedUpdatedAt || 0)){
+        state.fixed = remoteState.fixed.filter(function(f){ return f && !delSet.has(String(f.id)); });
+        if(remoteFixedTs) state.fixedUpdatedAt = remoteFixedTs;
+      } else {
+        state.fixed = state.fixed.filter(function(f){ return f && !delSet.has(String(f.id)); });
+      }
     }
     ensureIds();
     save({ skipCloudPush: !!(opts && opts.skipCloudPush) });
@@ -829,9 +900,11 @@
   }
 
   function save(opts){
+    var isLocalChange = !(opts && opts.skipCloudPush);
+    if(isLocalChange) state.pendingSync = true;
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
     render();
-    if(!(opts && opts.skipCloudPush) && typeof window.__scheduleCloudPush === 'function'){
+    if(isLocalChange && typeof window.__scheduleCloudPush === 'function'){
       window.__scheduleCloudPush('local_save');
     }
   }
@@ -1062,6 +1135,7 @@
     if(!window.confirm('Σίγουρα θέλεις να διαγράψεις ' + label + ';')) return;
     recordDeleted(item.id);
     state[type] = state[type].filter(function(x){ return String(x.id) !== String(id); });
+    if(type === 'fixed') state.fixedUpdatedAt = Date.now();
     if(String(editing[type]) === String(id)) cancelEdit(type);
     save();
   }
@@ -1875,6 +1949,27 @@
 
       var cfgBox = document.getElementById('firebaseConfigInput');
       if(cfgBox && document.activeElement !== cfgBox) cfgBox.value = state.firebaseConfig || '';
+
+      // Populate print-only summary metadata & annual projects table
+      var pmEl = document.getElementById('printMonthLabel');
+      if(pmEl) pmEl.textContent = selectedMonth || 'Όλα';
+      var pdEl = document.getElementById('printDateLabel');
+      if(pdEl) pdEl.textContent = todayStr;
+      var pmmEl = document.getElementById('printMatMode');
+      if(pmmEl) pmmEl.textContent = withMat ? 'Υλικά περιλαμβάνονται στις εκροές' : 'Χωρίς υλικά στις εκροές';
+      var ppBody = document.getElementById('printProjectsBody');
+      if(ppBody){
+        var pRows = buildByProjectData(selectedYear, 'year');
+        if(!pRows.length){
+          ppBody.innerHTML = '<tr><td colspan="10" class="sub">Δεν υπάρχουν κινήσεις έργων για το έτος '+esc(selectedYear)+'.</td></tr>';
+        } else {
+          var pq=0,pp=0,pv=0,pn=0,pr=0,pm=0,ph=0,pe=0,pf=0;
+          ppBody.innerHTML = pRows.map(function(r){
+            pq+=r.quote; pp+=r.paid; pv+=r.vat; pn+=r.net; pr+=r.remaining; pm+=r.materials; ph+=r.helper; pe+=r.expenses; pf+=r.profit;
+            return '<tr><td><strong>'+esc(r.name)+'</strong></td><td>'+(r.quote?fmt(r.quote):'—')+'</td><td class="ok">'+fmt(r.paid)+'</td><td>'+fmt(r.vat)+'</td><td>'+fmt(r.net)+'</td><td>'+(r.quote?fmt(r.remaining):'—')+'</td><td>'+fmt(r.materials)+'</td><td>'+fmt(r.helper)+'</td><td>'+fmt(r.expenses)+'</td><td class="'+(r.profit>=0?'ok':'bad')+'"><strong>'+fmt(r.profit)+'</strong></td></tr>';
+          }).join('') + '<tr class="total-row"><td>Σύνολο</td><td>'+fmt(pq)+'</td><td>'+fmt(pp)+'</td><td>'+fmt(pv)+'</td><td>'+fmt(pn)+'</td><td>'+fmt(pr)+'</td><td>'+fmt(pm)+'</td><td>'+fmt(ph)+'</td><td>'+fmt(pe)+'</td><td class="'+(pf>=0?'ok':'bad')+'">'+fmt(pf)+'</td></tr>';
+        }
+      }
     }catch(err){ console.error(err); }
   }
 
@@ -1901,6 +1996,11 @@
   });
 
   // Cancel edit buttons
+  document.getElementById('printSummaryBtn').onclick = function(){
+    render();
+    showTab('dash');
+    setTimeout(function(){ window.print(); }, 60);
+  };
   document.getElementById('payCancelEdit').onclick = function(){ cancelEdit('payments'); };
   document.getElementById('expCancelEdit').onclick = function(){ cancelEdit('expenses'); };
   document.getElementById('helpCancelEdit').onclick = function(){ cancelEdit('helper'); };
@@ -2062,6 +2162,7 @@
     if(editing.fixed != null){
       var idx = state.fixed.findIndex(function(x){ return String(x.id) === String(editing.fixed); });
       if(idx !== -1) Object.assign(state.fixed[idx], data);
+      state.fixedUpdatedAt = Date.now();
       cancelEdit('fixed');
       save();
       flash('fixToast', 'Ενημερώθηκε το πάγιο ' + data.name);
@@ -2069,6 +2170,7 @@
     }
     data.id = Date.now();
     state.fixed.push(data);
+    state.fixedUpdatedAt = Date.now();
     document.getElementById('fixName').value = '';
     document.getElementById('fixAmount').value = '';
     save();
@@ -2216,11 +2318,11 @@
 
   var fbApp = null, fbAuth = null, fbDb = null, unsubSnap = null, unsubAuth = null, currentUser = null, pushTimer = null, currentCfgSig = '';
 
-  function setSyncStatus(txt, ok){
+  function setSyncStatus(txt, mode){
     var el = document.getElementById('syncStatus');
     if(!el) return;
     el.textContent = txt;
-    el.style.color = ok ? 'var(--ok)' : 'var(--muted)';
+    el.style.color = mode === true || mode === 'ok' ? 'var(--ok)' : (mode === 'warn' ? 'var(--warn)' : 'var(--muted)');
   }
   function setFbMsg(txt){
     var el = document.getElementById('fbMsg');
@@ -2278,36 +2380,58 @@
     if(!fbDb || !currentUser) return;
     var snap = window.__getCashflowState ? window.__getCashflowState() : null;
     if(!snap) return;
+    if(!navigator.onLine){
+      setSyncStatus('Offline · εκκρεμούν αλλαγές (θα συγχρονιστούν αυτόματα)', 'warn');
+      return;
+    }
     var payload = {
       payments: snap.payments || [],
       expenses: snap.expenses || [],
       helper: snap.helper || [],
       materials: snap.materials || [],
       fixed: snap.fixed || [],
+      fixedUpdatedAt: Number(snap.fixedUpdatedAt) || 0,
       deletedIds: snap.deletedIds || [],
       updatedAt: Date.now(),
       clientReason: reason || 'save'
     };
     try{
       await setDoc(docRefForUser(currentUser.uid), payload, { merge: true });
-      setSyncStatus('Cloud ενεργό (' + currentUser.email + ') · συγχρονίστηκε', true);
+      if(typeof window.__setPendingSync === 'function') window.__setPendingSync(false);
+      setSyncStatus('Cloud ενεργό (' + currentUser.email + ') · συγχρονίστηκε', 'ok');
     }catch(err){
+      setSyncStatus('Εκκρεμούν αλλαγές (offline/σφάλμα sync)', 'warn');
       setFbMsg('Σφάλμα upload: ' + explainFbError(err));
     }
   }
 
   async function pullOnce(){
     if(!fbDb || !currentUser) return;
+    if(!navigator.onLine){
+      var stOff = window.__getCashflowState ? window.__getCashflowState() : null;
+      setSyncStatus(stOff && stOff.pendingSync ? 'Offline · εκκρεμούν αλλαγές (θα συγχρονιστούν αυτόματα)' : 'Offline · τοπική λειτουργία', stOff && stOff.pendingSync ? 'warn' : false);
+      return;
+    }
     try{
       var s = await getDoc(docRefForUser(currentUser.uid));
+      var localState = window.__getCashflowState ? window.__getCashflowState() : null;
+      var hadPending = !!(localState && localState.pendingSync);
       if(s.exists() && typeof window.__mergeStateFromCloud === 'function'){
         window.__mergeStateFromCloud(s.data(), { skipCloudPush: true });
-        setFbMsg('Ελήφθησαν δεδομένα από Firestore.');
+        if(hadPending){
+          await pushToCloud('pending_sync');
+          setFbMsg('Συγχρονίστηκαν αυτόματα οι offline αλλαγές με το Firestore.');
+        } else {
+          setFbMsg('Ελήφθησαν δεδομένα από Firestore.');
+          setSyncStatus('Cloud ενεργό (' + currentUser.email + ') · live', 'ok');
+        }
       }else{
         await pushToCloud('init');
         setFbMsg('Δημιουργήθηκε αρχικό έγγραφο στο Firestore.');
       }
     }catch(err){
+      var stErr = window.__getCashflowState ? window.__getCashflowState() : null;
+      if(stErr && stErr.pendingSync) setSyncStatus('Εκκρεμούν αλλαγές (offline/σφάλμα sync)', 'warn');
       setFbMsg('Σφάλμα λήψης: ' + explainFbError(err));
     }
   }
@@ -2319,7 +2443,13 @@
       var data = snap.data();
       if(typeof window.__mergeStateFromCloud === 'function'){
         window.__mergeStateFromCloud(data, { skipCloudPush: true });
-        setSyncStatus('Cloud ενεργό (' + ((currentUser && currentUser.email) || uid) + ') · live', true);
+        var cur = window.__getCashflowState ? window.__getCashflowState() : null;
+        if(cur && cur.pendingSync){
+          if(navigator.onLine) window.__scheduleCloudPush('listener_flush');
+          else setSyncStatus('Offline · εκκρεμούν αλλαγές (θα συγχρονιστούν αυτόματα)', 'warn');
+        } else {
+          setSyncStatus('Cloud ενεργό (' + ((currentUser && currentUser.email) || uid) + ') · live', 'ok');
+        }
       }
     }, function(err){
       setFbMsg('Snapshot σφάλμα: ' + explainFbError(err));
@@ -2327,10 +2457,27 @@
   }
 
   window.__scheduleCloudPush = function(reason){
-    if(!fbDb || !currentUser) return;
+    if(!fbDb || !currentUser){
+      if(!navigator.onLine) setSyncStatus('Offline · εκκρεμούν αλλαγές (θα συγχρονιστούν αυτόματα)', 'warn');
+      return;
+    }
+    if(!navigator.onLine){
+      setSyncStatus('Offline · εκκρεμούν αλλαγές (θα συγχρονιστούν αυτόματα)', 'warn');
+      return;
+    }
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function(){ pushToCloud(reason); }, 600);
   };
+
+  window.addEventListener('online', function(){
+    if(!fbDb || !currentUser) return;
+    setSyncStatus('Επανασύνδεση · συγχρονισμός...', 'warn');
+    pullOnce();
+  });
+  window.addEventListener('offline', function(){
+    var cur = window.__getCashflowState ? window.__getCashflowState() : null;
+    setSyncStatus(cur && cur.pendingSync ? 'Offline · εκκρεμούν αλλαγές (θα συγχρονιστούν αυτόματα)' : 'Offline · τοπική λειτουργία', cur && cur.pendingSync ? 'warn' : false);
+  });
 
   window.__initFirebaseSync = async function(rawConfig){
     var cfg = parseConfig(rawConfig);
