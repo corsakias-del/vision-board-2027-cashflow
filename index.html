@@ -389,8 +389,8 @@
       </label>
       <label>Τύπος
         <select id="payKind">
+          <option value="final" selected>Εξόφληση</option>
           <option value="advance">Έναντι / Προκαταβολή (Τρόπος Β)</option>
-          <option value="final">Εξόφληση</option>
           <option value="wage">Ημερομίσθιο</option>
         </select>
       </label>
@@ -1043,6 +1043,7 @@
       document.getElementById('payAmount').value = '';
       document.getElementById('payMaterials').value = '0';
       document.getElementById('payQuote').value = '0';
+      syncPayKindDefault();
     } else if(type === 'expenses'){
       document.getElementById('expDate').value = todayStr;
       document.getElementById('expProject').value = '';
@@ -2282,6 +2283,17 @@
   document.getElementById('helpCancelEdit').onclick = function(){ cancelEdit('helper'); };
   document.getElementById('matCancelEdit').onclick = function(){ cancelEdit('materials'); };
   document.getElementById('fixCancelEdit').onclick = function(){ cancelEdit('fixed'); };
+
+  // Auto-select default payment kind based on selected source
+  function syncPayKindDefault(){
+    var srcEl = document.getElementById('paySource');
+    var kindEl = document.getElementById('payKind');
+    if(!srcEl || !kindEl) return;
+    var srcLow = normText(srcEl.value);
+    kindEl.value = (srcLow === 'ημερομίσθιο' || srcLow === 'μισθωτή εργασία') ? 'wage' : 'final';
+  }
+  document.getElementById('paySource').addEventListener('change', syncPayKindDefault);
+  syncPayKindDefault();
 
   // Filter listeners
   ['paySearch','payPeriodFilter','payKindFilter','expSearch','expPeriodFilter','expCatFilter','helpSearch','helpPeriodFilter','helpKindFilter','matSearch','matPeriodFilter','matTypeFilter','projSummarySearch','projSummaryScope'].forEach(function(id){
