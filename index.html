@@ -25,7 +25,8 @@
     .logo{width:38px;height:38px;flex:0 0 38px;border-radius:8px;background:var(--accent);color:#111;font-weight:800;display:grid;place-items:center}
     .brand h1{margin:0;font-size:16px;white-space:nowrap}
     .brand small{color:var(--muted);display:block;font-size:12px}
-    nav{display:flex;flex-wrap:wrap;gap:6px}
+    nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .nav-sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:0 0 1px}
     button,input,select,textarea{font:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
     button{cursor:pointer;font-weight:600;transition:background .15s,border-color .15s}
     button:hover{border-color:#4b5563}
@@ -188,12 +189,14 @@
   <nav id="tabs">
     <button type="button" data-tab="dash" class="active" onclick="showTab('dash',this)">Σύνοψη</button>
     <button type="button" data-tab="byproject" onclick="showTab('byproject',this)">Ανά Έργο</button>
-    <button type="button" data-tab="payments" onclick="showTab('payments',this)">Πληρωμές - Έσοδα</button>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <button type="button" data-tab="payments" onclick="showTab('payments',this)">Έσοδα</button>
     <button type="button" data-tab="expenses" onclick="showTab('expenses',this)">Έξοδα</button>
     <button type="button" data-tab="helper" onclick="showTab('helper',this)">Βοηθός</button>
-    <button type="button" data-tab="projects" onclick="showTab('projects',this)">Έργα &amp; Υλικά</button>
+    <button type="button" data-tab="projects" onclick="showTab('projects',this)">Υλικά</button>
+    <span class="nav-sep" aria-hidden="true"></span>
     <button type="button" data-tab="fixed" onclick="showTab('fixed',this)">Πάγια</button>
-    <button type="button" data-tab="cloud" onclick="showTab('cloud',this)">Cloud &amp; Backup</button>
+    <button type="button" data-tab="cloud" onclick="showTab('cloud',this)">Cloud</button>
   </nav>
 </header>
 
@@ -394,7 +397,7 @@
           <option value="wage">Ημερομίσθιο</option>
         </select>
       </label>
-      <label>Γνωστά υλικά πληρωμής (€) <input type="number" step="0.01" id="payMaterials" value="0" /></label>
+      <label>Γνωστά υλικά πληρωμής (€, με ΦΠΑ αν έχει) <input type="number" step="0.01" id="payMaterials" value="0" /></label>
       <label>Αρχική προσφορά έργου (€) <input type="number" step="0.01" id="payQuote" value="0" /></label>
       <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="paySubmitBtn" style="width:100%">+ Καταχώρηση</button></div>
     </form>
@@ -417,7 +420,7 @@
     </div>
     <div class="table-wrap" style="margin-top:8px">
       <table>
-        <thead><tr><th>Ημ/νία</th><th>Προέλευση / Έργο</th><th>Τύπος</th><th>Καθαρά</th><th>ΦΠΑ</th><th>Υλικά</th><th>Πάγια (35%)</th><th>Αποθ. (12%)</th><th>Προσωπικό (Άμεσα)</th><th>Δεσμευμένο</th><th>Υπόλοιπο Έργου</th><th></th></tr></thead>
+        <thead><tr><th>Ημ/νία</th><th>Προέλευση / Έργο</th><th>Τύπος</th><th>Καθαρά</th><th>ΦΠΑ</th><th>Υλικά (καθ.)</th><th>Πάγια (35%)</th><th>Αποθ. (12%)</th><th>Προσωπικό (Άμεσα)</th><th>Δεσμευμένο</th><th>Υπόλοιπο Έργου</th><th></th></tr></thead>
         <tbody id="paymentsBody"></tbody>
       </table>
     </div>
@@ -916,9 +919,12 @@
   function calcPayment(p){
     var amt = Number(p.amount)||0;
     var isRefund = String(p.source||'').trim().toLowerCase() === 'επιστροφή φπα';
-    var vat = (!isRefund && p.vat==='yes' && p.kind!=='wage') ? amt - (amt/1.24) : 0;
+    var hasVat = (!isRefund && p.vat==='yes' && p.kind!=='wage');
+    var vat = hasVat ? amt - (amt/1.24) : 0;
     var netAfterVat = amt - vat;
-    var materials = (isRefund || p.kind==='wage') ? 0 : Math.min(Number(p.knownMaterials)||0, netAfterVat);
+    var rawMaterials = Number(p.knownMaterials)||0;
+    var netMaterials = hasVat ? (rawMaterials / 1.24) : rawMaterials;
+    var materials = (isRefund || p.kind==='wage') ? 0 : Math.min(netMaterials, netAfterVat);
     var base = Math.max(0, netAfterVat - materials);
     var fixedShare = isRefund ? 0 : base*0.35;
     var reserveShare = isRefund ? 0 : base*0.12;
