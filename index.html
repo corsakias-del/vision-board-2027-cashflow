@@ -398,6 +398,7 @@
       <label>Αρχική προσφορά έργου (€) <input type="number" step="0.01" id="payQuote" value="0" /></label>
       <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="paySubmitBtn" style="width:100%">+ Καταχώρηση</button></div>
     </form>
+    <div id="payProjectBalanceBox" style="margin-top:8px"></div>
     <div class="toast" id="payToast"></div>
     <div class="filter-bar">
       <input type="search" id="paySearch" list="projectDatalist" placeholder="Αναζήτηση (έργο, προέλευση)..." />
@@ -1043,6 +1044,8 @@
       document.getElementById('payAmount').value = '';
       document.getElementById('payMaterials').value = '0';
       document.getElementById('payQuote').value = '0';
+      payQuoteAutoFilled = false;
+      lastPayProjectKey = '';
       syncPayKindDefault();
     } else if(type === 'expenses'){
       document.getElementById('expDate').value = todayStr;
@@ -1843,10 +1846,50 @@
       var fixedTotal = state.fixed.reduce(function(s,i){ return s + monthlyFixed(i); }, 0);
       var breakEven = fixedTotal + 1200;
 
-      var paidByProject = {};
+      var cycleStatusByPayId = {};
+      var paysByProjKey = {};
       state.payments.forEach(function(p){
+        if(isInfoOnlyPayment(p)) return;
         var pKey = normText(p.project);
-        if(pKey) paidByProject[pKey] = (paidByProject[pKey]||0) + (Number(p.amount)||0);
+        if(!pKey) return;
+        if(!paysByProjKey[pKey]) paysByProjKey[pKey] = [];
+        paysByProjKey[pKey].push(p);
+      });
+      Object.keys(paysByProjKey).forEach(function(pKey){
+        var list = paysByProjKey[pKey].slice().sort(function(a,b){
+          if((a.date||'') !== (b.date||'')) return (a.date||'') < (b.date||'') ? -1 : 1;
+          var oa = a.kind === 'advance' ? 0 : 1, ob = b.kind === 'advance' ? 0 : 1;
+          if(oa !== ob) return oa - ob;
+          return (Number(a.updatedAt)||0) - (Number(b.updatedAt)||0);
+        });
+        var cur = null;
+        list.forEach(function(p){
+          if(p.kind === 'advance'){
+            if(!cur) cur = { quote: 0, paid: 0, closed: false, rows: [] };
+            cur.paid += Number(p.amount)||0;
+            var q = Number(p.quoteTotal)||0;
+            if(q > cur.quote) cur.quote = q;
+            cur.rows.push(p.id);
+          } else if(p.kind === 'final'){
+            if(cur){
+              cur.paid += Number(p.amount)||0;
+              var qf = Number(p.quoteTotal)||0;
+              if(qf > cur.quote) cur.quote = qf;
+              cur.closed = true;
+              cur.rows.push(p.id);
+              cur.rows.forEach(function(rid){ cycleStatusByPayId[String(rid)] = cur; });
+              cur = null;
+            } else {
+              var qSingle = Number(p.quoteTotal)||0;
+              if(qSingle > 0){
+                cycleStatusByPayId[String(p.id)] = { quote: qSingle, paid: Number(p.amount)||0, closed: true, rows: [p.id] };
+              }
+            }
+          }
+        });
+        if(cur){
+          cur.rows.forEach(function(rid){ cycleStatusByPayId[String(rid)] = cur; });
+        }
       });
 
       var vatMonth=0, reserveMonth=0, personalMonth=0, heldMonth=0, heldAll=0;
@@ -1893,8 +1936,18 @@
       }
       filteredPays.forEach(function(p){
         var c = calcPayment(p);
-        var pKey = normText(p.project);
-        var remProject = (pKey && p.quoteTotal) ? Math.max(0, Number(p.quoteTotal)-(paidByProject[pKey]||0)) : 0;
+        var cyc = cycleStatusByPayId[String(p.id)] || null;
+        var remCell = '—';
+        if(cyc && cyc.quote > 0){
+          var remProject = Math.max(0, cyc.quote - cyc.paid);
+          if(cyc.closed && remProject <= 0.005){
+            remCell = '<span class="ok">0,00 €</span><br><span class="sub">εξοφλ.</span>';
+          } else if(cyc.closed){
+            remCell = fmt(remProject) + '<br><span class="sub">έκλεισε</span>';
+          } else {
+            remCell = '<span class="warn">' + fmt(remProject) + '</span><br><span class="sub">προσφ. ' + fmt(cyc.quote) + '</span>';
+          }
+        }
         var effKind = p.released ? 'final' : p.kind;
         var relNote = (p.released && p.releasedDate) ? '<br><span class="sub">εξοφλ. '+esc(p.releasedDate)+'</span>' : '';
         var actionBtn = '';
@@ -1915,7 +1968,7 @@
           '<td>'+fmt(c.reserveShare)+'</td>'+
           '<td class="ok">'+fmt(c.personalDirect)+'</td>'+
           '<td class="warn">'+fmt(c.held)+'</td>'+
-          '<td>'+(p.quoteTotal?fmt(remProject):'—')+'</td>'+
+          '<td>'+remCell+'</td>'+
           '<td><div class="actions-cell">'+actionBtn+'<button type="button" class="ghost" title="Επεξεργασία" data-action="edit" data-type="payments" data-id="'+esc(p.id)+'">✏️</button><button type="button" class="ghost danger" title="Διαγραφή" data-action="del" data-type="payments" data-id="'+esc(p.id)+'">×</button></div></td>';
         pBody.appendChild(tr);
       });
@@ -2247,6 +2300,7 @@
         var printBd = buildActivityBreakdown(selectedYear, 'year', '');
         printBdBox.innerHTML = buildBreakdownHtml(printBd, { isPrint: true, scopeLabel: selectedYear });
       }
+      updatePayProjectHelper({ forceFill: false });
     }catch(err){ console.error(err); }
   }
 
@@ -2284,15 +2338,127 @@
   document.getElementById('matCancelEdit').onclick = function(){ cancelEdit('materials'); };
   document.getElementById('fixCancelEdit').onclick = function(){ cancelEdit('fixed'); };
 
-  // Auto-select default payment kind based on selected source
+  // Auto-select default payment kind & auto-fill open advance project quote/balance
+  var payQuoteAutoFilled = false;
+  var lastPayProjectKey = '';
+
+  function getOpenProjectAdvanceStatus(rawName, excludeId){
+    var key = normText(rawName);
+    if(!key) return null;
+    var list = state.payments.filter(function(p){
+      if(isInfoOnlyPayment(p)) return false;
+      if(excludeId != null && String(p.id) === String(excludeId)) return false;
+      return normText(p.project) === key;
+    }).sort(function(a,b){
+      if((a.date||'') !== (b.date||'')) return (a.date||'') < (b.date||'') ? -1 : 1;
+      var oa = a.kind === 'advance' ? 0 : 1, ob = b.kind === 'advance' ? 0 : 1;
+      if(oa !== ob) return oa - ob;
+      return (Number(a.updatedAt)||0) - (Number(b.updatedAt)||0);
+    });
+    var open = null;
+    list.forEach(function(p){
+      if(p.kind === 'advance'){
+        if(!open) open = { name: String(p.project||'').trim(), quote: 0, paid: 0, advanceCount: 0 };
+        open.paid += Number(p.amount)||0;
+        open.advanceCount++;
+        var q = Number(p.quoteTotal)||0;
+        if(q > open.quote) open.quote = q;
+      } else if(p.kind === 'final'){
+        open = null;
+      }
+    });
+    if(!open) return null;
+    open.remaining = open.quote > 0 ? Math.max(0, open.quote - open.paid) : 0;
+    return open;
+  }
+
+  function updatePayProjectHelper(opts){
+    var box = document.getElementById('payProjectBalanceBox');
+    var projEl = document.getElementById('payProject');
+    var quoteEl = document.getElementById('payQuote');
+    var amtEl = document.getElementById('payAmount');
+    var kindEl = document.getElementById('payKind');
+    var srcEl = document.getElementById('paySource');
+    if(!box || !projEl || !quoteEl || !amtEl || !kindEl || !srcEl) return;
+
+    var srcLow = normText(srcEl.value);
+    if(srcLow === 'ημερομίσθιο' || srcLow === 'μισθωτή εργασία' || srcLow === 'επιστροφή φπα'){
+      box.innerHTML = '';
+      return;
+    }
+
+    var rawName = projEl.value.trim();
+    var curKey = normText(rawName);
+    var projChanged = curKey !== lastPayProjectKey;
+    var forceFill = !!(opts && opts.forceFill) || projChanged;
+    lastPayProjectKey = curKey;
+
+    var st = getOpenProjectAdvanceStatus(rawName, editing.payments);
+    if(!st){
+      if(projChanged && payQuoteAutoFilled && editing.payments == null){
+        quoteEl.value = '0';
+        payQuoteAutoFilled = false;
+      }
+      box.innerHTML = '';
+      return;
+    }
+
+    if(editing.payments == null && forceFill && st.quote > 0){
+      quoteEl.value = st.quote;
+      payQuoteAutoFilled = true;
+    }
+
+    var effectiveQuote = (Number(quoteEl.value)||0) > 0 ? (Number(quoteEl.value)||0) : st.quote;
+    var remaining = effectiveQuote > 0 ? Math.max(0, effectiveQuote - st.paid) : 0;
+    var typedAmt = Number(amtEl.value)||0;
+    var afterAmt = effectiveQuote > 0 ? (remaining - typedAmt) : 0;
+
+    var previewHtml = '';
+    if(effectiveQuote > 0 && typedAmt > 0){
+      previewHtml = afterAmt >= -0.005
+        ? ' · Μετά από αυτή την πληρωμή: <strong class="'+(Math.abs(afterAmt)<=0.005?'ok':'warn')+'">'+fmt(Math.max(0, afterAmt))+'</strong>' + (Math.abs(afterAmt)<=0.005?' (εξοφλείται!)':'')
+        : ' · <strong class="bad">Υπερβαίνει την προσφορά κατά '+fmt(Math.abs(afterAmt))+'</strong>';
+    }
+    var fillBtn = (effectiveQuote > 0 && remaining > 0.005)
+      ? '<button type="button" class="mini primary" id="fillRemainingBtn">Συμπλήρωση υπολοίπου ('+fmt(remaining)+')</button>'
+      : '';
+
+    box.innerHTML = '<div class="callout vat"><div class="row" style="justify-content:space-between">'+
+      '<div><strong>Έργο σε εξέλιξη (Έναντι):</strong> «'+esc(st.name || rawName)+'» ('+st.advanceCount+' '+ (st.advanceCount===1?'προκαταβολή':'έναντι') +')<br>'+
+      (effectiveQuote > 0
+        ? 'Αρχική προσφορά: <strong>'+fmt(effectiveQuote)+'</strong> · Πληρώθηκαν: <strong>'+fmt(st.paid)+'</strong> · Υπόλοιπο λογαριασμού: <strong class="'+(remaining>0.005?'warn':'ok')+'">'+fmt(remaining)+'</strong>'+previewHtml
+        : 'Πληρώθηκαν έναντι: <strong>'+fmt(st.paid)+'</strong> (συμπλήρωσε Αρχική προσφορά έργου για υπολογισμό υπολοίπου)')+
+      '</div>'+fillBtn+'</div></div>';
+
+    var fb = document.getElementById('fillRemainingBtn');
+    if(fb){
+      fb.onclick = function(){
+        amtEl.value = remaining.toFixed(2);
+        kindEl.value = 'final';
+        updatePayProjectHelper({ forceFill: false });
+      };
+    }
+  }
+
   function syncPayKindDefault(){
     var srcEl = document.getElementById('paySource');
     var kindEl = document.getElementById('payKind');
     if(!srcEl || !kindEl) return;
     var srcLow = normText(srcEl.value);
     kindEl.value = (srcLow === 'ημερομίσθιο' || srcLow === 'μισθωτή εργασία') ? 'wage' : 'final';
+    updatePayProjectHelper({ forceFill: false });
   }
   document.getElementById('paySource').addEventListener('change', syncPayKindDefault);
+  document.getElementById('payProject').addEventListener('input', function(){ updatePayProjectHelper({ forceFill: false }); });
+  document.getElementById('payProject').addEventListener('change', function(){ updatePayProjectHelper({ forceFill: true }); });
+  document.getElementById('payKind').addEventListener('change', function(){
+    updatePayProjectHelper({ forceFill: document.getElementById('payKind').value === 'advance' });
+  });
+  document.getElementById('payAmount').addEventListener('input', function(){ updatePayProjectHelper({ forceFill: false }); });
+  document.getElementById('payQuote').addEventListener('input', function(){
+    payQuoteAutoFilled = false;
+    updatePayProjectHelper({ forceFill: false });
+  });
   syncPayKindDefault();
 
   // Filter listeners
@@ -2328,6 +2494,10 @@
       flash('payToast', 'Ενημερώθηκε η πληρωμή ' + fmt(data.amount));
       return;
     }
+    if(editing.payments == null && !isInfoOnlyPayment(data) && !data.quoteTotal){
+      var openSt = getOpenProjectAdvanceStatus(data.project, null);
+      if(openSt && openSt.quote > 0) data.quoteTotal = openSt.quote;
+    }
     data.id = newId();
     data.dedupKey = makeRecordDedupKey('payments', data);
     state.payments.unshift(data);
@@ -2335,6 +2505,9 @@
     document.getElementById('payAmount').value = '';
     document.getElementById('payMaterials').value = '0';
     document.getElementById('payQuote').value = '0';
+    payQuoteAutoFilled = false;
+    lastPayProjectKey = '';
+    syncPayKindDefault();
     save();
     flash('payToast', 'Καταχωρήθηκε πληρωμή/έσοδο ' + fmt(data.amount));
   };
