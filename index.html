@@ -283,7 +283,7 @@
     <div class="logo">TN</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v15.2 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v15.3 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -913,17 +913,40 @@
     </div>
   </div>
 </div>
+<div class="modal-backdrop no-print" id="renameProjectModal" role="dialog" aria-modal="true" aria-labelledby="rpmTitle">
+  <div class="modal-box" style="max-width:460px">
+    <div class="modal-head">
+      <div>
+        <h3 id="rpmTitle">Επεξεργασία Πελάτη / Έργου</h3>
+        <div class="sub" id="rpmSub">Θα ενημερωθούν όλες οι σχετικές εγγραφές σε Έσοδα, Έξοδα, Βοηθό &amp; Υλικά.</div>
+      </div>
+      <button type="button" class="ghost" id="rpmClose" aria-label="Κλείσιμο" style="font-size:18px;line-height:1">×</button>
+    </div>
+    <form id="renameProjectFormModal" style="display:grid;gap:10px;font-size:13px">
+      <label>Πελάτης
+        <input type="text" id="rpmClient" list="clientDatalist" placeholder="π.χ. Ζωγράφος" />
+      </label>
+      <label>Έργο / Εργασία
+        <input type="text" id="rpmProject" list="projectDatalist" placeholder="π.χ. Έργο 4 Λιαμίδη (προαιρετικό)" />
+      </label>
+      <div class="row" style="justify-content:flex-end;margin-top:4px">
+        <button type="button" id="rpmCancel">Ακύρωση</button>
+        <button type="submit" class="primary">Αποθήκευση σε όλες τις καρτέλες</button>
+      </div>
+    </form>
+  </div>
+</div>
 <footer class="app-footer" id="appFooter"></footer>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v15.2',
+    version: 'v15.3',
     updated: '26/12/2026',
     buildDate: '2026-12-26',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Σύγχρονα Donut γραφήματα Πηγών Εσόδων & Εκροών (Top 6 + Λοιπά με πλήρη λίστα) στην οθόνη & A4 εκτύπωση, καθαρές 4 κάρτες & γέφυρα ισοζυγίου στο Ανά Έργο, ενοποιημένα ημερομίσθια βοηθού με ξεχωριστές εισφορές, και αρίθμηση (#) σε όλες τις λίστες.'
+    notes: 'Διόρθωση μετονομασίας έργου/πελάτη στο Ανά Έργο με νέο modal 2 πεδίων (Πελάτης & Έργο/Εργασία) που ενημερώνει όλες τις καρτέλες, και διόρθωση αναζήτησης/μετάβασης με «—».'
   };
   window.__APP_INFO = APP_INFO;
 
@@ -1483,26 +1506,32 @@
     }
   }
 
-  function renameProjectGlobally(oldName, newName){
-    var oldTrim = String(oldName||'').trim();
-    var newTrim = String(newName||'').trim();
-    if(!oldTrim || !newTrim){
-      flash('renameToast', 'Συμπλήρωσε τόσο το τρέχον όσο και το νέο όνομα.');
-      return false;
-    }
-    if(oldTrim === newTrim){
-      flash('renameToast', 'Το νέο όνομα είναι ίδιο με το τρέχον.');
+  var activeRenameOldDisp = '';
+
+  function renameProjectGlobally(oldDisp, newClient, newProject){
+    var oldTrim = String(oldDisp||'').trim();
+    var cTrim = String(newClient||'').trim();
+    var pTrim = String(newProject||'').trim();
+    var newDisp = getProjectDisplay({ client: cTrim, project: pTrim });
+    if(!oldTrim || !newDisp){
+      flash('renameToast', 'Συμπλήρωσε τουλάχιστον Πελάτη ή Έργο.');
       return false;
     }
     var oldKey = normText(oldTrim);
-    var newKey = normText(newTrim);
+    var newKey = normText(newDisp);
     var arrays = ['payments','expenses','helper','materials','projectExtras'];
     var matchCount = 0, existingNewCount = 0;
+    function matchesOld(r, arrName){
+      if(!r) return false;
+      if(arrName === 'projectExtras') return normText(r.project) === oldKey;
+      if(getCanonicalProjKey(r) === oldKey) return true;
+      if(!String(r.client||'').trim() && normText(r.project) === oldKey) return true;
+      return false;
+    }
     arrays.forEach(function(k){
       (state[k]||[]).forEach(function(r){
-        var rk = normText(r && r.project);
-        if(rk === oldKey) matchCount++;
-        else if(rk === newKey) existingNewCount++;
+        if(matchesOld(r, k)) matchCount++;
+        else if(getCanonicalProjKey(r) === newKey) existingNewCount++;
       });
     });
     if(!matchCount){
@@ -1510,7 +1539,7 @@
       return false;
     }
     if(oldKey !== newKey && existingNewCount > 0){
-      if(!window.confirm('Το όνομα «' + newTrim + '» υπάρχει ήδη (' + existingNewCount + ' εγγραφές). Να συγχωνευθούν και οι ' + matchCount + ' εγγραφές από «' + oldTrim + '» σε αυτό;')){
+      if(!window.confirm('Το όνομα «' + newDisp + '» υπάρχει ήδη (' + existingNewCount + ' εγγραφές). Να συγχωνευθούν και οι ' + matchCount + ' εγγραφές από «' + oldTrim + '» σε αυτό;')){
         return false;
       }
     }
@@ -1518,8 +1547,13 @@
     var updated = 0;
     arrays.forEach(function(k){
       (state[k]||[]).forEach(function(r){
-        if(normText(r && r.project) === oldKey){
-          r.project = newTrim;
+        if(matchesOld(r, k)){
+          if(k === 'projectExtras'){
+            r.project = newDisp;
+          } else {
+            r.client = cTrim;
+            r.project = pTrim;
+          }
           r.updatedAt = now;
           r.dedupKey = makeRecordDedupKey(k, r);
           updated++;
@@ -1527,8 +1561,45 @@
       });
     });
     save();
-    flash('renameToast', '«' + oldTrim + '» → «' + newTrim + '»: ενημερώθηκαν ' + updated + ' εγγραφές σε όλες τις καρτέλες.');
+    flash('renameToast', '«' + oldTrim + '» → «' + newDisp + '»: ενημερώθηκαν ' + updated + ' εγγραφές σε όλες τις καρτέλες.');
     return true;
+  }
+
+  function openRenameProjectModal(oldDisp, curClient, curProj){
+    var modal = document.getElementById('renameProjectModal');
+    var cEl = document.getElementById('rpmClient');
+    var pEl = document.getElementById('rpmProject');
+    var subEl = document.getElementById('rpmSub');
+    if(!modal || !cEl || !pEl) return;
+    activeRenameOldDisp = String(oldDisp||'').trim();
+    var cVal = String(curClient||'').trim();
+    var pVal = String(curProj||'').trim();
+    // If both are empty, try splitting "Client — Project" or default to client
+    if(!cVal && !pVal){
+      var idxDash = activeRenameOldDisp.indexOf(' — ');
+      if(idxDash !== -1){
+        cVal = activeRenameOldDisp.slice(0, idxDash).trim();
+        pVal = activeRenameOldDisp.slice(idxDash + 3).trim();
+      } else {
+        cVal = activeRenameOldDisp;
+      }
+    }
+    cEl.value = cVal;
+    pEl.value = pVal;
+    var oldKey = normText(activeRenameOldDisp);
+    var cnt = 0;
+    ['payments','expenses','helper','materials','projectExtras'].forEach(function(k){
+      (state[k]||[]).forEach(function(r){
+        if(k === 'projectExtras' ? (normText(r && r.project) === oldKey) : (getCanonicalProjKey(r) === oldKey || (!String(r && r.client||'').trim() && normText(r && r.project) === oldKey))) cnt++;
+      });
+    });
+    if(subEl) subEl.textContent = 'Τρέχον: «' + activeRenameOldDisp + '» · ' + cnt + ' ' + (cnt===1?'εγγραφή':'εγγραφές') + ' σε όλες τις καρτέλες.';
+    modal.classList.add('open');
+    setTimeout(function(){ cEl.focus(); cEl.select(); }, 40);
+  }
+  function closeRenameProjectModal(){
+    var modal = document.getElementById('renameProjectModal');
+    if(modal) modal.classList.remove('open');
   }
 
   function updateAccountantYears(selectedYear){
@@ -2360,7 +2431,7 @@
           : ' <button type="button" class="pay-popup-btn no-print" title="Προβολή πληρωμών έργου (ημερομηνία &amp; ποσό)" data-show-pay-popup="'+esc(r.name)+'">'+(payCount>0?payCount+' πληρ.':'Πληρ.')+'</button>';
         var nameHtml = isPrint
           ? '<strong>'+esc(r.name)+'</strong>'
-          : '<button type="button" class="link-btn" data-jump-project="'+esc(r.name)+'">'+esc(r.name)+'</button>'+payBtn+' <button type="button" class="ghost no-print" title="Μετονομασία έργου/πελάτη σε όλες τις καρτέλες" style="padding:0 3px;font-size:11px;vertical-align:middle" data-rename-project="'+esc(r.name)+'">✏️</button>';
+          : '<button type="button" class="link-btn" data-jump-project="'+esc(r.name)+'">'+esc(r.name)+'</button>'+payBtn+' <button type="button" class="ghost no-print" title="Επεξεργασία πελάτη / έργου σε όλες τις καρτέλες" style="padding:0 3px;font-size:11px;vertical-align:middle" data-rename-project="'+esc(r.name)+'" data-rename-client="'+esc(r.client||'')+'" data-rename-proj="'+esc(r.projectOnly||'')+'">✏️</button>';
         var statusBadge = (r.hasPrevYear ? ' <button type="button" class="pay-popup-btn no-print" title="Προβολή συνολικής εικόνας έργου σε όλα τα έτη" data-cross-year="'+esc(r.name)+'">Από '+esc(r.prevYearEarliest||'προηγ. έτος')+'</button>' : '') +
           (r.hasPrevYear && isPrint ? ' <span class="badge">Από '+esc(r.prevYearEarliest||'προηγ. έτος')+'</span>' : '') +
           (r.isPaidOff ? ' <span class="badge ok">Εξοφλήθηκε</span>' : (r.hasOpenAdvance && r.hasFinal ? ' <span class="badge warn">Σε εξέλιξη</span>' : ''));
@@ -2764,7 +2835,7 @@
         if(payKindFilt !== 'all' && effKind !== payKindFilt) return false;
         if(payMethodFilt !== 'all' && String(p.payMethod||'') !== payMethodFilt) return false;
         if(paySearch){
-          var hay = normText([p.date, p.source, p.client, p.project, p.payMethod].join(' '));
+          var hay = normText([p.date, p.source, p.client, p.project, getProjectDisplay(p), p.payMethod].join(' '));
           if(hay.indexOf(paySearch) === -1) return false;
         }
         return true;
@@ -3327,8 +3398,22 @@
     if(ev.target === this) closeProjectPaymentsModal();
   });
   document.addEventListener('keydown', function(ev){
-    if(ev.key === 'Escape'){ closeProjectPaymentsModal(); closeProjectPrintModal(); closeCrossYearModal(); }
+    if(ev.key === 'Escape'){ closeProjectPaymentsModal(); closeProjectPrintModal(); closeCrossYearModal(); closeRenameProjectModal(); }
   });
+  document.getElementById('rpmClose').onclick = closeRenameProjectModal;
+  document.getElementById('rpmCancel').onclick = closeRenameProjectModal;
+  document.getElementById('renameProjectModal').addEventListener('click', function(ev){
+    if(ev.target === this) closeRenameProjectModal();
+  });
+  document.getElementById('renameProjectFormModal').onsubmit = function(ev){
+    ev.preventDefault();
+    var ok = renameProjectGlobally(
+      activeRenameOldDisp,
+      document.getElementById('rpmClient').value,
+      document.getElementById('rpmProject').value
+    );
+    if(ok) closeRenameProjectModal();
+  };
   document.addEventListener('submit', function(ev){
     var ef = ev.target.closest('[data-extra-form]');
     if(!ef) return;
@@ -3932,9 +4017,11 @@
     }
     var renBtn = ev.target.closest('[data-rename-project]');
     if(renBtn){
-      var oldN = renBtn.getAttribute('data-rename-project');
-      var newN = window.prompt('Νέο όνομα έργου / πελάτη (θα αλλάξει σε όλες τις καρτέλες — Έσοδα, Έξοδα, Βοηθός & Υλικά):', oldN);
-      if(newN != null) renameProjectGlobally(oldN, newN);
+      openRenameProjectModal(
+        renBtn.getAttribute('data-rename-project'),
+        renBtn.getAttribute('data-rename-client'),
+        renBtn.getAttribute('data-rename-proj')
+      );
       return;
     }
     var jumpBtn = ev.target.closest('[data-jump-project]');
