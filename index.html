@@ -95,6 +95,13 @@
     .grand-box{margin-top:14px;background:rgba(249,115,22,.08);border:1.5px solid rgba(249,115,22,.5);border-radius:12px;padding:14px}
     .grand-box h3{margin:0 0 10px;font-size:15px}
     .reconcile-note{margin-top:8px;font-size:12px;color:var(--muted)}
+    .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;padding:16px}
+    .modal-backdrop.open{display:flex}
+    .modal-box{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;width:100%;max-width:440px;max-height:85vh;overflow:auto;padding:14px 16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+    .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+    .modal-head h3{margin:0;font-size:15px}
+    .pay-popup-btn{padding:1px 6px;font-size:11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--info);font-weight:600;vertical-align:middle}
+    .pay-popup-btn:hover{border-color:var(--info);background:rgba(56,189,248,.12)}
     .app-footer{max-width:1280px;margin:0 auto;padding:8px 16px 20px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-top:1px solid var(--line)}
     .app-footer strong{color:#d1d5db}
     .compact-tbl th,.compact-tbl td{padding:5px 6px}
@@ -189,7 +196,7 @@
     <div class="logo">TN</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v14.4 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v14.5 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -411,6 +418,14 @@
           <option value="wage">Ημερομίσθιο</option>
         </select>
       </label>
+      <label>Τρόπος πληρωμής
+        <select id="payMethod">
+          <option value="Μετρητά">Μετρητά</option>
+          <option value="Κατάθεση">Κατάθεση</option>
+          <option value="POS">POS</option>
+          <option value="">—</option>
+        </select>
+      </label>
       <label>Γνωστά υλικά πληρωμής (€, με ΦΠΑ αν έχει) <input type="number" step="0.01" id="payMaterials" value="0" /></label>
       <label>Αρχική προσφορά έργου (€) <input type="number" step="0.01" id="payQuote" value="0" /></label>
       <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="paySubmitBtn" style="width:100%">+ Καταχώρηση</button></div>
@@ -429,6 +444,12 @@
         <option value="advance">Έναντι (μη εξοφλημένα)</option>
         <option value="final">Εξόφληση / απελευθερωμένα</option>
         <option value="wage">Ημερομίσθιο</option>
+      </select>
+      <select id="payMethodFilter">
+        <option value="all">Όλοι οι τρόποι</option>
+        <option value="Μετρητά">Μετρητά</option>
+        <option value="Κατάθεση">Κατάθεση</option>
+        <option value="POS">POS</option>
       </select>
       <span class="filter-stats" id="payFilterStats"></span>
     </div>
@@ -629,17 +650,32 @@
     <div class="card" style="margin-top:12px;background:var(--panel-2)" id="appVersionBox"></div>
   </section>
 </main>
+<div class="modal-backdrop no-print" id="projectPaymentsModal" role="dialog" aria-modal="true" aria-labelledby="ppmTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h3 id="ppmTitle">Πληρωμές Έργου</h3>
+        <div class="sub" id="ppmSub"></div>
+      </div>
+      <button type="button" class="ghost" id="ppmClose" aria-label="Κλείσιμο" style="font-size:18px;line-height:1">×</button>
+    </div>
+    <table class="compact-tbl">
+      <thead><tr><th>Ημερομηνία</th><th class="num">Ποσό (€)</th></tr></thead>
+      <tbody id="ppmBody"></tbody>
+    </table>
+  </div>
+</div>
 <footer class="app-footer" id="appFooter"></footer>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v14.4',
+    version: 'v14.5',
     updated: '26/12/2026',
     buildDate: '2026-12-26',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Η Εφορία ως μεταβλητό πάγιο, ετήσια υπενθύμιση αναπροσαρμογής ΕΦΚΑ (Ιανουάριος), ένδειξη «Εξοφλήθηκε» στα έργα, κεντρική μετονομασία έργου/πελάτη, μηνιαία ομαδοποίηση μισθωτής/βοηθού, συμπαγής πίνακας έργων, αυτόματη αποφορολόγηση γνωστών υλικών, εκτύπωση A4 με γραφικά & αυτόματο offline→online sync.'
+    notes: 'Pop-up πληρωμών έργου (ημερομηνία & ποσό) στο Ανά Έργο, τρόπος πληρωμής (Μετρητά/Κατάθεση/POS) στα Έσοδα με φίλτρο & εξαγωγή, Εφορία ως μεταβλητό πάγιο, υπενθύμιση ΕΦΚΑ Ιανουαρίου, «Εξοφλήθηκε» & κεντρική μετονομασία έργων.'
   };
   window.__APP_INFO = APP_INFO;
 
@@ -1150,6 +1186,7 @@
       document.getElementById('payAmount').value = '';
       document.getElementById('payMaterials').value = '0';
       document.getElementById('payQuote').value = '0';
+      document.getElementById('payMethod').value = 'Μετρητά';
       payQuoteAutoFilled = false;
       lastPayProjectKey = '';
       syncPayKindDefault();
@@ -1190,6 +1227,7 @@
       document.getElementById('payKind').value = item.kind || 'advance';
       document.getElementById('payMaterials').value = item.knownMaterials || 0;
       document.getElementById('payQuote').value = item.quoteTotal || 0;
+      document.getElementById('payMethod').value = item.payMethod || '';
       document.getElementById('paymentForm').scrollIntoView({ behavior:'smooth', block:'center' });
     } else if(type === 'expenses'){
       populateExpenseCategories();
@@ -1720,9 +1758,13 @@
         '<th>Έργο</th><th class="num">Εισπράξεις</th><th class="num">Καθαρά</th>'+
         '<th class="num">Υλικά</th><th class="num">Βοηθός</th><th class="num">Έξοδα</th><th class="num">Κέρδος</th></tr></thead><tbody>';
       bd.projects.forEach(function(r){
+        var payCount = r.payEvents ? r.payEvents.length : 0;
+        var payBtn = isPrint
+          ? ''
+          : ' <button type="button" class="pay-popup-btn no-print" title="Προβολή πληρωμών έργου (ημερομηνία &amp; ποσό)" data-show-pay-popup="'+esc(r.name)+'">'+(payCount>0?payCount+' πληρ.':'Πληρ.')+'</button>';
         var nameHtml = isPrint
           ? '<strong>'+esc(r.name)+'</strong>'
-          : '<button type="button" class="link-btn" data-jump-project="'+esc(r.name)+'">'+esc(r.name)+'</button> <button type="button" class="ghost no-print" title="Μετονομασία έργου/πελάτη σε όλες τις καρτέλες" style="padding:0 3px;font-size:11px;vertical-align:middle" data-rename-project="'+esc(r.name)+'">✏️</button>';
+          : '<button type="button" class="link-btn" data-jump-project="'+esc(r.name)+'">'+esc(r.name)+'</button>'+payBtn+' <button type="button" class="ghost no-print" title="Μετονομασία έργου/πελάτη σε όλες τις καρτέλες" style="padding:0 3px;font-size:11px;vertical-align:middle" data-rename-project="'+esc(r.name)+'">✏️</button>';
         var statusBadge = r.isPaidOff
           ? ' <span class="badge ok">Εξοφλήθηκε</span>'
           : (r.hasOpenAdvance && r.hasFinal ? ' <span class="badge warn">Σε εξέλιξη</span>' : '');
@@ -1927,10 +1969,10 @@
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryAoa), 'Σύνοψη');
 
-      var payAoa = [['Ημερομηνία','Προέλευση','Έργο','Τύπος','Μικτά (€)','ΦΠΑ (€)','Καθαρά (€)','Γνωστά Υλικά (€)','Προσφορά (€)','Εξοφλημένο','Ημ. Εξόφλησης']];
+      var payAoa = [['Ημερομηνία','Προέλευση','Έργο','Τύπος','Τρόπος Πληρωμής','Μικτά (€)','ΦΠΑ (€)','Καθαρά (€)','Γνωστά Υλικά (€)','Προσφορά (€)','Εξοφλημένο','Ημ. Εξόφλησης']];
       payRows.forEach(function(p){
         var c = calcPayment(p);
-        payAoa.push([p.date||'', p.source||'', p.project||'', KIND_LABELS[p.kind]||p.kind, Number(p.amount)||0, Number(c.vat.toFixed(2)), Number(c.netAfterVat.toFixed(2)), Number(p.knownMaterials)||0, Number(p.quoteTotal)||0, p.released?'Ναι':'Όχι', p.releasedDate||'']);
+        payAoa.push([p.date||'', p.source||'', p.project||'', KIND_LABELS[p.kind]||p.kind, p.payMethod||'', Number(p.amount)||0, Number(c.vat.toFixed(2)), Number(c.netAfterVat.toFixed(2)), Number(p.knownMaterials)||0, Number(p.quoteTotal)||0, p.released?'Ναι':'Όχι', p.releasedDate||'']);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(payAoa), 'Πληρωμές-Έσοδα');
 
@@ -2061,12 +2103,14 @@
       var paySearch = normText(document.getElementById('paySearch').value);
       var payPeriod = document.getElementById('payPeriodFilter').value;
       var payKindFilt = document.getElementById('payKindFilter').value;
+      var payMethodFilt = document.getElementById('payMethodFilter').value;
       var filteredPays = state.payments.filter(function(p){
         if(!matchesPeriod(p.date, payPeriod, selectedMonth, selectedYear)) return false;
         var effKind = p.released ? 'final' : p.kind;
         if(payKindFilt !== 'all' && effKind !== payKindFilt) return false;
+        if(payMethodFilt !== 'all' && String(p.payMethod||'') !== payMethodFilt) return false;
         if(paySearch){
-          var hay = normText([p.date, p.source, p.project].join(' '));
+          var hay = normText([p.date, p.source, p.project, p.payMethod].join(' '));
           if(hay.indexOf(paySearch) === -1) return false;
         }
         return true;
@@ -2095,6 +2139,7 @@
         }
         var effKind = p.released ? 'final' : p.kind;
         var relNote = (p.released && p.releasedDate) ? '<br><span class="sub">εξοφλ. '+esc(p.releasedDate)+'</span>' : '';
+        var methodNote = p.payMethod ? '<br><span class="badge" style="margin-top:2px;font-weight:500">'+esc(p.payMethod)+'</span>' : '';
         var actionBtn = '';
         if(p.kind === 'advance' && !p.released){
           actionBtn = '<button type="button" class="mini" data-action="release" data-type="payments" data-id="'+esc(p.id)+'">Εξόφληση</button>';
@@ -2105,7 +2150,7 @@
         tr.innerHTML =
           '<td>'+esc(p.date)+'</td>'+
           '<td><strong>'+esc(p.source)+'</strong><br><span class="sub">'+esc(p.project)+'</span></td>'+
-          '<td><span class="badge '+(p.released?'ok':'')+'">'+esc(KIND_LABELS[effKind]||effKind)+'</span>'+relNote+'</td>'+
+          '<td><span class="badge '+(p.released?'ok':'')+'">'+esc(KIND_LABELS[effKind]||effKind)+'</span>'+methodNote+relNote+'</td>'+
           '<td>'+fmt(c.netAfterVat)+'</td>'+
           '<td>'+fmt(c.vat)+'</td>'+
           '<td>'+fmt(c.materials)+'</td>'+
@@ -2449,8 +2494,58 @@
     }catch(err){ console.error(err); }
   }
 
+  function openProjectPaymentsModal(projectName){
+    var modal = document.getElementById('projectPaymentsModal');
+    var titleEl = document.getElementById('ppmTitle');
+    var subEl = document.getElementById('ppmSub');
+    var bodyEl = document.getElementById('ppmBody');
+    if(!modal || !titleEl || !subEl || !bodyEl) return;
+    var scopeEl = document.getElementById('projSummaryScope');
+    var scope = scopeEl ? scopeEl.value : 'all';
+    var selectedYear = monthInput.value ? monthInput.value.slice(0,4) : String(todayObj.getFullYear());
+    var key = normText(projectName);
+    var rows = state.payments.filter(function(p){
+      if(isInfoOnlyPayment(p)) return false;
+      if(normText(p.project) !== key) return false;
+      if(scope === 'year' && String(p.date||'').slice(0,4) !== selectedYear) return false;
+      return true;
+    }).sort(function(a,b){
+      return String(a.date||'').localeCompare(String(b.date||''));
+    });
+
+    titleEl.textContent = projectName;
+    subEl.textContent = (scope === 'year' ? 'Έτος ' + selectedYear : 'Όλα τα έτη') + ' · ' + rows.length + ' ' + (rows.length === 1 ? 'πληρωμή' : 'πληρωμές');
+    if(!rows.length){
+      bodyEl.innerHTML = '<tr><td colspan="2" class="sub">Δεν έχουν καταχωρηθεί πληρωμές για αυτό το έργο.</td></tr>';
+    } else {
+      var total = 0;
+      bodyEl.innerHTML = rows.map(function(p){
+        var amt = Number(p.amount)||0;
+        total += amt;
+        return '<tr><td>'+esc(p.date||'—')+'</td><td class="num ok"><strong>'+fmt(amt)+'</strong></td></tr>';
+      }).join('') + '<tr class="total-row"><td>Σύνολο ('+rows.length+')</td><td class="num ok">'+fmt(total)+'</td></tr>';
+    }
+    modal.classList.add('open');
+  }
+  function closeProjectPaymentsModal(){
+    var modal = document.getElementById('projectPaymentsModal');
+    if(modal) modal.classList.remove('open');
+  }
+  document.getElementById('ppmClose').onclick = closeProjectPaymentsModal;
+  document.getElementById('projectPaymentsModal').addEventListener('click', function(ev){
+    if(ev.target === this) closeProjectPaymentsModal();
+  });
+  document.addEventListener('keydown', function(ev){
+    if(ev.key === 'Escape') closeProjectPaymentsModal();
+  });
+
   // Event delegation for table row actions (safe with filters & special IDs)
   document.addEventListener('click', function(ev){
+    var popBtn = ev.target.closest('[data-show-pay-popup]');
+    if(popBtn){
+      openProjectPaymentsModal(popBtn.getAttribute('data-show-pay-popup'));
+      return;
+    }
     var renBtn = ev.target.closest('[data-rename-project]');
     if(renBtn){
       var oldN = renBtn.getAttribute('data-rename-project');
@@ -2624,7 +2719,7 @@
   syncPayKindDefault();
 
   // Filter listeners
-  ['paySearch','payPeriodFilter','payKindFilter','expSearch','expPeriodFilter','expCatFilter','helpSearch','helpPeriodFilter','helpKindFilter','matSearch','matPeriodFilter','matTypeFilter','projSummarySearch','projSummaryScope'].forEach(function(id){
+  ['paySearch','payPeriodFilter','payKindFilter','payMethodFilter','expSearch','expPeriodFilter','expCatFilter','helpSearch','helpPeriodFilter','helpKindFilter','matSearch','matPeriodFilter','matTypeFilter','projSummarySearch','projSummaryScope'].forEach(function(id){
     var el = document.getElementById(id);
     if(!el) return;
     el.addEventListener('input', function(){ render(); });
@@ -2641,6 +2736,7 @@
       amount: Number(document.getElementById('payAmount').value)||0,
       vat: document.getElementById('payVat').value,
       kind: document.getElementById('payKind').value,
+      payMethod: document.getElementById('payMethod').value,
       knownMaterials: Number(document.getElementById('payMaterials').value)||0,
       quoteTotal: Number(document.getElementById('payQuote').value)||0,
       updatedAt: Date.now()
@@ -2667,6 +2763,7 @@
     document.getElementById('payAmount').value = '';
     document.getElementById('payMaterials').value = '0';
     document.getElementById('payQuote').value = '0';
+    document.getElementById('payMethod').value = 'Μετρητά';
     payQuoteAutoFilled = false;
     lastPayProjectKey = '';
     syncPayKindDefault();
@@ -2877,8 +2974,8 @@
     setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
   };
   document.getElementById('exportCsv').onclick = function(){
-    var rows = [['date','source','project','kind','amount','vat','knownMaterials','quoteTotal','released','releasedDate']];
-    state.payments.forEach(function(p){ rows.push([p.date,p.source,p.project,p.kind,p.amount,p.vat,p.knownMaterials,p.quoteTotal,p.released?'yes':'no',p.releasedDate||'']); });
+    var rows = [['date','source','project','kind','payMethod','amount','vat','knownMaterials','quoteTotal','released','releasedDate']];
+    state.payments.forEach(function(p){ rows.push([p.date,p.source,p.project,p.kind,p.payMethod||'',p.amount,p.vat,p.knownMaterials,p.quoteTotal,p.released?'yes':'no',p.releasedDate||'']); });
     var csv = '\uFEFF' + rows.map(function(r){ return r.map(function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
     var url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     var a = document.createElement('a'); a.href = url; a.download = 'tn-payments.csv'; a.click();
