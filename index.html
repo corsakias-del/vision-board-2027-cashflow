@@ -147,6 +147,29 @@
     .app-footer strong{color:#d1d5db}
     .compact-tbl th,.compact-tbl td{padding:5px 6px}
     th.num,td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    th.rn,td.rn{width:28px;text-align:right;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .donut-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media (max-width:860px){.donut-grid{grid-template-columns:1fr}}
+    .donut-body{display:flex;align-items:center;gap:14px;margin-top:8px}
+    @media (max-width:520px){.donut-body{flex-direction:column;align-items:stretch}}
+    .donut-svg-wrap{flex:0 0 auto;display:flex;justify-content:center}
+    .donut-legend{flex:1 1 auto;min-width:0;display:grid;gap:6px}
+    .donut-row{display:grid;gap:2px;font-size:12.5px}
+    .donut-row-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .donut-label{display:flex;align-items:center;gap:6px;min-width:0}
+    .donut-label span.txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .donut-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+    .donut-val{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
+    .donut-val .pct{color:var(--muted);margin-left:3px;font-size:11.5px}
+    .donut-bar{height:5px;border-radius:999px;background:var(--line);overflow:hidden}
+    .donut-bar>div{height:100%;border-radius:999px}
+    .donut-extra-list{margin-top:4px;padding-top:6px;border-top:1px dashed var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px;font-size:11.5px;color:var(--muted)}
+    .donut-extra-item{display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+    .donut-extra-item span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .waterfall-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+    .waterfall-tbl td{padding:4px 8px;border-bottom:1px dashed var(--line)}
+    .waterfall-tbl tr.wf-sub td{border-bottom:1.5px solid var(--line);font-weight:700;background:rgba(255,255,255,0.03)}
+    .waterfall-tbl tr.wf-final td{border-top:2px solid var(--accent);border-bottom:none;font-weight:800;font-size:13.5px;background:rgba(249,115,22,0.08)}
     .meta-line{display:block;font-size:11px;color:var(--muted);font-weight:400;line-height:1.25;margin-top:1px}
     @media (max-width:720px){
       header{padding:10px 12px}
@@ -173,6 +196,18 @@
       #tab-dash{display:grid !important;gap:8px !important}
       .print-only{display:block !important}
       .print-header{background:#fff7ed !important;border:1px solid #fdba74;border-bottom:3px solid #f97316;border-radius:6px;padding:8px 12px;margin-bottom:2px;display:flex !important;justify-content:space-between;align-items:flex-end;gap:12px}
+      .donut-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important}
+      .donut-body{flex-direction:row !important;align-items:center !important;gap:8px !important}
+      .donut-svg-wrap svg{width:118px !important;height:118px !important}
+      .donut-svg-wrap text{fill:#111827 !important}
+      .donut-row{font-size:9.5px !important;gap:1px !important}
+      .donut-val{font-size:9.5px !important}
+      .donut-bar{background:#e5e7eb !important;height:4px !important}
+      .donut-extra-list{font-size:8.5px !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:1px 6px !important;color:#4b5563 !important}
+      .waterfall-tbl{font-size:9.5px !important}
+      .waterfall-tbl td{padding:2px 5px !important;border-bottom:1px dashed #d1d5db !important}
+      .waterfall-tbl tr.wf-sub td{background:#f3f4f6 !important;border-bottom:1.5px solid #9ca3af !important}
+      .waterfall-tbl tr.wf-final td{background:#fff7ed !important;border-top:2px solid #f97316 !important}
       .print-header h1{margin:0;font-size:17px;color:#111827}
       .print-header .meta{font-size:10.5px;color:#4b5563;text-align:right}
       .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -248,7 +283,7 @@
     <div class="logo">TN</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v15.1 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v15.2 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -406,6 +441,24 @@
         <span><i style="background:#22c55e"></i>Έσοδα</span>
         <span><i style="background:#f97316"></i>Εκροές</span>
         <span><i style="background:#38bdf8"></i>Προσωπικό όφελος</span>
+      </div>
+    </div>
+
+    <!-- ΣΥΓΧΡΟΝΑ ΓΡΑΦΗΜΑΤΑ ΠΗΓΩΝ ΕΣΟΔΩΝ & ΕΞΟΔΩΝ (ΟΘΟΝΗ + ΕΚΤΥΠΩΣΗ) -->
+    <div class="donut-grid">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h3 style="margin:0">Πηγές Εσόδων (<span class="yrTxt"></span>)</h3>
+          <span class="sub">Μικτά έσοδα ανά πηγή</span>
+        </div>
+        <div id="incomeDonutChart"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h3 style="margin:0">Εκροές &amp; Έξοδα (<span class="yrTxt"></span>)</h3>
+          <span class="sub">Top 6 + Λοιπά (αναλυτική λίστα)</span>
+        </div>
+        <div id="expenseDonutChart"></div>
       </div>
     </div>
 
@@ -568,7 +621,7 @@
     </div>
     <div class="table-wrap" style="margin-top:8px">
       <table>
-        <thead><tr><th>Ημ/νία</th><th>Προέλευση / Πελάτης — Έργο</th><th>Τύπος</th><th>Καθαρά</th><th>ΦΠΑ</th><th>Υλικά (καθ.)</th><th id="thPayFixedPct">Πάγια (%)</th><th id="thPayReservePct">Αποθ. (%)</th><th>Προσωπικό (Άμεσα)</th><th>Δεσμευμένο</th><th>Υπόλοιπο Έργου</th><th></th></tr></thead>
+        <thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Προέλευση / Πελάτης — Έργο</th><th>Τύπος</th><th>Καθαρά</th><th>ΦΠΑ</th><th>Υλικά (καθ.)</th><th id="thPayFixedPct">Πάγια (%)</th><th id="thPayReservePct">Αποθ. (%)</th><th>Προσωπικό (Άμεσα)</th><th>Δεσμευμένο</th><th>Υπόλοιπο Έργου</th><th></th></tr></thead>
         <tbody id="paymentsBody"></tbody>
       </table>
     </div>
@@ -607,7 +660,7 @@
       <select id="expCatFilter"><option value="all">Όλες οι κατηγορίες</option></select>
       <span class="filter-stats" id="expFilterStats"></span>
     </div>
-    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>Ημ/νία</th><th>Κατηγορία</th><th>Έργο</th><th>Ποσό</th><th>Σημείωση</th><th></th></tr></thead><tbody id="expensesBody"></tbody></table></div>
+    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Κατηγορία</th><th>Έργο</th><th>Ποσό</th><th>Σημείωση</th><th></th></tr></thead><tbody id="expensesBody"></tbody></table></div>
   </section>
 
   <!-- ΒΟΗΘΟΣ -->
@@ -645,7 +698,7 @@
       </select>
       <span class="filter-stats" id="helpFilterStats"></span>
     </div>
-    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>Ημ/νία</th><th>Τύπος</th><th>Βοηθός</th><th>Έργο</th><th>Ποσό</th><th>Σημείωση</th><th></th></tr></thead><tbody id="helperBody"></tbody></table></div>
+    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Τύπος</th><th>Βοηθός</th><th>Έργο</th><th>Ποσό</th><th>Σημείωση</th><th></th></tr></thead><tbody id="helperBody"></tbody></table></div>
   </section>
 
   <!-- ΕΡΓΑ & ΥΛΙΚΑ -->
@@ -691,7 +744,7 @@
       </select>
       <span class="filter-stats" id="matFilterStats"></span>
     </div>
-    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>Ημ/νία</th><th>Τύπος Πληρωμής</th><th>Πληροφορία Έργου</th><th>Τρόπος</th><th>Περιγραφή / Ref</th><th>Ποσό</th><th>Παραπομπή</th><th></th></tr></thead><tbody id="materialsBody"></tbody></table></div>
+    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Τύπος Πληρωμής</th><th>Πληροφορία Έργου</th><th>Τρόπος</th><th>Περιγραφή / Ref</th><th>Ποσό</th><th>Παραπομπή</th><th></th></tr></thead><tbody id="materialsBody"></tbody></table></div>
   </section>
 
   <!-- ΠΑΓΙΑ -->
@@ -711,7 +764,7 @@
     </form>
     <div class="toast" id="fixToast"></div>
     <div class="hint" style="margin-top:6px">Σημείωση: η <strong>Εφορία</strong> αντιμετωπίζεται ως μεταβλητό πάγιο (εκτίμηση), ενώ οι αλλαγές ποσού σε <strong>Λογιστή</strong>, <strong>ΕΦΚΑ</strong> και λοιπά πάγια ισχύουν από το <strong>Έτος εφαρμογής</strong> και μετά (τα προηγούμενα έτη κρατούν το παλιό ποσό τους).</div>
-    <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Πάγιο</th><th>Ποσό (<span class="yrTxt"></span>)</th><th>Συχνότητα</th><th>Μηνιαίο (€)</th><th>Ετήσιο (€)</th><th></th></tr></thead><tbody id="fixedBody"></tbody></table></div>
+    <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th class="rn">#</th><th>Πάγιο</th><th>Ποσό (<span class="yrTxt"></span>)</th><th>Συχνότητα</th><th>Μηνιαίο (€)</th><th>Ετήσιο (€)</th><th></th></tr></thead><tbody id="fixedBody"></tbody></table></div>
 
     <div class="card" style="margin-top:18px;background:var(--panel-2)">
       <h3 style="margin-bottom:6px">Ποσοστά Κατανομής &amp; Πραγματικό Υπόλοιπο Αποθεματικού (<span class="yrTxt"></span>)</h3>
@@ -866,11 +919,11 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v15.1',
+    version: 'v15.2',
     updated: '26/12/2026',
     buildDate: '2026-12-26',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Εισφορές βοηθού, διαχωρισμός Πελάτη/Έργου, αφαίρεση μη αντιστοιχισμένων υλικών από το Κέρδος Έργων, παρακράτηση 3% ως προπληρωμή φόρου επόμενου έτους, ρυθμιζόμενα % αποθεματικού & πραγματικό υπόλοιπο πορτοφολιού, ιστορικό παγίων ανά έτος και FIFO κάλυψη κενού για Λογιστή & ΕΦΚΑ.'
+    notes: 'Σύγχρονα Donut γραφήματα Πηγών Εσόδων & Εκροών (Top 6 + Λοιπά με πλήρη λίστα) στην οθόνη & A4 εκτύπωση, καθαρές 4 κάρτες & γέφυρα ισοζυγίου στο Ανά Έργο, ενοποιημένα ημερομίσθια βοηθού με ξεχωριστές εισφορές, και αρίθμηση (#) σε όλες τις λίστες.'
   };
   window.__APP_INFO = APP_INFO;
 
@@ -1758,6 +1811,106 @@
     box.innerHTML = svg;
   }
 
+  var DONUT_PALETTE = ['#f97316','#22c55e','#38bdf8','#a855f7','#eab308','#ec4899','#94a3b8'];
+
+  function renderModernDonut(containerId, items, opts){
+    var box = document.getElementById(containerId);
+    if(!box) return;
+    var clean = (items || []).filter(function(x){ return (Number(x.value)||0) > 0; })
+      .sort(function(a,b){ return b.value - a.value; });
+    if(!clean.length){
+      box.innerHTML = '<div class="sub" style="margin-top:8px">Δεν υπάρχουν δεδομένα για το επιλεγμένο έτος.</div>';
+      return;
+    }
+    var total = clean.reduce(function(s,x){ return s + x.value; }, 0);
+    var topN = (opts && opts.topN) || 6;
+    var topItems = clean.slice(0, topN);
+    var restItems = clean.slice(topN);
+    var chartSlices = topItems.map(function(x, i){
+      return { label: x.label, value: x.value, color: DONUT_PALETTE[i % (DONUT_PALETTE.length - 1)] };
+    });
+    if(restItems.length){
+      var restSum = restItems.reduce(function(s,x){ return s + x.value; }, 0);
+      chartSlices.push({ label: 'Λοιπά (' + restItems.length + ' κατηγ.)', value: restSum, color: DONUT_PALETTE[DONUT_PALETTE.length - 1], isOther: true });
+    }
+
+    var size = 148, cx = size / 2, cy = size / 2, r = 54, sw = 18;
+    var circ = 2 * Math.PI * r;
+    var offset = 0, gap = chartSlices.length > 1 ? 2.2 : 0;
+    var arcs = chartSlices.map(function(d){
+      var len = (d.value / total) * circ;
+      var drawLen = Math.max(0, len - gap);
+      var seg = '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+d.color+'" stroke-width="'+sw+'" stroke-dasharray="'+drawLen.toFixed(2)+' '+circ.toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" transform="rotate(-90 '+cx+' '+cy+')"><title>'+esc(d.label)+': '+esc(fmt(d.value))+' ('+((d.value/total)*100).toFixed(1)+'%)</title></circle>';
+      offset += len;
+      return seg;
+    }).join('');
+
+    var totalShort = total >= 1000
+      ? Math.round(total).toLocaleString('el-GR') + ' €'
+      : total.toLocaleString('el-GR',{maximumFractionDigits:0}) + ' €';
+    var centerSub = (opts && opts.centerSub) || (clean.length + ' κατηγ.');
+
+    var svg = '<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" role="img">'+
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="'+sw+'" opacity="0.35"></circle>'+
+      arcs +
+      '<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" fill="var(--text)" font-size="14.5" font-weight="700">'+esc(totalShort)+'</text>'+
+      '<text x="'+cx+'" y="'+(cy+13)+'" text-anchor="middle" fill="var(--muted)" font-size="10.5">'+esc(centerSub)+'</text>'+
+    '</svg>';
+
+    var rowsHtml = chartSlices.map(function(d){
+      var p = (d.value / total) * 100;
+      return '<div class="donut-row">'+
+        '<div class="donut-row-head">'+
+          '<span class="donut-label"><i class="donut-dot" style="background:'+d.color+'"></i><span class="txt" title="'+esc(d.label)+'">'+esc(d.label)+'</span></span>'+
+          '<span class="donut-val"><strong>'+fmt(d.value)+'</strong><span class="pct">'+p.toFixed(1).replace('.',',')+'%</span></span>'+
+        '</div>'+
+        '<div class="donut-bar"><div style="width:'+p.toFixed(1)+'%;background:'+d.color+'"></div></div>'+
+      '</div>';
+    }).join('');
+
+    var extraHtml = '';
+    if(restItems.length){
+      extraHtml = '<div class="donut-extra-list">' + restItems.map(function(x){
+        return '<div class="donut-extra-item"><span title="'+esc(x.label)+'">'+esc(x.label)+'</span><strong>'+fmt(x.value)+'</strong></div>';
+      }).join('') + '</div>';
+    }
+
+    box.innerHTML = '<div class="donut-body"><div class="donut-svg-wrap">'+svg+'</div><div class="donut-legend">'+rowsHtml+extraHtml+'</div></div>';
+  }
+
+  function renderAnnualDonuts(selectedYear){
+    var incMap = {};
+    state.payments.forEach(function(p){
+      if((p.date||'').slice(0,4) !== selectedYear) return;
+      var lbl = getIncomeDisplayLabel(p.source || 'Λοιπά έσοδα');
+      incMap[lbl] = (incMap[lbl] || 0) + (Number(p.amount) || 0);
+    });
+    var incItems = Object.keys(incMap).map(function(k){ return { label: k, value: incMap[k] }; });
+    renderModernDonut('incomeDonutChart', incItems, { topN: 6, centerSub: incItems.length + ' πηγές' });
+
+    var expMap = {};
+    state.expenses.forEach(function(e){
+      if((e.date||'').slice(0,4) !== selectedYear) return;
+      var lbl = String(e.category || 'Λοιπά έξοδα').trim() || 'Λοιπά έξοδα';
+      expMap[lbl] = (expMap[lbl] || 0) + (Number(e.amount) || 0);
+    });
+    var matSum = state.materials.filter(function(m){ return (m.date||'').slice(0,4) === selectedYear; })
+      .reduce(function(s,m){ return s + (Number(m.cost)||0); }, 0);
+    if(matSum > 0) expMap['Υλικά'] = (expMap['Υλικά'] || 0) + matSum;
+
+    var hwSum = 0, hcSum = 0;
+    state.helper.forEach(function(h){
+      if((h.date||'').slice(0,4) !== selectedYear) return;
+      if(normText(h.kind) === 'εισφορές βοηθού') hcSum += Number(h.amount)||0;
+      else hwSum += Number(h.amount)||0;
+    });
+    if(hwSum > 0) expMap['Βοηθός (Ημερομίσθια)'] = hwSum;
+    if(hcSum > 0) expMap['Εισφορές βοηθού'] = hcSum;
+
+    var expItems = Object.keys(expMap).map(function(k){ return { label: k, value: expMap[k] }; });
+    renderModernDonut('expenseDonutChart', expItems, { topN: 6, centerSub: expItems.length + ' κατηγορίες' });
+  }
+
   function computeRollingVatPoolUpTo(targetDate){
     var targetYear = Number(targetDate.slice(0,4));
     var minYear = targetYear;
@@ -1902,6 +2055,7 @@
     var vatRefunds = [];
     var standaloneMatMap = {};
     var otherHelper = [];
+    var helperContribs = [];
     var genExpMap = {};
     var vatPayments = [];
 
@@ -2009,23 +2163,22 @@
       entry.count++;
     });
 
-    // Helper attaches to existing project if matched; otherwise goes into separate "Βοηθός (εκτός έργων)" section
+    // Helper wages stay unified in one section (project field is informational only); contributions separated
     state.helper.forEach(function(h){
       if(!inScope(h.date)) return;
       var disp = getProjectDisplay(h);
       var amt = Number(h.amount)||0;
-      var matchedHelp = disp ? findProjEntryForRecord(h) : null;
-      if(matchedHelp){
-        matchedHelp.helper += amt;
-        matchedHelp.count++;
+      var rec = {
+        date: h.date||'',
+        name: h.name || 'Βοηθός',
+        kind: h.kind || '',
+        info: [disp, h.note||''].filter(Boolean).join(' · '),
+        amount: amt
+      };
+      if(normText(h.kind) === 'εισφορές βοηθού'){
+        helperContribs.push(rec);
       } else {
-        otherHelper.push({
-          date: h.date||'',
-          name: h.name || 'Βοηθός',
-          kind: h.kind || '',
-          info: [disp, h.note||''].filter(Boolean).join(' · '),
-          amount: amt
-        });
+        otherHelper.push(rec);
       }
     });
 
@@ -2087,6 +2240,7 @@
       vatRefunds = vatRefunds.filter(function(r){ return normText(r.label+' '+r.date).indexOf(q) !== -1; });
       standaloneMaterials = standaloneMaterials.filter(function(r){ return normText(r.payType+' '+r.items.join(' ')).indexOf(q) !== -1; });
       otherHelper = otherHelper.filter(function(r){ return normText(r.name+' '+r.kind+' '+r.info+' '+r.date).indexOf(q) !== -1; });
+      helperContribs = helperContribs.filter(function(r){ return normText(r.name+' '+r.kind+' '+r.info+' '+r.date).indexOf(q) !== -1; });
       generalExpenses = generalExpenses.filter(function(r){ return normText(r.category).indexOf(q) !== -1; });
       vatPayments = vatPayments.filter(function(r){ return normText('φπα πληρωμή '+r.note+' '+r.date).indexOf(q) !== -1; });
     }
@@ -2110,6 +2264,7 @@
     }
     var wagesByMonth = groupByMonth(wages);
     var otherHelperByMonth = groupByMonth(otherHelper);
+    var helperContribsByMonth = groupByMonth(helperContribs);
     var tProj = {
       quote: sum(projects, function(x){return x.quote;}),
       paid: sum(projects, function(x){return x.paid;}),
@@ -2136,6 +2291,7 @@
     var tVatRefunds = sum(vatRefunds, function(x){return x.amount;});
     var tStandMat = sum(standaloneMaterials, function(x){return x.amount;});
     var tOtherHelp = sum(otherHelper, function(x){return x.amount;});
+    var tHelpContrib = sum(helperContribs, function(x){return x.amount;});
     var tGenExp = sum(generalExpenses, function(x){return x.amount;});
     var tVatPaid = sum(vatPayments, function(x){return x.amount;});
 
@@ -2143,7 +2299,7 @@
     var totalIncome = tProj.cashPaid + tUnass.cashPaid + tWages + tVatRefunds;
     var totalVatCollected = tProj.vat + tUnass.vat;
     var totalMaterials = tProj.materials + tStandMat;
-    var totalHelper = tProj.helper + tOtherHelp;
+    var totalHelper = tOtherHelp + tHelpContrib;
     var totalExpensesNonVat = tProj.expenses + tGenExp;
     var totalAllExpenses = totalExpensesNonVat + tVatPaid;
     var totalOutflows = totalMaterials + totalHelper + totalAllExpenses;
@@ -2153,24 +2309,29 @@
     return {
       projects: projects, unassignedPayments: unassignedPayments,
       wages: wages, wagesByMonth: wagesByMonth, vatRefunds: vatRefunds,
-      standaloneMaterials: standaloneMaterials, otherHelper: otherHelper, otherHelperByMonth: otherHelperByMonth,
+      standaloneMaterials: standaloneMaterials,
+      otherHelper: otherHelper, otherHelperByMonth: otherHelperByMonth,
+      helperContribs: helperContribs, helperContribsByMonth: helperContribsByMonth,
       generalExpenses: generalExpenses, vatPayments: vatPayments,
       tProj: tProj, tUnass: tUnass, tWages: tWages, tVatRefunds: tVatRefunds,
-      tStandMat: tStandMat, tOtherHelp: tOtherHelp, tGenExp: tGenExp, tVatPaid: tVatPaid,
+      tStandMat: tStandMat, tOtherHelp: tOtherHelp, tHelpContrib: tHelpContrib, tGenExp: tGenExp, tVatPaid: tVatPaid,
       totals: {
         income: totalIncome,
         vatCollected: totalVatCollected,
         withholding: totalWithholding,
         netIncome: totalIncome - totalVatCollected,
         materials: totalMaterials,
+        helperWages: tOtherHelp,
+        helperContribs: tHelpContrib,
         helper: totalHelper,
         expensesNonVat: totalExpensesNonVat,
         vatPaid: tVatPaid,
+        vatNetInHand: totalVatCollected - tVatPaid,
         allExpenses: totalAllExpenses,
         outflows: totalOutflows,
         cashBalance: cashBalance,
         netResultExVat: netResultExVat,
-        projectsProfitNet: tProj.profit - tStandMat
+        projectsAfterMats: tProj.net - totalMaterials - tProj.expenses
       }
     };
   }
@@ -2184,15 +2345,15 @@
     var scopeLabel = (opts && opts.scopeLabel) || '';
     var parts = [];
 
-    // Α. Έργα (συνοπτική διάταξη 7 στηλών με ισορροπημένες αναλογίες)
+    // Α. Έργα (καθαρή διάταξη 7 στηλών με αρίθμηση # — χωρίς διάσπαση ημερομισθίων βοηθού)
     var projHtml = '<div class="sec-block"><div class="sec-head"><h3>Α. Έργα</h3><span class="sec-tag">'+bd.projects.length+' έργα</span></div>';
     if(!bd.projects.length){
       projHtml += '<div class="sub">Δεν υπάρχουν καταχωρημένα έργα σε αυτή την περίοδο.</div>';
     } else {
       projHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr>'+
-        '<th>Έργο</th><th class="num">Εισπράξεις</th><th class="num">Καθαρά</th>'+
-        '<th class="num">Υλικά</th><th class="num">Βοηθός</th><th class="num">Έξοδα</th><th class="num">Κέρδος</th></tr></thead><tbody>';
-      bd.projects.forEach(function(r){
+        '<th class="rn">#</th><th>Έργο</th><th class="num">Εισπράξεις</th><th class="num">Καθαρά (χ. ΦΠΑ)</th>'+
+        '<th class="num">Υλικά</th><th class="num">Έξοδα</th><th class="num">Υπόλοιπο έργου</th></tr></thead><tbody>';
+      bd.projects.forEach(function(r, idx){
         var payCount = r.payEvents ? r.payEvents.length : 0;
         var payBtn = isPrint
           ? ''
@@ -2215,27 +2376,29 @@
         var nameMeta = metaParts.length ? '<span class="meta-line">'+esc(metaParts.join(' · '))+'</span>' : '';
         var vatSub = (r.vat > 0 ? '<span class="meta-line">ΦΠΑ '+fmt(r.vat)+'</span>' : '') + (r.withholding > 0 ? '<span class="meta-line">εισπρ. '+fmt(r.cashPaid)+'</span>' : '');
         var matSub = (!isPrint && !r.materials && r.knownMaterials > 0) ? '<span class="meta-line">γνωστά '+fmt(r.knownMaterials)+'</span>' : '';
+        var projBal = r.net - r.materials - r.expenses;
         projHtml += '<tr>'+
+          '<td class="rn">'+(idx+1)+'</td>'+
           '<td>'+nameHtml+statusBadge+nameMeta+'</td>'+
           '<td class="num ok">'+fmt(r.paid)+vatSub+'</td>'+
           '<td class="num">'+fmt(r.net)+'</td>'+
           '<td class="num">'+fmt(r.materials)+matSub+'</td>'+
-          '<td class="num">'+fmt(r.helper)+'</td>'+
           '<td class="num">'+fmt(r.expenses)+'</td>'+
-          '<td class="num '+(r.profit>=0?'ok':'bad')+'"><strong>'+fmt(r.profit)+'</strong></td></tr>';
+          '<td class="num '+(projBal>=0?'ok':'bad')+'"><strong>'+fmt(projBal)+'</strong></td></tr>';
       });
       var totMeta = [];
       if(bd.tProj.quote > 0) totMeta.push('Προσφ. '+fmt(bd.tProj.quote) + ' · Υπόλ. '+fmt(bd.tProj.remaining));
       if(!isPrint && bd.tProj.held > 0) totMeta.push('Δεσμ. '+fmt(bd.tProj.held));
       if(bd.tProj.withholding > 0) totMeta.push('Παρακρ. 3% '+fmt(bd.tProj.withholding));
+      var tProjBal = bd.tProj.net - bd.tProj.materials - bd.tProj.expenses;
       projHtml += '<tr class="total-row">'+
+        '<td class="rn"></td>'+
         '<td>Υποσύνολο Έργων'+(totMeta.length?'<span class="meta-line">'+esc(totMeta.join(' · '))+'</span>':'')+'</td>'+
         '<td class="num ok">'+fmt(bd.tProj.paid)+(bd.tProj.vat>0?'<span class="meta-line">ΦΠΑ '+fmt(bd.tProj.vat)+'</span>':'')+(bd.tProj.withholding>0?'<span class="meta-line">εισπρ. '+fmt(bd.tProj.cashPaid)+'</span>':'')+'</td>'+
         '<td class="num">'+fmt(bd.tProj.net)+'</td>'+
         '<td class="num">'+fmt(bd.tProj.materials)+'</td>'+
-        '<td class="num">'+fmt(bd.tProj.helper)+'</td>'+
         '<td class="num">'+fmt(bd.tProj.expenses)+'</td>'+
-        '<td class="num '+(bd.tProj.profit>=0?'ok':'bad')+'">'+fmt(bd.tProj.profit)+'</td></tr></tbody></table></div>';
+        '<td class="num '+(tProjBal>=0?'ok':'bad')+'">'+fmt(tProjBal)+'</td></tr></tbody></table></div>';
     }
     projHtml += '</div>';
     parts.push(projHtml);
@@ -2243,11 +2406,11 @@
     // Optional: unassigned non-wage project payments
     if(bd.unassignedPayments.length){
       var upHtml = '<div class="sec-block"><div class="sec-head"><h3>Πληρωμές χωρίς αντιστοίχιση ονόματος έργου</h3><span class="sec-tag">'+bd.unassignedPayments.length+' εγγραφές</span></div>';
-      upHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th>Ημ/νία</th><th>Προέλευση</th><th>Τύπος</th><th class="num">Εισπράξεις</th><th class="num">ΦΠΑ</th><th class="num">Καθαρά</th></tr></thead><tbody>';
-      bd.unassignedPayments.forEach(function(r){
-        upHtml += '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.source)+'</td><td>'+esc(r.kind)+'</td><td class="num ok">'+fmt(r.paid)+'</td><td class="num">'+fmt(r.vat)+'</td><td class="num">'+fmt(r.net)+'</td></tr>';
+      upHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Προέλευση</th><th>Τύπος</th><th class="num">Εισπράξεις</th><th class="num">ΦΠΑ</th><th class="num">Καθαρά</th></tr></thead><tbody>';
+      bd.unassignedPayments.forEach(function(r, idx){
+        upHtml += '<tr><td class="rn">'+(idx+1)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.source)+'</td><td>'+esc(r.kind)+'</td><td class="num ok">'+fmt(r.paid)+'</td><td class="num">'+fmt(r.vat)+'</td><td class="num">'+fmt(r.net)+'</td></tr>';
       });
-      upHtml += '<tr class="total-row"><td colspan="3">Υποσύνολο</td><td class="num ok">'+fmt(bd.tUnass.paid)+'</td><td class="num">'+fmt(bd.tUnass.vat)+'</td><td class="num">'+fmt(bd.tUnass.net)+'</td></tr></tbody></table></div></div>';
+      upHtml += '<tr class="total-row"><td colspan="4">Υποσύνολο</td><td class="num ok">'+fmt(bd.tUnass.paid)+'</td><td class="num">'+fmt(bd.tUnass.vat)+'</td><td class="num">'+fmt(bd.tUnass.net)+'</td></tr></tbody></table></div></div>';
       parts.push(upHtml);
     }
 
@@ -2256,11 +2419,11 @@
     if(!bd.wagesByMonth.length){
       wHtml += '<div class="sub">Δεν υπάρχουν καταχωρημένα ημερομίσθια.</div>';
     } else {
-      wHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th>Μήνας</th><th class="num">Πλήθος</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
-      bd.wagesByMonth.forEach(function(r){
-        wHtml += '<tr><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num ok">'+fmt(r.amount)+'</td></tr>';
+      wHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th class="rn">#</th><th>Μήνας</th><th class="num">Πλήθος</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
+      bd.wagesByMonth.forEach(function(r, idx){
+        wHtml += '<tr><td class="rn">'+(idx+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num ok">'+fmt(r.amount)+'</td></tr>';
       });
-      wHtml += '<tr class="total-row"><td>Υποσύνολο Μισθωτής Εργασίας</td><td class="num">'+bd.wages.length+'</td><td class="num ok">'+fmt(bd.tWages)+'</td></tr></tbody></table></div>';
+      wHtml += '<tr class="total-row"><td colspan="2">Υποσύνολο Μισθωτής Εργασίας</td><td class="num">'+bd.wages.length+'</td><td class="num ok">'+fmt(bd.tWages)+'</td></tr></tbody></table></div>';
     }
     wHtml += '</div>';
     parts.push(wHtml);
@@ -2270,40 +2433,51 @@
     if(!bd.standaloneMaterials.length){
       mHtml += '<div class="sub">Δεν υπάρχουν ανεξάρτητες πληρωμές υλικών.</div>';
     } else {
-      mHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th>Τύπος Πληρωμής</th><th class="num">Πλήθος</th><th>Περιγραφές / Προμηθευτές</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
-      bd.standaloneMaterials.forEach(function(r){
+      mHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th class="rn">#</th><th>Τύπος Πληρωμής</th><th class="num">Πλήθος</th><th>Περιγραφές / Προμηθευτές</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
+      bd.standaloneMaterials.forEach(function(r, idx){
         var uniqueItems = Array.from(new Set(r.items.filter(Boolean))).slice(0,5).join(', ');
-        mHtml += '<tr><td><strong>'+esc(r.payType)+'</strong></td><td class="num">'+r.count+'</td><td class="sub">'+esc(uniqueItems||'—')+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
+        mHtml += '<tr><td class="rn">'+(idx+1)+'</td><td><strong>'+esc(r.payType)+'</strong></td><td class="num">'+r.count+'</td><td class="sub">'+esc(uniqueItems||'—')+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
       });
-      mHtml += '<tr class="total-row"><td colspan="3">Υποσύνολο Ανεξάρτητων Υλικών</td><td class="num bad">'+fmt(bd.tStandMat)+'</td></tr></tbody></table></div>';
+      mHtml += '<tr class="total-row"><td colspan="4">Υποσύνολο Ανεξάρτητων Υλικών</td><td class="num bad">'+fmt(bd.tStandMat)+'</td></tr></tbody></table></div>';
     }
     mHtml += '</div>';
     parts.push(mHtml);
 
-    // Δ. Βοηθός (εκτός έργων, ανά μήνα)
-    var hHtml = '<div class="sec-block"><div class="sec-head"><h3>Δ. Βοηθός (εκτός έργων)</h3><span class="sec-tag">'+bd.otherHelperByMonth.length+' μήνες · Εκροή</span></div>';
+    // Δ1. Βοηθός — Ημερομίσθια (όλα μαζί, ανεξαρτήτως έργου, ανά μήνα)
+    var hHtml = '<div class="sec-block"><div class="sec-head"><h3>Δ1. Βοηθός — Ημερομίσθια (όλα μαζί)</h3><span class="sec-tag">'+bd.otherHelperByMonth.length+' μήνες · Εκροή</span></div>';
     if(!bd.otherHelperByMonth.length){
-      hHtml += '<div class="sub">Όλες οι πληρωμές βοηθού έχουν αντιστοιχιστεί στα παραπάνω έργα (ή δεν υπάρχουν καταχωρήσεις).</div>';
+      hHtml += '<div class="sub">Δεν υπάρχουν καταχωρημένα ημερομίσθια βοηθού.</div>';
     } else {
-      hHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th>Μήνας</th><th class="num">Πλήθος</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
-      bd.otherHelperByMonth.forEach(function(r){
-        hHtml += '<tr><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
+      hHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th class="rn">#</th><th>Μήνας</th><th class="num">Πλήθος</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
+      bd.otherHelperByMonth.forEach(function(r, idx){
+        hHtml += '<tr><td class="rn">'+(idx+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
       });
-      hHtml += '<tr class="total-row"><td>Υποσύνολο Βοηθού (εκτός έργων)</td><td class="num">'+bd.otherHelper.length+'</td><td class="num bad">'+fmt(bd.tOtherHelp)+'</td></tr></tbody></table></div>';
+      hHtml += '<tr class="total-row"><td colspan="2">Υποσύνολο Ημερομισθίων Βοηθού</td><td class="num">'+bd.otherHelper.length+'</td><td class="num bad">'+fmt(bd.tOtherHelp)+'</td></tr></tbody></table></div>';
     }
     hHtml += '</div>';
     parts.push(hHtml);
+
+    // Δ2. Εισφορές βοηθού (ξεχωριστά από τα ημερομίσθια)
+    if(bd.helperContribsByMonth.length){
+      var hcHtml = '<div class="sec-block"><div class="sec-head"><h3>Δ2. Εισφορές βοηθού</h3><span class="sec-tag">'+bd.helperContribsByMonth.length+' μήνες · Εκροή</span></div>';
+      hcHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th class="rn">#</th><th>Μήνας</th><th class="num">Πλήθος</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
+      bd.helperContribsByMonth.forEach(function(r, idx){
+        hcHtml += '<tr><td class="rn">'+(idx+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
+      });
+      hcHtml += '<tr class="total-row"><td colspan="2">Υποσύνολο Εισφορών Βοηθού</td><td class="num">'+bd.helperContribs.length+'</td><td class="num bad">'+fmt(bd.tHelpContrib)+'</td></tr></tbody></table></div></div>';
+      parts.push(hcHtml);
+    }
 
     // Ε. Γενικά Λειτουργικά Έξοδα (Πάγια / Καύσιμα / Λοιπά)
     var gHtml = '<div class="sec-block"><div class="sec-head"><h3>Ε. Γενικά Λειτουργικά Έξοδα (Πάγια / Καύσιμα / Λοιπά)</h3><span class="sec-tag">'+bd.generalExpenses.length+' κατηγορίες · Εκροή</span></div>';
     if(!bd.generalExpenses.length){
       gHtml += '<div class="sub">Δεν υπάρχουν γενικά έξοδα σε αυτή την περίοδο.</div>';
     } else {
-      gHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th>Κατηγορία</th><th class="num">Πλήθος</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
-      bd.generalExpenses.forEach(function(r){
-        gHtml += '<tr><td><strong>'+esc(r.category)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
+      gHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th class="rn">#</th><th>Κατηγορία</th><th class="num">Πλήθος</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
+      bd.generalExpenses.forEach(function(r, idx){
+        gHtml += '<tr><td class="rn">'+(idx+1)+'</td><td><strong>'+esc(r.category)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
       });
-      gHtml += '<tr class="total-row"><td colspan="2">Υποσύνολο Γενικών Εξόδων</td><td class="num bad">'+fmt(bd.tGenExp)+'</td></tr></tbody></table></div>';
+      gHtml += '<tr class="total-row"><td colspan="3">Υποσύνολο Γενικών Εξόδων</td><td class="num bad">'+fmt(bd.tGenExp)+'</td></tr></tbody></table></div>';
     }
     gHtml += '</div>';
     parts.push(gHtml);
@@ -2313,11 +2487,11 @@
     if(!bd.vatPayments.length){
       vpHtml += '<div class="sub">Δεν υπάρχουν καταχωρημένες πληρωμές ΦΠΑ.</div>';
     } else {
-      vpHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th>Ημ/νία</th><th>Σημείωση</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
-      bd.vatPayments.forEach(function(r){
-        vpHtml += '<tr><td>'+esc(r.date)+'</td><td class="sub">'+esc(r.note||'Πληρωμή ΦΠΑ')+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
+      vpHtml += '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Σημείωση</th><th class="num">Ποσό (€)</th></tr></thead><tbody>';
+      bd.vatPayments.forEach(function(r, idx){
+        vpHtml += '<tr><td class="rn">'+(idx+1)+'</td><td>'+esc(r.date)+'</td><td class="sub">'+esc(r.note||'Πληρωμή ΦΠΑ')+'</td><td class="num bad">'+fmt(r.amount)+'</td></tr>';
       });
-      vpHtml += '<tr class="total-row"><td colspan="2">Υποσύνολο Πληρωμών ΦΠΑ</td><td class="num bad">'+fmt(bd.tVatPaid)+'</td></tr></tbody></table></div>';
+      vpHtml += '<tr class="total-row"><td colspan="3">Υποσύνολο Πληρωμών ΦΠΑ</td><td class="num bad">'+fmt(bd.tVatPaid)+'</td></tr></tbody></table></div>';
     }
     vpHtml += '</div>';
     parts.push(vpHtml);
@@ -2333,18 +2507,27 @@
       parts.push(vrHtml);
     }
 
-    // Γενικό Σύνολο & Άριστο Ισοζύγιο
+    // Γενικό Σύνολο & Γέφυρα Ισοζυγίου
     var T = bd.totals;
     var balColor = T.cashBalance >= 0 ? 'var(--ok)' : 'var(--accent)';
     var netColor = T.netResultExVat >= 0 ? 'var(--ok)' : 'var(--bad)';
-    var grandHtml = '<div class="grand-box"><h3>Γενικό Σύνολο &amp; Ισοζύγιο Περιόδου'+(scopeLabel?' ('+esc(scopeLabel)+')':'')+'</h3>'+
-      '<div class="grid">'+
-        '<div><div class="sub">Σύνολο Εισπράξεων (Α+Β+Ζ)</div><div class="kpi ok" style="font-size:18px">'+fmt(T.income)+'</div><div class="sub">ΦΠΑ εισπρ.: '+fmt(T.vatCollected)+' · Καθαρά: '+fmt(T.netIncome)+(T.withholding>0?' · Παρακρ. 3%: '+fmt(T.withholding):'')+'</div></div>'+
-        '<div><div class="sub">Υλικά + Βοηθός</div><div class="kpi" style="font-size:18px;color:var(--warn)">'+fmt(T.materials + T.helper)+'</div><div class="sub">Υλικά: '+fmt(T.materials)+' · Βοηθός: '+fmt(T.helper)+'</div></div>'+
-        '<div><div class="sub">Έξοδα + Πληρωμές ΦΠΑ</div><div class="kpi" style="font-size:18px;color:var(--warn)">'+fmt(T.allExpenses)+'</div><div class="sub">Έξοδα: '+fmt(T.expensesNonVat)+' · ΦΠΑ πληρ.: '+fmt(T.vatPaid)+'</div></div>'+
-        '<div><div class="sub">Τελικό Ταμειακό Ισοζύγιο</div><div class="kpi" style="font-size:18px;color:'+balColor+'">'+fmt(T.cashBalance)+'</div><div class="sub" style="color:'+netColor+'">Χωρίς ΦΠΑ (καθαρό): '+fmt(T.netResultExVat)+'</div></div>'+
-      '</div>'+
-      '<div class="reconcile-note">Συνολικές Εκροές: <strong>'+fmt(T.outflows)+'</strong> · Έσοδα − Όλες οι Εκροές = <strong>'+fmt(T.cashBalance)+'</strong>'+(T.withholding>0?' · Παρακρατήσεις έργου 3% (προκαταβολή φόρου, ήδη αφαιρεμένες από τις εισπράξεις): <strong>'+fmt(T.withholding)+'</strong>':'')+' (συμφωνεί απόλυτα με το Ισοζύγιο της Σύνοψης όταν περιλαμβάνονται τα υλικά).</div>'+
+    var grandHtml = '<div class="grand-box"><h3>Γενικό Σύνολο &amp; Γέφυρα Ισοζυγίου'+(scopeLabel?' ('+esc(scopeLabel)+')':'')+'</h3>'+
+      '<table class="waterfall-tbl"><tbody>'+
+        '<tr><td>Καθαρός τζίρος έργων (χωρίς ΦΠΑ)</td><td class="num ok">'+fmt(bd.tProj.net)+'</td></tr>'+
+        '<tr><td>− Υλικά (όλα: έργα &amp; αποθήκη)</td><td class="num bad">−'+fmt(T.materials)+'</td></tr>'+
+        (bd.tProj.expenses>0?'<tr><td>− Έξοδα συνδεδεμένα με έργα</td><td class="num bad">−'+fmt(bd.tProj.expenses)+'</td></tr>':'')+
+        '<tr class="wf-sub"><td>= Αποτέλεσμα έργων (μείον υλικά'+(bd.tProj.expenses>0?' &amp; έξοδα έργων':'')+')</td><td class="num '+(T.projectsAfterMats>=0?'ok':'bad')+'">'+fmt(T.projectsAfterMats)+'</td></tr>'+
+        (bd.tUnass.net>0?'<tr><td>+ Πληρωμές χωρίς όνομα έργου (χωρίς ΦΠΑ)</td><td class="num ok">+'+fmt(bd.tUnass.net)+'</td></tr>':'')+
+        (bd.tWages>0?'<tr><td>+ Μισθωτή Εργασία / Ημερομίσθια</td><td class="num ok">+'+fmt(bd.tWages)+'</td></tr>':'')+
+        (bd.tVatRefunds>0?'<tr><td>+ Επιστροφές ΦΠΑ (παλαιές εγγραφές)</td><td class="num ok">+'+fmt(bd.tVatRefunds)+'</td></tr>':'')+
+        (T.helperWages>0?'<tr><td>− Βοηθός — Ημερομίσθια (όλα μαζί)</td><td class="num bad">−'+fmt(T.helperWages)+'</td></tr>':'')+
+        (T.helperContribs>0?'<tr><td>− Εισφορές βοηθού</td><td class="num bad">−'+fmt(T.helperContribs)+'</td></tr>':'')+
+        '<tr><td>− Γενικά λειτουργικά έξοδα (εκτός ΦΠΑ)</td><td class="num bad">−'+fmt(bd.tGenExp)+'</td></tr>'+
+        '<tr class="wf-sub"><td>= Πραγματικό Καθαρό Έτους (χωρίς ΦΠΑ)</td><td class="num" style="color:'+netColor+'">'+fmt(T.netResultExVat)+'</td></tr>'+
+        '<tr><td>+ ΦΠΑ που έμεινε προσωρινά στο χέρι (εισπρ. '+fmt(T.vatCollected)+' − πληρ. '+fmt(T.vatPaid)+')</td><td class="num" style="color:var(--warn)">'+(T.vatNetInHand>=0?'+':'')+fmt(T.vatNetInHand)+'</td></tr>'+
+        '<tr class="wf-final"><td>= Τελικό Ταμειακό Ισοζύγιο (συμφωνεί με Σύνοψη)</td><td class="num" style="color:'+balColor+'">'+fmt(T.cashBalance)+'</td></tr>'+
+      '</tbody></table>'+
+      (T.withholding>0?'<div class="reconcile-note" style="margin-top:6px">Παρακρατήσεις έργου 3% (ήδη αφαιρεμένες από τις εισπράξεις, μεταφέρονται στον φόρο επόμενου έτους): <strong>'+fmt(T.withholding)+'</strong></div>':'')+
     '</div>';
     parts.push(grandHtml);
 
@@ -2363,17 +2546,15 @@
     if(box) box.innerHTML = buildBreakdownHtml(bd, { isPrint: false, scopeLabel: scopeLabel });
 
     var T = bd.totals;
-    var balColor = T.cashBalance >= 0 ? 'var(--ok)' : 'var(--accent)';
-    var projProfitSub = bd.tStandMat > 0
-      ? 'Κέρδος (μετά υλικών): '+fmt(T.projectsProfitNet)+' <span style="display:block">(− υλικά εκτός έργων: '+fmt(bd.tStandMat)+')</span>'
-      : 'Κέρδος έργων: '+fmt(bd.tProj.profit);
+    var netColor = T.netResultExVat >= 0 ? 'var(--ok)' : 'var(--bad)';
+    var totalCostExVat = T.materials + T.helper + T.expensesNonVat;
     document.getElementById('projectSummaryKpis').innerHTML =
-      '<div class="card" style="background:var(--panel-2)"><div class="sub">Κανονικά Έργα</div><div class="kpi info" style="font-size:19px">'+bd.projects.length+'</div><div class="sub">'+projProfitSub+'</div></div>'+
-      '<div class="card" style="background:var(--panel-2)"><div class="sub">Σύνολο Εισπράξεων</div><div class="kpi ok" style="font-size:19px">'+fmt(T.income)+'</div><div class="sub">Μισθωτή: '+fmt(bd.tWages)+'</div></div>'+
-      '<div class="card" style="background:var(--panel-2)"><div class="sub">Σύνολο Εκροών</div><div class="kpi" style="font-size:19px;color:var(--warn)">'+fmt(T.outflows)+'</div><div class="sub">Υπόλοιπα πελατών: '+fmt(bd.tProj.remaining)+'</div></div>'+
-      '<div class="card" style="background:var(--panel-2)"><div class="sub">Τελικό Ισοζύγιο</div><div class="kpi" style="font-size:19px;color:'+balColor+'">'+fmt(T.cashBalance)+'</div><div class="sub">Καθαρό (χωρίς ΦΠΑ): '+fmt(T.netResultExVat)+'</div></div>';
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Καθαρός τζίρος έργων</div><div class="kpi info" style="font-size:19px">'+fmt(bd.tProj.net)+'</div><div class="sub">'+bd.projects.length+' έργα · μεικτά '+fmt(bd.tProj.paid)+' · ΦΠΑ '+fmt(bd.tProj.vat)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Σύνολο Εισπράξεων (καθαρά)</div><div class="kpi ok" style="font-size:19px">'+fmt(T.netIncome)+'</div><div class="sub">μεικτά '+fmt(T.income)+' · μισθωτή '+fmt(bd.tWages)+(bd.tUnass.net>0?' · χ. όνομα '+fmt(bd.tUnass.net):'')+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Σύνολο Κόστους (εκτός ΦΠΑ)</div><div class="kpi" style="font-size:19px;color:var(--warn)">'+fmt(totalCostExVat)+'</div><div class="sub">Υλικά '+fmt(T.materials)+' · Βοηθός '+fmt(T.helper)+' · Έξοδα '+fmt(T.expensesNonVat)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Καθαρό Έτους (χωρίς ΦΠΑ)</div><div class="kpi" style="font-size:19px;color:'+netColor+'">'+fmt(T.netResultExVat)+'</div><div class="sub">Ταμείο με ΦΠΑ: '+fmt(T.cashBalance)+' · ΦΠΑ στο χέρι: '+(T.vatNetInHand>=0?'+':'')+fmt(T.vatNetInHand)+'</div></div>';
 
-    var totalRows = bd.projects.length + bd.unassignedPayments.length + bd.wagesByMonth.length + bd.standaloneMaterials.length + bd.otherHelperByMonth.length + bd.generalExpenses.length + bd.vatPayments.length + bd.vatRefunds.length;
+    var totalRows = bd.projects.length + bd.unassignedPayments.length + bd.wagesByMonth.length + bd.standaloneMaterials.length + bd.otherHelperByMonth.length + bd.helperContribsByMonth.length + bd.generalExpenses.length + bd.vatPayments.length + bd.vatRefunds.length;
     document.getElementById('projSummaryStats').textContent = totalRows + ' γραμμές (' + scopeLabel + ')';
     document.getElementById('byProjectNote').textContent = q.trim()
       ? 'Ενεργό φίλτρο αναζήτησης: τα υποσύνολα και το Γενικό Σύνολο αφορούν μόνο τις εμφανιζόμενες εγγραφές.'
@@ -2601,9 +2782,9 @@
       var pBody = document.getElementById('paymentsBody');
       pBody.innerHTML = '';
       if(!filteredPays.length){
-        pBody.innerHTML = '<tr><td colspan="12" class="sub">Δεν βρέθηκαν πληρωμές.</td></tr>';
+        pBody.innerHTML = '<tr><td colspan="13" class="sub">Δεν βρέθηκαν πληρωμές.</td></tr>';
       }
-      filteredPays.forEach(function(p){
+      filteredPays.forEach(function(p, idx){
         var c = calcPayment(p);
         var cyc = cycleStatusByPayId[String(p.id)] || null;
         var remCell = '—';
@@ -2633,6 +2814,7 @@
         var tr = document.createElement('tr');
         var dispLabel = getProjectDisplay(p);
         tr.innerHTML =
+          '<td class="rn">'+(idx+1)+'</td>'+
           '<td>'+esc(p.date)+'</td>'+
           '<td><strong>'+esc(p.source)+'</strong>'+(dispLabel?'<br><span class="sub">'+esc(dispLabel)+'</span>':'')+'</td>'+
           '<td><span class="badge '+(p.released?'ok':'')+'">'+esc(KIND_LABELS[effKind]||effKind)+'</span>'+methodNote+relNote+'</td>'+
@@ -2702,14 +2884,15 @@
       var eBody = document.getElementById('expensesBody');
       eBody.innerHTML = '';
       if(!filteredExps.length){
-        eBody.innerHTML = '<tr><td colspan="6" class="sub">Δεν βρέθηκαν έξοδα.</td></tr>';
+        eBody.innerHTML = '<tr><td colspan="7" class="sub">Δεν βρέθηκαν έξοδα.</td></tr>';
       }
-      filteredExps.forEach(function(e){
+      filteredExps.forEach(function(e, idx){
         var isVatPay = isVatPaymentCategory(e.category);
         var fpBadge = e.forPeriod ? ' <span class="badge" style="font-weight:500">αφορά '+esc(e.forPeriod)+'</span>' : '';
         var fifoNote = fifoAllocAll[String(e.id)] ? '<br><span class="badge info" style="font-weight:500;margin-top:2px">'+esc(fifoAllocAll[String(e.id)])+'</span>' : '';
         var tr = document.createElement('tr');
         tr.innerHTML =
+          '<td class="rn">'+(idx+1)+'</td>'+
           '<td>'+esc(e.date)+'</td>'+
           '<td>'+esc(e.category)+(isVatPay?' <span class="badge">κουμπαράς ΦΠΑ</span>':'')+fpBadge+fifoNote+'</td>'+
           '<td>'+esc(e.project)+'</td>'+
@@ -2822,12 +3005,13 @@
       var hBody = document.getElementById('helperBody');
       hBody.innerHTML = '';
       if(!filteredHelp.length){
-        hBody.innerHTML = '<tr><td colspan="7" class="sub">Δεν βρέθηκαν καταχωρήσεις βοηθού.</td></tr>';
+        hBody.innerHTML = '<tr><td colspan="8" class="sub">Δεν βρέθηκαν καταχωρήσεις βοηθού.</td></tr>';
       }
-      filteredHelp.forEach(function(h){
+      filteredHelp.forEach(function(h, idx){
         var fpBadge = h.forPeriod ? '<br><span class="badge" style="font-weight:500;margin-top:2px">αφορά '+esc(h.forPeriod)+'</span>' : '';
         var tr = document.createElement('tr');
         tr.innerHTML =
+          '<td class="rn">'+(idx+1)+'</td>'+
           '<td>'+esc(h.date)+'</td>'+
           '<td>'+esc(h.kind)+fpBadge+'</td>'+
           '<td>'+esc(h.name)+'</td>'+
@@ -2942,15 +3126,16 @@
       var mBody = document.getElementById('materialsBody');
       mBody.innerHTML = '';
       if(!filteredMats.length){
-        mBody.innerHTML = '<tr><td colspan="8" class="sub">Δεν βρέθηκαν υλικά.</td></tr>';
+        mBody.innerHTML = '<tr><td colspan="9" class="sub">Δεν βρέθηκαν υλικά.</td></tr>';
       }
-      filteredMats.forEach(function(m){
+      filteredMats.forEach(function(m, idx){
         var t = m.payType || 'Έργο', cost = Number(m.cost)||0;
         var href = safeUrl(m.fileUrl);
         var linkHtml = href ? '<a href="'+esc(href)+'" target="_blank" rel="noopener">Άνοιγμα αρχείου</a>' : '—';
         var refTxt = m.invoiceRef ? ' <span class="badge">'+esc(m.invoiceRef)+'</span>' : '';
         var tr = document.createElement('tr');
         tr.innerHTML =
+          '<td class="rn">'+(idx+1)+'</td>'+
           '<td>'+esc(m.date)+'</td>'+
           '<td><span class="badge">'+esc(t)+'</span></td>'+
           '<td>'+esc(m.project||'—')+'</td>'+
@@ -2965,13 +3150,14 @@
       // Fixed list table (showing effective amount for selectedYear)
       var fBody = document.getElementById('fixedBody');
       fBody.innerHTML = '';
-      state.fixed.forEach(function(item){
+      state.fixed.forEach(function(item, idx){
         var effAmt = getFixedAmountForYear(item, selectedYear);
         var fpBadge = item.forPeriod ? ' <span class="badge" style="font-weight:500">αφορά '+esc(item.forPeriod)+'</span>' : '';
         var histKeys = (item.history && typeof item.history === 'object') ? Object.keys(item.history).sort() : [];
         var histBadge = histKeys.length > 1 ? ' <span class="badge info" style="font-weight:500" title="'+esc(histKeys.map(function(y){ return y+': '+fmt(item.history[y]); }).join(' · '))+'">ιστορικό '+histKeys.length+' ετών</span>' : '';
         var tr = document.createElement('tr');
         tr.innerHTML =
+          '<td class="rn">'+(idx+1)+'</td>'+
           '<td>'+esc(item.name)+fpBadge+histBadge+'</td>'+
           '<td>'+fmt(effAmt)+'</td>'+
           '<td>'+esc(FREQ_LABELS[item.freq]||item.freq)+'</td>'+
@@ -3048,6 +3234,7 @@
       document.getElementById('balYearDetail').textContent = 'Έσοδα: '+fmt(incYear)+' · Εκροές: '+fmt(outYear);
 
       renderMonthlyChart(selectedYear, withMat);
+      renderAnnualDonuts(selectedYear);
       renderByProject(selectedYear);
 
       var totalCapital = vatCarryNet + reserveCarry;
