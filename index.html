@@ -102,6 +102,17 @@
     .modal-head h3{margin:0;font-size:15px}
     .pay-popup-btn{padding:1px 6px;font-size:11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--info);font-weight:600;vertical-align:middle}
     .pay-popup-btn:hover{border-color:var(--info);background:rgba(56,189,248,.12)}
+    .open-proj-list{display:grid;gap:12px;margin-top:10px}
+    .open-proj-card{background:var(--panel-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px 14px}
+    .open-proj-card.no-quote{border-left-color:var(--info)}
+    .open-proj-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+    .open-proj-head h3{margin:0;font-size:15px}
+    .open-proj-kpis{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+    .open-proj-kpis .val{font-size:14.5px;font-weight:700}
+    .extra-form{display:grid;gap:8px;grid-template-columns:145px 1fr 120px auto;align-items:end;margin-top:8px;padding:9px;background:var(--panel);border:1px dashed var(--line);border-radius:8px}
+    .extra-form.hidden{display:none}
+    @media (max-width:720px){.extra-form{grid-template-columns:1fr}}
+    #printProjectArea{display:none}
     .app-footer{max-width:1280px;margin:0 auto;padding:8px 16px 20px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-top:1px solid var(--line)}
     .app-footer strong{color:#d1d5db}
     .compact-tbl th,.compact-tbl td{padding:5px 6px}
@@ -170,6 +181,16 @@
       .badge{padding:1px 5px;font-size:8.5px;background:#f3f4f6 !important;border-color:#d1d5db !important;color:#374151 !important}
       .badge.ok{background:#dcfce7 !important;border-color:#22c55e !important;color:#15803d !important}
       .badge.warn{background:#fef9c3 !important;border-color:#eab308 !important;color:#854d0e !important}
+      body.printing-project #tab-dash{display:none !important}
+      body.printing-project #printProjectArea{display:block !important}
+      body.printing-project #printProjectArea .p-head{background:#fff7ed !important;border:1px solid #fdba74;border-bottom:3px solid #f97316;border-radius:6px;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+      body.printing-project #printProjectArea .p-head h1{margin:0;font-size:17px;color:#111827}
+      body.printing-project #printProjectArea .p-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+      body.printing-project #printProjectArea .p-kpi{background:#f9fafb !important;border:1px solid #d1d5db;border-radius:6px;padding:7px 9px}
+      body.printing-project #printProjectArea .p-kpi .lbl{font-size:9.5px;color:#4b5563}
+      body.printing-project #printProjectArea .p-kpi .v{font-size:13.5px;font-weight:700;color:#111827}
+      body.printing-project #printProjectArea table{font-size:11px;margin-bottom:12px}
+      body.printing-project #printProjectArea th,body.printing-project #printProjectArea td{padding:6px 8px}
     }
   </style>
   <script>
@@ -196,11 +217,12 @@
     <div class="logo">TN</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v14.5 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v14.7 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
     <button type="button" data-tab="dash" class="active" onclick="showTab('dash',this)">Σύνοψη</button>
+    <button type="button" data-tab="openprojects" onclick="showTab('openprojects',this)">Ανοιχτά Έργα</button>
     <button type="button" data-tab="byproject" onclick="showTab('byproject',this)">Ανά Έργο</button>
     <span class="nav-sep" aria-hidden="true"></span>
     <button type="button" data-tab="payments" onclick="showTab('payments',this)">Έσοδα</button>
@@ -358,6 +380,26 @@
     </div>
   </section>
 
+  <!-- ΑΝΟΙΧΤΑ ΕΡΓΑ -->
+  <section id="tab-openprojects" class="tab-section card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Ανοιχτά Έργα &amp; Εκκρεμείς Πληρωμές</h2>
+      <span class="sub">Έργα με ανοιχτό «έναντι» ή καταχωρημένα υλικά/έξοδα χωρίς εξόφληση — μαζί με προσθήκη έξτρα εργασιών &amp; εκτύπωση PDF</span>
+    </div>
+    <div class="grid" id="openProjKpis" style="margin-top:8px"></div>
+    <div class="filter-bar">
+      <input type="search" id="openProjSearch" placeholder="Αναζήτηση ανοιχτού έργου..." />
+      <select id="openProjFilter">
+        <option value="all">Όλα τα ανοιχτά</option>
+        <option value="with_quote">Με ορισμένο υπόλοιπο</option>
+        <option value="no_quote">Χωρίς προσφορά / χωρίς πληρωμή</option>
+      </select>
+      <span class="filter-stats" id="openProjStats"></span>
+    </div>
+    <div class="toast" id="openProjToast" style="margin-top:4px"></div>
+    <div class="open-proj-list" id="openProjectsContainer"></div>
+  </section>
+
   <!-- ΑΝΑ ΕΡΓΟ -->
   <section id="tab-byproject" class="tab-section card">
     <div class="row" style="justify-content:space-between">
@@ -422,6 +464,7 @@
         <select id="payMethod">
           <option value="Μετρητά">Μετρητά</option>
           <option value="Κατάθεση">Κατάθεση</option>
+          <option value="IRIS">IRIS</option>
           <option value="POS">POS</option>
           <option value="">—</option>
         </select>
@@ -449,6 +492,7 @@
         <option value="all">Όλοι οι τρόποι</option>
         <option value="Μετρητά">Μετρητά</option>
         <option value="Κατάθεση">Κατάθεση</option>
+        <option value="IRIS">IRIS</option>
         <option value="POS">POS</option>
       </select>
       <span class="filter-stats" id="payFilterStats"></span>
@@ -665,17 +709,49 @@
     </table>
   </div>
 </div>
+<div class="modal-backdrop no-print" id="projectPrintModal" role="dialog" aria-modal="true" aria-labelledby="pprTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h3 id="pprTitle">Εκτύπωση Πληρωμών Έργου</h3>
+        <div class="sub" id="pprSub"></div>
+      </div>
+      <button type="button" class="ghost" id="pprClose" aria-label="Κλείσιμο" style="font-size:18px;line-height:1">×</button>
+    </div>
+    <div style="display:grid;gap:10px;font-size:13px">
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--text);cursor:pointer">
+        <input type="checkbox" id="pprIncludeVat" checked />
+        Συμπερίληψη πληροφορίας ΦΠΑ (Ναι/Όχι &amp; ποσό ΦΠΑ)
+      </label>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--text);cursor:pointer">
+        <input type="checkbox" id="pprIncludeSummary" checked />
+        Συμπερίληψη προσφοράς, έξτρα εργασιών &amp; υπολοίπου
+      </label>
+      <label>Περιλαμβανόμενες πληρωμές
+        <select id="pprScope">
+          <option value="current">Τρέχων ανοιχτός κύκλος</option>
+          <option value="all">Όλες οι πληρωμές του έργου</option>
+        </select>
+      </label>
+      <div class="row" style="justify-content:flex-end;margin-top:4px">
+        <button type="button" id="pprCancel">Ακύρωση</button>
+        <button type="button" class="primary" id="pprConfirm">🖨️ Εκτύπωση / PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="printProjectArea"></div>
 <footer class="app-footer" id="appFooter"></footer>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v14.5',
+    version: 'v14.7',
     updated: '26/12/2026',
     buildDate: '2026-12-26',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Pop-up πληρωμών έργου (ημερομηνία & ποσό) στο Ανά Έργο, τρόπος πληρωμής (Μετρητά/Κατάθεση/POS) στα Έσοδα με φίλτρο & εξαγωγή, Εφορία ως μεταβλητό πάγιο, υπενθύμιση ΕΦΚΑ Ιανουαρίου, «Εξοφλήθηκε» & κεντρική μετονομασία έργων.'
+    notes: 'Χρονολογική κατάταξη έργων κατά ημερομηνία πρώτης εμφάνισης, ένδειξη έργων/πληρωμών από προηγούμενα έτη, ταξινόμηση Εσόδων κατά ημερομηνία εγγραφής (όχι επεξεργασίας), Ανοιχτά Έργα με έξτρα εργασίες & εκτύπωση PDF.'
   };
   window.__APP_INFO = APP_INFO;
 
@@ -841,6 +917,7 @@
   if(!Array.isArray(state.expenses)) state.expenses = [];
   if(!Array.isArray(state.helper)) state.helper = [];
   if(!Array.isArray(state.materials)) state.materials = [];
+  if(!Array.isArray(state.projectExtras)) state.projectExtras = [];
   if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
   if(!state.prefs || typeof state.prefs !== 'object') state.prefs = { includeMaterialsInBalance: true };
   if(typeof state.prefs.includeMaterialsInBalance !== 'boolean') state.prefs.includeMaterialsInBalance = true;
@@ -852,7 +929,7 @@
 
   // Ensure every loaded record has a stable id for safe edit/delete/release
   function ensureIds(){
-    ['payments','expenses','helper','materials','fixed'].forEach(function(k){
+    ['payments','expenses','helper','materials','projectExtras','fixed'].forEach(function(k){
       (state[k] || []).forEach(function(item){
         if(item && (item.id == null || item.id === '')) item.id = newId();
       });
@@ -876,6 +953,9 @@
   }
   function makeRecordDedupKey(type, r){
     if(type === 'materials') return makeMaterialDedupKey(r);
+    if(type === 'projectExtras'){
+      return ['extra', String(r.date||'').slice(0,10), normText(r.project), normText(r.description), (Number(r.amount)||0).toFixed(2)].join('|');
+    }
     return [
       type,
       String(r.date||'').slice(0,10),
@@ -921,7 +1001,7 @@
     if(!remoteState || typeof remoteState !== 'object') return;
     var delSet = new Set((state.deletedIds || []).concat(Array.isArray(remoteState.deletedIds) ? remoteState.deletedIds : []).map(String));
     state.deletedIds = Array.from(delSet);
-    ['payments','expenses','helper','materials'].forEach(function(k){
+    ['payments','expenses','helper','materials','projectExtras'].forEach(function(k){
       if(Array.isArray(remoteState[k])){
         state[k] = mergeArrayDedup(state[k], remoteState[k], k, delSet).items;
       }
@@ -1062,13 +1142,13 @@
     var dl = document.getElementById('projectDatalist');
     var dlAll = document.getElementById('projectDatalistAll');
     var map = {}, mapAll = {};
-    ['payments','expenses','helper','materials'].forEach(function(k){
+    ['payments','expenses','helper','materials','projectExtras'].forEach(function(k){
       (state[k]||[]).forEach(function(r){
         var raw = String(r && r.project || '').trim();
         if(!raw) return;
         var key = normText(raw);
         if(!mapAll[key]) mapAll[key] = raw;
-        if(k === 'helper' || (k === 'payments' && isInfoOnlyPayment(r))) return;
+        if(k === 'helper' || k === 'projectExtras' || (k === 'payments' && isInfoOnlyPayment(r))) return;
         if(!map[key]) map[key] = raw;
       });
     });
@@ -1095,7 +1175,7 @@
     }
     var oldKey = normText(oldTrim);
     var newKey = normText(newTrim);
-    var arrays = ['payments','expenses','helper','materials'];
+    var arrays = ['payments','expenses','helper','materials','projectExtras'];
     var matchCount = 0, existingNewCount = 0;
     arrays.forEach(function(k){
       (state[k]||[]).forEach(function(r){
@@ -1287,6 +1367,7 @@
     else if(type === 'expenses') label = 'το έξοδο «' + item.category + '» ' + fmt(item.amount) + ' — ' + (item.date||'');
     else if(type === 'helper') label = 'την καταχώρηση βοηθού ' + fmt(item.amount) + (item.name ? ' (' + item.name + ')' : '') + ' — ' + (item.date||'');
     else if(type === 'materials') label = 'το υλικό «' + item.item + '» ' + fmt(item.cost) + ' — ' + (item.date||'');
+    else if(type === 'projectExtras') label = 'την έξτρα εργασία «' + item.description + '» ' + fmt(item.amount) + ' (' + (item.project||'') + ') — ' + (item.date||'');
     else if(type === 'fixed') label = 'το πάγιο «' + item.name + '» (' + fmt(item.amount) + ')';
     if(!window.confirm('Σίγουρα θέλεις να διαγράψεις ' + label + ';')) return;
     recordDeleted(item.id);
@@ -1532,13 +1613,19 @@
       var key = normText(trimmed);
       if(!projMap[key]){
         projMap[key] = {
-          key: key, name: trimmed,
+          key: key, name: trimmed, firstDate: '',
           quote: 0, paid: 0, vat: 0, net: 0, held: 0,
           knownMaterials: 0, materials: 0, helper: 0, expenses: 0, count: 0,
-          hasFinal: false, hasOpenAdvance: false, payEvents: []
+          hasFinal: false, hasOpenAdvance: false, payEvents: [],
+          hasPrevYear: false, prevYearEarliest: '', prevYearPaid: 0
         };
       }
       return projMap[key];
+    }
+    function trackFirstDate(entry, d){
+      var ds = String(d||'').slice(0,10);
+      if(!ds) return;
+      if(!entry.firstDate || ds < entry.firstDate) entry.firstDate = ds;
     }
 
     state.payments.forEach(function(p){
@@ -1558,6 +1645,7 @@
         return;
       }
       var entry = ensureProj(trimmed);
+      trackFirstDate(entry, p.date);
       entry.paid += Number(p.amount)||0;
       entry.vat += c.vat;
       entry.net += c.netAfterVat;
@@ -1583,6 +1671,7 @@
         return;
       }
       var entry = ensureProj(trimmed);
+      trackFirstDate(entry, m.date);
       entry.materials += cost;
       entry.count++;
     });
@@ -1603,6 +1692,7 @@
         return;
       }
       var entry = ensureProj(trimmed);
+      trackFirstDate(entry, e.date);
       entry.expenses += amt;
       entry.count++;
     });
@@ -1627,9 +1717,31 @@
       }
     });
 
+    // Check prior-year activity for projects when viewing a specific year (informational only; does not alter year totals)
+    if(scope === 'year'){
+      var markPrev = function(rawName, d, paidAmt){
+        var k = normText(rawName);
+        if(!k || !projMap[k]) return;
+        var y = String(d||'').slice(0,4);
+        if(!y || y >= selectedYear) return;
+        var en = projMap[k];
+        en.hasPrevYear = true;
+        if(!en.prevYearEarliest || y < en.prevYearEarliest) en.prevYearEarliest = y;
+        if(paidAmt) en.prevYearPaid += paidAmt;
+      };
+      state.payments.forEach(function(p){ if(!isInfoOnlyPayment(p)) markPrev(p.project, p.date, Number(p.amount)||0); });
+      state.materials.forEach(function(m){ markPrev(m.project, m.date, 0); });
+      state.expenses.forEach(function(e){ if(!isVatPaymentCategory(e.category)) markPrev(e.project, e.date, 0); });
+    }
+
     var projects = Object.keys(projMap).map(function(k){
       var x = projMap[k];
-      x.remaining = x.quote > 0 ? Math.max(0, x.quote - x.paid) : 0;
+      var extrasSum = (state.projectExtras||[]).filter(function(ex){
+        return inScope(ex.date) && normText(ex.project) === k;
+      }).reduce(function(s,ex){ return s + (Number(ex.amount)||0); }, 0);
+      x.extrasTotal = extrasSum;
+      x.totalAgreed = x.quote > 0 ? (x.quote + extrasSum) : extrasSum;
+      x.remaining = x.totalAgreed > 0 ? Math.max(0, x.totalAgreed - x.paid) : 0;
       x.profit = x.net - x.materials - x.helper - x.expenses;
       // Walk payment events chronologically to distinguish closed vs open advance cycles
       var openAdv = false;
@@ -1645,7 +1757,11 @@
       x.hasOpenAdvance = openAdv;
       x.isPaidOff = x.hasFinal && !openAdv;
       return x;
-    }).sort(function(a,b){ return b.paid - a.paid; });
+    }).sort(function(a,b){
+      var da = a.firstDate || '9999-99-99', db = b.firstDate || '9999-99-99';
+      if(da !== db) return da < db ? -1 : 1;
+      return a.name.localeCompare(b.name, 'el');
+    });
 
     var standaloneMaterials = Object.keys(standaloneMatMap).map(function(k){ return standaloneMatMap[k]; })
       .sort(function(a,b){ return b.amount - a.amount; });
@@ -1765,11 +1881,15 @@
         var nameHtml = isPrint
           ? '<strong>'+esc(r.name)+'</strong>'
           : '<button type="button" class="link-btn" data-jump-project="'+esc(r.name)+'">'+esc(r.name)+'</button>'+payBtn+' <button type="button" class="ghost no-print" title="Μετονομασία έργου/πελάτη σε όλες τις καρτέλες" style="padding:0 3px;font-size:11px;vertical-align:middle" data-rename-project="'+esc(r.name)+'">✏️</button>';
-        var statusBadge = r.isPaidOff
-          ? ' <span class="badge ok">Εξοφλήθηκε</span>'
-          : (r.hasOpenAdvance && r.hasFinal ? ' <span class="badge warn">Σε εξέλιξη</span>' : '');
+        var statusBadge = (r.hasPrevYear ? ' <span class="badge" title="Το έργο έχει κινήσεις από προηγούμενο έτος">Από '+esc(r.prevYearEarliest||'προηγ. έτος')+'</span>' : '') +
+          (r.isPaidOff ? ' <span class="badge ok">Εξοφλήθηκε</span>' : (r.hasOpenAdvance && r.hasFinal ? ' <span class="badge warn">Σε εξέλιξη</span>' : ''));
         var metaParts = [];
-        if(r.quote > 0) metaParts.push('Προσφ. '+fmt(r.quote) + (r.remaining > 0 ? ' · Υπόλ. '+fmt(r.remaining) : ' · Εξοφλ.'));
+        if(r.firstDate) metaParts.push('1η κίνηση '+r.firstDate);
+        if(r.hasPrevYear && r.prevYearPaid > 0) metaParts.push('Πληρωμές προηγ. ετών '+fmt(r.prevYearPaid));
+        if(r.totalAgreed > 0){
+          var qTxt = 'Προσφ. '+fmt(r.quote) + (r.extrasTotal > 0 ? ' + Έξτρα '+fmt(r.extrasTotal) : '');
+          metaParts.push(qTxt + (r.remaining > 0 ? ' · Υπόλ. '+fmt(r.remaining) : ' · Εξοφλ.'));
+        }
         if(!isPrint && r.held > 0) metaParts.push('Δεσμ. '+fmt(r.held));
         var nameMeta = metaParts.length ? '<span class="meta-line">'+esc(metaParts.join(' · '))+'</span>' : '';
         var vatSub = r.vat > 0 ? '<span class="meta-line">ΦΠΑ '+fmt(r.vat)+'</span>' : '';
@@ -2050,9 +2170,18 @@
           return (Number(a.updatedAt)||0) - (Number(b.updatedAt)||0);
         });
         var cur = null;
+        var getExtrasSum = function(projKey, startD, endD){
+          return (state.projectExtras||[]).filter(function(ex){
+            if(normText(ex.project) !== projKey) return false;
+            var ed = String(ex.date||'');
+            if(startD && ed && ed < startD) return false;
+            if(endD && ed && ed > endD) return false;
+            return true;
+          }).reduce(function(s,ex){ return s + (Number(ex.amount)||0); }, 0);
+        };
         list.forEach(function(p){
           if(p.kind === 'advance'){
-            if(!cur) cur = { quote: 0, paid: 0, closed: false, rows: [] };
+            if(!cur) cur = { quote: 0, extrasTotal: 0, paid: 0, closed: false, startDate: p.date || '', rows: [] };
             cur.paid += Number(p.amount)||0;
             var q = Number(p.quoteTotal)||0;
             if(q > cur.quote) cur.quote = q;
@@ -2063,18 +2192,21 @@
               var qf = Number(p.quoteTotal)||0;
               if(qf > cur.quote) cur.quote = qf;
               cur.closed = true;
+              cur.extrasTotal = getExtrasSum(pKey, cur.startDate, p.date || '');
               cur.rows.push(p.id);
               cur.rows.forEach(function(rid){ cycleStatusByPayId[String(rid)] = cur; });
               cur = null;
             } else {
               var qSingle = Number(p.quoteTotal)||0;
               if(qSingle > 0){
-                cycleStatusByPayId[String(p.id)] = { quote: qSingle, paid: Number(p.amount)||0, closed: true, rows: [p.id] };
+                var exSingle = getExtrasSum(pKey, p.date || '', p.date || '');
+                cycleStatusByPayId[String(p.id)] = { quote: qSingle, extrasTotal: exSingle, paid: Number(p.amount)||0, closed: true, rows: [p.id] };
               }
             }
           }
         });
         if(cur){
+          cur.extrasTotal = getExtrasSum(pKey, cur.startDate, '');
           cur.rows.forEach(function(rid){ cycleStatusByPayId[String(rid)] = cur; });
         }
       });
@@ -2114,6 +2246,13 @@
           if(hay.indexOf(paySearch) === -1) return false;
         }
         return true;
+      }).sort(function(a,b){
+        var da = String(a.date||''), db = String(b.date||'');
+        if(da !== db) return da < db ? 1 : -1;
+        // Stable tie-breaker by creation timestamp embedded in id (never updatedAt edit time)
+        var ca = Number(String(a.id||'').split('_')[0]) || 0;
+        var cb = Number(String(b.id||'').split('_')[0]) || 0;
+        return cb - ca;
       });
       var payFiltSum = filteredPays.reduce(function(s,p){ return s + (Number(p.amount)||0); }, 0);
       document.getElementById('payFilterStats').textContent = filteredPays.length + ' εγγραφές · ' + fmt(payFiltSum);
@@ -2128,13 +2267,15 @@
         var cyc = cycleStatusByPayId[String(p.id)] || null;
         var remCell = '—';
         if(cyc && cyc.quote > 0){
-          var remProject = Math.max(0, cyc.quote - cyc.paid);
+          var totalAgreed = cyc.quote + (cyc.extrasTotal || 0);
+          var remProject = Math.max(0, totalAgreed - cyc.paid);
+          var qSub = 'προσφ. ' + fmt(cyc.quote) + (cyc.extrasTotal > 0 ? ' + έξτρα ' + fmt(cyc.extrasTotal) : '');
           if(cyc.closed && remProject <= 0.005){
             remCell = '<span class="ok">0,00 €</span><br><span class="sub">εξοφλ.</span>';
           } else if(cyc.closed){
             remCell = fmt(remProject) + '<br><span class="sub">έκλεισε</span>';
           } else {
-            remCell = '<span class="warn">' + fmt(remProject) + '</span><br><span class="sub">προσφ. ' + fmt(cyc.quote) + '</span>';
+            remCell = '<span class="warn">' + fmt(remProject) + '</span><br><span class="sub">' + qSub + '</span>';
           }
         }
         var effKind = p.released ? 'final' : p.kind;
@@ -2196,6 +2337,13 @@
           if(hay.indexOf(expSearch) === -1) return false;
         }
         return true;
+      }).sort(function(a,b){
+        var da = String(a.date||''), db = String(b.date||'');
+        if(da !== db) return da < db ? 1 : -1;
+        // Stable tie-breaker by creation timestamp embedded in id (never updatedAt edit time)
+        var ca = Number(String(a.id||'').split('_')[0]) || 0;
+        var cb = Number(String(b.id||'').split('_')[0]) || 0;
+        return cb - ca;
       });
       var expFiltSum = filteredExps.reduce(function(s,e){ return s + (Number(e.amount)||0); }, 0);
       document.getElementById('expFilterStats').textContent = filteredExps.length + ' εγγραφές · ' + fmt(expFiltSum);
@@ -2302,6 +2450,13 @@
           if(hay.indexOf(helpSearch) === -1) return false;
         }
         return true;
+      }).sort(function(a,b){
+        var da = String(a.date||''), db = String(b.date||'');
+        if(da !== db) return da < db ? 1 : -1;
+        // Stable tie-breaker by creation timestamp embedded in id (never updatedAt edit time)
+        var ca = Number(String(a.id||'').split('_')[0]) || 0;
+        var cb = Number(String(b.id||'').split('_')[0]) || 0;
+        return cb - ca;
       });
       var helpFiltSum = filteredHelp.reduce(function(s,h){ return s + (Number(h.amount)||0); }, 0);
       document.getElementById('helpFilterStats').textContent = filteredHelp.length + ' εγγραφές · ' + fmt(helpFiltSum);
@@ -2368,6 +2523,13 @@
           if(hay.indexOf(matSearch) === -1) return false;
         }
         return true;
+      }).sort(function(a,b){
+        var da = String(a.date||''), db = String(b.date||'');
+        if(da !== db) return da < db ? 1 : -1;
+        // Stable tie-breaker by creation timestamp embedded in id (never updatedAt edit time)
+        var ca = Number(String(a.id||'').split('_')[0]) || 0;
+        var cb = Number(String(b.id||'').split('_')[0]) || 0;
+        return cb - ca;
       });
       var matFiltSum = filteredMats.reduce(function(s,m){ return s + (Number(m.cost)||0); }, 0);
       document.getElementById('matFilterStats').textContent = filteredMats.length + ' εγγραφές · ' + fmt(matFiltSum);
@@ -2490,6 +2652,7 @@
         var printBd = buildActivityBreakdown(selectedYear, 'year', '');
         printBdBox.innerHTML = buildBreakdownHtml(printBd, { isPrint: true, scopeLabel: selectedYear });
       }
+      renderOpenProjects();
       updatePayProjectHelper({ forceFill: false });
     }catch(err){ console.error(err); }
   }
@@ -2536,11 +2699,328 @@
     if(ev.target === this) closeProjectPaymentsModal();
   });
   document.addEventListener('keydown', function(ev){
-    if(ev.key === 'Escape') closeProjectPaymentsModal();
+    if(ev.key === 'Escape'){ closeProjectPaymentsModal(); closeProjectPrintModal(); }
+  });
+  document.addEventListener('submit', function(ev){
+    var ef = ev.target.closest('[data-extra-form]');
+    if(!ef) return;
+    ev.preventDefault();
+    var pName = ef.getAttribute('data-extra-form');
+    var ex = {
+      id: newId(),
+      updatedAt: Date.now(),
+      project: pName,
+      date: ef.querySelector('[name="extraDate"]').value || todayStr,
+      description: ef.querySelector('[name="extraDesc"]').value.trim(),
+      amount: Number(ef.querySelector('[name="extraAmt"]').value) || 0
+    };
+    ex.dedupKey = makeRecordDedupKey('projectExtras', ex);
+    state.projectExtras.push(ex);
+    openExtraForms[normText(pName)] = false;
+    save();
+    flash('openProjToast', 'Προστέθηκε έξτρα εργασία ' + fmt(ex.amount) + ' στο «' + pName + '».');
+  });
+
+  var openExtraForms = {};
+  var activePrintProject = null;
+
+  function getOpenProjectsList(){
+    var map = {};
+    var paysByKey = {};
+    state.payments.forEach(function(p){
+      if(isInfoOnlyPayment(p)) return;
+      var k = normText(p.project);
+      if(!k) return;
+      if(!paysByKey[k]) paysByKey[k] = [];
+      paysByKey[k].push(p);
+    });
+
+    Object.keys(paysByKey).forEach(function(k){
+      var list = paysByKey[k].slice().sort(function(a,b){
+        if((a.date||'') !== (b.date||'')) return (a.date||'') < (b.date||'') ? -1 : 1;
+        var oa = a.kind === 'advance' ? 0 : 1, ob = b.kind === 'advance' ? 0 : 1;
+        if(oa !== ob) return oa - ob;
+        return (Number(a.updatedAt)||0) - (Number(b.updatedAt)||0);
+      });
+      var cur = null;
+      list.forEach(function(p){
+        if(p.kind === 'advance' && !p.released){
+          if(!cur) cur = { key: k, name: String(p.project||'').trim(), quote: 0, paid: 0, payments: [], startDate: p.date || '', reason: 'open_advance' };
+          cur.paid += Number(p.amount)||0;
+          var q = Number(p.quoteTotal)||0;
+          if(q > cur.quote) cur.quote = q;
+          cur.payments.push(p);
+        } else if(p.kind === 'final' || p.released){
+          cur = null;
+        }
+      });
+      if(cur){
+        cur.allPayments = list;
+        map[k] = cur;
+      }
+    });
+
+    // Also include named projects present in materials or non-VAT expenses that have ZERO non-info payments yet
+    function addIfUnpaid(rawProj){
+      var trimmed = String(rawProj||'').trim();
+      if(!trimmed) return;
+      var k = normText(trimmed);
+      if(map[k] || paysByKey[k]) return;
+      map[k] = { key: k, name: trimmed, quote: 0, paid: 0, payments: [], allPayments: [], startDate: '', reason: 'no_payment' };
+    }
+    state.materials.forEach(function(m){ addIfUnpaid(m.project); });
+    state.expenses.forEach(function(e){ if(!isVatPaymentCategory(e.category)) addIfUnpaid(e.project); });
+
+    return Object.keys(map).map(function(k){
+      var item = map[k];
+      var extras = (state.projectExtras||[]).filter(function(ex){
+        if(normText(ex.project) !== k) return false;
+        if(item.startDate && ex.date && ex.date < item.startDate) return false;
+        return true;
+      }).sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); });
+      item.extras = extras;
+      item.extrasTotal = extras.reduce(function(s,ex){ return s + (Number(ex.amount)||0); }, 0);
+      item.totalAgreed = item.quote > 0 ? (item.quote + item.extrasTotal) : 0;
+      item.remaining = item.totalAgreed > 0 ? Math.max(0, item.totalAgreed - item.paid) : 0;
+      return item;
+    }).sort(function(a,b){
+      if(b.remaining !== a.remaining) return b.remaining - a.remaining;
+      return a.name.localeCompare(b.name, 'el');
+    });
+  }
+
+  function renderOpenProjects(){
+    var container = document.getElementById('openProjectsContainer');
+    var kpiBox = document.getElementById('openProjKpis');
+    var statsEl = document.getElementById('openProjStats');
+    if(!container || !kpiBox) return;
+
+    var allOpen = getOpenProjectsList();
+    var q = normText((document.getElementById('openProjSearch')||{}).value || '');
+    var filt = (document.getElementById('openProjFilter')||{}).value || 'all';
+    var rows = allOpen.filter(function(r){
+      if(filt === 'with_quote' && !(r.quote > 0)) return false;
+      if(filt === 'no_quote' && r.quote > 0) return false;
+      if(q && normText(r.name).indexOf(q) === -1) return false;
+      return true;
+    });
+
+    var withQuoteCount = allOpen.filter(function(r){ return r.quote > 0; }).length;
+    var noQuoteCount = allOpen.length - withQuoteCount;
+    var totalRem = allOpen.reduce(function(s,r){ return s + r.remaining; }, 0);
+
+    kpiBox.innerHTML =
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Ανοιχτά Έργα</div><div class="kpi info" style="font-size:19px">'+allOpen.length+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Με ορισμένη προσφορά</div><div class="kpi" style="font-size:19px;color:var(--accent)">'+withQuoteCount+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Χωρίς προσφορά / πληρωμή</div><div class="kpi" style="font-size:19px;color:var(--muted)">'+noQuoteCount+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Σύνολο Υπολοίπων</div><div class="kpi" style="font-size:19px;color:var(--warn)">'+fmt(totalRem)+'</div></div>';
+
+    if(statsEl) statsEl.textContent = rows.length + ' από ' + allOpen.length + ' ανοιχτά έργα';
+
+    if(!rows.length){
+      container.innerHTML = '<div class="callout info">Δεν υπάρχουν ανοιχτά έργα με αυτά τα κριτήρια. Μόλις μπει πληρωμή τύπου «Έναντι» (χωρίς εξόφληση) ή έξοδα/υλικά σε νέο έργο, θα εμφανιστεί εδώ.</div>';
+      return;
+    }
+
+    container.innerHTML = rows.map(function(r){
+      var hasQuote = r.quote > 0;
+      var pct = (hasQuote && r.totalAgreed > 0) ? Math.min(100, (r.paid / r.totalAgreed) * 100) : 0;
+      var badgeHtml = r.reason === 'no_payment'
+        ? '<span class="badge">Χωρίς πληρωμή ακόμα</span>'
+        : (hasQuote ? '<span class="badge warn">Σε εξέλιξη</span>' : '<span class="badge">Έναντι · χωρίς προσφορά</span>');
+
+      var kpisHtml = hasQuote
+        ? '<div class="open-proj-kpis">'+
+            '<div><div class="sub">Αρχική προσφορά</div><div class="val">'+fmt(r.quote)+'</div></div>'+
+            '<div><div class="sub">Έξτρα εργασίες</div><div class="val info-txt">'+fmt(r.extrasTotal)+'</div></div>'+
+            '<div><div class="sub">Σύνολο συμφωνηθέν</div><div class="val">'+fmt(r.totalAgreed)+'</div></div>'+
+            '<div><div class="sub">Εισπράξεις</div><div class="val ok">'+fmt(r.paid)+'</div></div>'+
+            '<div><div class="sub">Υπόλοιπο</div><div class="val '+(r.remaining>0.005?'warn':'ok')+'">'+fmt(r.remaining)+'</div></div>'+
+          '</div><div class="bar" style="margin-bottom:8px"><div class="'+(r.remaining<=0.005?'ok':'')+'" style="width:'+pct.toFixed(1)+'%"></div></div>'
+        : '<div class="open-proj-kpis">'+
+            '<div><div class="sub">Προσφορά / Υπόλοιπο</div><div class="val sub">Δεν έχει οριστεί</div></div>'+
+            '<div><div class="sub">Εισπράξεις (έναντι)</div><div class="val ok">'+fmt(r.paid)+'</div></div>'+
+          '</div>';
+
+      var payTable = r.payments.length
+        ? '<div class="table-wrap" style="margin-top:6px"><table class="compact-tbl"><thead><tr><th>Ημ/νία</th><th>Τρόπος</th><th>ΦΠΑ</th><th class="num">Ποσό (€)</th></tr></thead><tbody>'+
+          r.payments.map(function(p){
+            return '<tr><td>'+esc(p.date||'—')+'</td><td>'+(p.payMethod?'<span class="badge">'+esc(p.payMethod)+'</span>':'—')+'</td><td>'+(p.vat==='yes'?'Ναι (24%)':'Όχι')+'</td><td class="num ok"><strong>'+fmt(p.amount)+'</strong></td></tr>';
+          }).join('') + '</tbody></table></div>'
+        : '<div class="sub" style="margin-top:4px">Δεν έχει καταχωρηθεί πληρωμή ακόμα.</div>';
+
+      var extrasTable = r.extras.length
+        ? '<div style="margin-top:8px"><div class="sub" style="font-weight:700;margin-bottom:3px">Συμφωνημένες έξτρα εργασίες</div><table class="compact-tbl"><thead><tr><th>Ημ/νία</th><th>Περιγραφή</th><th class="num">Ποσό (€)</th><th></th></tr></thead><tbody>'+
+          r.extras.map(function(ex){
+            return '<tr><td>'+esc(ex.date||'—')+'</td><td>'+esc(ex.description)+'</td><td class="num info-txt"><strong>'+fmt(ex.amount)+'</strong></td><td style="width:26px"><button type="button" class="ghost danger" title="Διαγραφή έξτρα" data-action="del" data-type="projectExtras" data-id="'+esc(ex.id)+'">×</button></td></tr>';
+          }).join('') + '</tbody></table></div>'
+        : '';
+
+      var formOpen = !!openExtraForms[r.key];
+      var extraFormHtml = hasQuote
+        ? '<form class="extra-form'+(formOpen?'':' hidden')+'" data-extra-form="'+esc(r.name)+'">'+
+            '<label>Ημερομηνία <input type="date" name="extraDate" value="'+esc(todayStr)+'" required /></label>'+
+            '<label>Περιγραφή έξτρα εργασίας <input type="text" name="extraDesc" placeholder="π.χ. Επιπλέον γραμμές πίνακα" required /></label>'+
+            '<label>Ποσό (€) <input type="number" step="0.01" name="extraAmt" required /></label>'+
+            '<button type="submit" class="primary mini" style="height:36px">+ Προσθήκη</button>'+
+          '</form>'
+        : '';
+
+      return '<div class="open-proj-card'+(hasQuote?'':' no-quote')+'">'+
+        '<div class="open-proj-head">'+
+          '<div class="row"><h3>'+esc(r.name)+'</h3>'+badgeHtml+'</div>'+
+          '<div class="row">'+
+            (hasQuote ? '<button type="button" class="mini" data-toggle-extra="'+esc(r.key)+'">+ Έξτρα εργασία</button>' : '')+
+            '<button type="button" class="mini primary" data-pay-open-project="'+esc(r.name)+'">+ Πληρωμή</button>'+
+            '<button type="button" class="mini" data-print-project="'+esc(r.name)+'">🖨️ Εκτύπωση / PDF</button>'+
+          '</div>'+
+        '</div>'+
+        kpisHtml + payTable + extrasTable + extraFormHtml +
+      '</div>';
+    }).join('');
+  }
+
+  function openProjectPrintModal(projectName){
+    activePrintProject = projectName;
+    var modal = document.getElementById('projectPrintModal');
+    if(!modal) return;
+    document.getElementById('pprTitle').textContent = 'Εκτύπωση: ' + projectName;
+    document.getElementById('pprSub').textContent = 'Επίλεξε τι πληροφορίες θα εμφανιστούν στην κατάσταση πληρωμών (A4 / PDF).';
+    modal.classList.add('open');
+  }
+  function closeProjectPrintModal(){
+    var modal = document.getElementById('projectPrintModal');
+    if(modal) modal.classList.remove('open');
+  }
+  function runProjectPrint(){
+    if(!activePrintProject) return;
+    var includeVat = !!document.getElementById('pprIncludeVat').checked;
+    var includeSummary = !!document.getElementById('pprIncludeSummary').checked;
+    var scope = document.getElementById('pprScope').value || 'current';
+    var key = normText(activePrintProject);
+
+    var allPays = state.payments.filter(function(p){
+      return !isInfoOnlyPayment(p) && normText(p.project) === key;
+    }).sort(function(a,b){
+      if((a.date||'') !== (b.date||'')) return (a.date||'') < (b.date||'') ? -1 : 1;
+      var oa = a.kind === 'advance' ? 0 : 1, ob = b.kind === 'advance' ? 0 : 1;
+      if(oa !== ob) return oa - ob;
+      return (Number(a.updatedAt)||0) - (Number(b.updatedAt)||0);
+    });
+
+    var paysToShow = allPays;
+    var baseQuote = 0;
+    var startDate = '';
+    if(scope === 'current'){
+      var cur = null;
+      allPays.forEach(function(p){
+        if(p.kind === 'advance' && !p.released){
+          if(!cur) cur = { quote: 0, payments: [], startDate: p.date || '' };
+          var q = Number(p.quoteTotal)||0;
+          if(q > cur.quote) cur.quote = q;
+          cur.payments.push(p);
+        } else if(p.kind === 'final' || p.released){
+          cur = null;
+        }
+      });
+      if(cur){
+        paysToShow = cur.payments;
+        baseQuote = cur.quote;
+        startDate = cur.startDate;
+      } else {
+        baseQuote = allPays.reduce(function(m,p){ return Math.max(m, Number(p.quoteTotal)||0); }, 0);
+      }
+    } else {
+      baseQuote = allPays.reduce(function(m,p){ return Math.max(m, Number(p.quoteTotal)||0); }, 0);
+    }
+
+    var extras = (state.projectExtras||[]).filter(function(ex){
+      if(normText(ex.project) !== key) return false;
+      if(scope === 'current' && startDate && ex.date && ex.date < startDate) return false;
+      return true;
+    }).sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); });
+
+    var totalPaid = paysToShow.reduce(function(s,p){ return s + (Number(p.amount)||0); }, 0);
+    var totalVat = paysToShow.reduce(function(s,p){ return s + calcPayment(p).vat; }, 0);
+    var extrasTotal = extras.reduce(function(s,ex){ return s + (Number(ex.amount)||0); }, 0);
+    var totalAgreed = baseQuote > 0 ? (baseQuote + extrasTotal) : 0;
+    var remaining = totalAgreed > 0 ? Math.max(0, totalAgreed - totalPaid) : 0;
+
+    var area = document.getElementById('printProjectArea');
+    var kpiHtml = (includeSummary && baseQuote > 0)
+      ? '<div class="p-kpis">'+
+          '<div class="p-kpi"><div class="lbl">Αρχική προσφορά</div><div class="v">'+fmt(baseQuote)+'</div></div>'+
+          (extrasTotal > 0 ? '<div class="p-kpi"><div class="lbl">Έξτρα εργασίες</div><div class="v">'+fmt(extrasTotal)+'</div></div>' : '')+
+          '<div class="p-kpi"><div class="lbl">Σύνολο συμφωνηθέν</div><div class="v">'+fmt(totalAgreed)+'</div></div>'+
+          '<div class="p-kpi"><div class="lbl">Σύνολο πληρωμών</div><div class="v" style="color:#15803d">'+fmt(totalPaid)+'</div></div>'+
+          '<div class="p-kpi"><div class="lbl">Υπόλοιπο</div><div class="v" style="color:'+(remaining>0.005?'#a16207':'#15803d')+'">'+fmt(remaining)+'</div></div>'+
+        '</div>'
+      : '';
+
+    var payHead = '<tr><th>Ημερομηνία</th><th>Τύπος</th><th>Τρόπος πληρωμής</th>' + (includeVat ? '<th>ΦΠΑ</th>' : '') + '<th class="num">Ποσό (€)</th></tr>';
+    var payRowsHtml = paysToShow.length
+      ? paysToShow.map(function(p){
+          var c = calcPayment(p);
+          var effKind = p.released ? 'final' : p.kind;
+          var vatCell = includeVat ? '<td>' + (p.vat === 'yes' ? 'Ναι 24% (' + fmt(c.vat) + ')' : 'Όχι') + '</td>' : '';
+          return '<tr><td>'+esc(p.date||'—')+'</td><td>'+esc(KIND_LABELS[effKind]||effKind)+'</td><td>'+esc(p.payMethod||'—')+'</td>'+vatCell+'<td class="num"><strong>'+fmt(p.amount)+'</strong></td></tr>';
+        }).join('') +
+        '<tr class="total-row"><td colspan="'+(includeVat?'3':'3')+'">Σύνολο πληρωμών ('+paysToShow.length+')</td>' + (includeVat ? '<td>ΦΠΑ: '+fmt(totalVat)+'</td>' : '') + '<td class="num">'+fmt(totalPaid)+'</td></tr>'
+      : '<tr><td colspan="'+(includeVat?'5':'4')+'" class="sub">Δεν υπάρχουν καταχωρημένες πληρωμές.</td></tr>';
+
+    var extrasHtml = (includeSummary && extras.length)
+      ? '<h3 style="margin:10px 0 4px;font-size:12.5px">Έξτρα συμφωνημένες εργασίες</h3><table><thead><tr><th>Ημερομηνία</th><th>Περιγραφή</th><th class="num">Ποσό (€)</th></tr></thead><tbody>'+
+        extras.map(function(ex){ return '<tr><td>'+esc(ex.date||'—')+'</td><td>'+esc(ex.description)+'</td><td class="num"><strong>'+fmt(ex.amount)+'</strong></td></tr>'; }).join('') +
+        '<tr class="total-row"><td colspan="2">Σύνολο έξτρα εργασιών</td><td class="num">'+fmt(extrasTotal)+'</td></tr></tbody></table>'
+      : '';
+
+    area.innerHTML =
+      '<div class="p-head">'+
+        '<div><h1>TN // Κατάσταση Πληρωμών Έργου</h1><div style="font-size:13px;margin-top:3px">Έργο / Πελάτης: <strong>'+esc(activePrintProject)+'</strong></div></div>'+
+        '<div style="text-align:right;font-size:10.5px;color:#4b5563">Ημερομηνία: '+esc(todayStr)+'<br>'+(includeVat?'Περιλαμβάνει ένδειξη ΦΠΑ':'Χωρίς ένδειξη ΦΠΑ')+'</div>'+
+      '</div>'+
+      kpiHtml +
+      '<h3 style="margin:8px 0 4px;font-size:12.5px">Ιστορικό Πληρωμών</h3>'+
+      '<table><thead>'+payHead+'</thead><tbody>'+payRowsHtml+'</tbody></table>'+
+      extrasHtml;
+
+    closeProjectPrintModal();
+    document.body.classList.add('printing-project');
+    var cleanup = function(){ document.body.classList.remove('printing-project'); };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(function(){ window.print(); setTimeout(cleanup, 800); }, 60);
+  }
+  document.getElementById('pprClose').onclick = closeProjectPrintModal;
+  document.getElementById('pprCancel').onclick = closeProjectPrintModal;
+  document.getElementById('pprConfirm').onclick = runProjectPrint;
+  document.getElementById('projectPrintModal').addEventListener('click', function(ev){
+    if(ev.target === this) closeProjectPrintModal();
   });
 
   // Event delegation for table row actions (safe with filters & special IDs)
   document.addEventListener('click', function(ev){
+    var toggleEx = ev.target.closest('[data-toggle-extra]');
+    if(toggleEx){
+      var ek = toggleEx.getAttribute('data-toggle-extra');
+      openExtraForms[ek] = !openExtraForms[ek];
+      renderOpenProjects();
+      return;
+    }
+    var payOpenBtn = ev.target.closest('[data-pay-open-project]');
+    if(payOpenBtn){
+      var pN = payOpenBtn.getAttribute('data-pay-open-project');
+      showTab('payments');
+      document.getElementById('payProject').value = pN;
+      document.getElementById('payKind').value = 'advance';
+      updatePayProjectHelper({ forceFill: true });
+      document.getElementById('payAmount').focus();
+      return;
+    }
+    var prBtn = ev.target.closest('[data-print-project]');
+    if(prBtn){
+      openProjectPrintModal(prBtn.getAttribute('data-print-project'));
+      return;
+    }
     var popBtn = ev.target.closest('[data-show-pay-popup]');
     if(popBtn){
       openProjectPaymentsModal(popBtn.getAttribute('data-show-pay-popup'));
@@ -2615,7 +3095,7 @@
     var open = null;
     list.forEach(function(p){
       if(p.kind === 'advance'){
-        if(!open) open = { name: String(p.project||'').trim(), quote: 0, paid: 0, advanceCount: 0 };
+        if(!open) open = { name: String(p.project||'').trim(), quote: 0, paid: 0, advanceCount: 0, startDate: p.date || '' };
         open.paid += Number(p.amount)||0;
         open.advanceCount++;
         var q = Number(p.quoteTotal)||0;
@@ -2625,7 +3105,14 @@
       }
     });
     if(!open) return null;
-    open.remaining = open.quote > 0 ? Math.max(0, open.quote - open.paid) : 0;
+    var extras = (state.projectExtras||[]).filter(function(ex){
+      if(normText(ex.project) !== key) return false;
+      if(open.startDate && ex.date && ex.date < open.startDate) return false;
+      return true;
+    });
+    open.extrasTotal = extras.reduce(function(s,ex){ return s + (Number(ex.amount)||0); }, 0);
+    open.totalAgreed = open.quote > 0 ? (open.quote + open.extrasTotal) : 0;
+    open.remaining = open.totalAgreed > 0 ? Math.max(0, open.totalAgreed - open.paid) : 0;
     return open;
   }
 
@@ -2665,7 +3152,8 @@
       payQuoteAutoFilled = true;
     }
 
-    var effectiveQuote = (Number(quoteEl.value)||0) > 0 ? (Number(quoteEl.value)||0) : st.quote;
+    var baseQuote = (Number(quoteEl.value)||0) > 0 ? (Number(quoteEl.value)||0) : st.quote;
+    var effectiveQuote = baseQuote > 0 ? (baseQuote + (st.extrasTotal || 0)) : 0;
     var remaining = effectiveQuote > 0 ? Math.max(0, effectiveQuote - st.paid) : 0;
     var typedAmt = Number(amtEl.value)||0;
     var afterAmt = effectiveQuote > 0 ? (remaining - typedAmt) : 0;
@@ -2680,10 +3168,11 @@
       ? '<button type="button" class="mini primary" id="fillRemainingBtn">Συμπλήρωση υπολοίπου ('+fmt(remaining)+')</button>'
       : '';
 
+    var extrasTxt = st.extrasTotal > 0 ? ' + Έξτρα: <strong>'+fmt(st.extrasTotal)+'</strong> (= '+fmt(effectiveQuote)+')' : '';
     box.innerHTML = '<div class="callout vat"><div class="row" style="justify-content:space-between">'+
       '<div><strong>Έργο σε εξέλιξη (Έναντι):</strong> «'+esc(st.name || rawName)+'» ('+st.advanceCount+' '+ (st.advanceCount===1?'προκαταβολή':'έναντι') +')<br>'+
       (effectiveQuote > 0
-        ? 'Αρχική προσφορά: <strong>'+fmt(effectiveQuote)+'</strong> · Πληρώθηκαν: <strong>'+fmt(st.paid)+'</strong> · Υπόλοιπο λογαριασμού: <strong class="'+(remaining>0.005?'warn':'ok')+'">'+fmt(remaining)+'</strong>'+previewHtml
+        ? 'Αρχική προσφορά: <strong>'+fmt(baseQuote)+'</strong>'+extrasTxt+' · Πληρώθηκαν: <strong>'+fmt(st.paid)+'</strong> · Υπόλοιπο λογαριασμού: <strong class="'+(remaining>0.005?'warn':'ok')+'">'+fmt(remaining)+'</strong>'+previewHtml
         : 'Πληρώθηκαν έναντι: <strong>'+fmt(st.paid)+'</strong> (συμπλήρωσε Αρχική προσφορά έργου για υπολογισμό υπολοίπου)')+
       '</div>'+fillBtn+'</div></div>';
 
@@ -2719,7 +3208,7 @@
   syncPayKindDefault();
 
   // Filter listeners
-  ['paySearch','payPeriodFilter','payKindFilter','payMethodFilter','expSearch','expPeriodFilter','expCatFilter','helpSearch','helpPeriodFilter','helpKindFilter','matSearch','matPeriodFilter','matTypeFilter','projSummarySearch','projSummaryScope'].forEach(function(id){
+  ['paySearch','payPeriodFilter','payKindFilter','payMethodFilter','expSearch','expPeriodFilter','expCatFilter','helpSearch','helpPeriodFilter','helpKindFilter','matSearch','matPeriodFilter','matTypeFilter','projSummarySearch','projSummaryScope','openProjSearch','openProjFilter'].forEach(function(id){
     var el = document.getElementById(id);
     if(!el) return;
     el.addEventListener('input', function(){ render(); });
@@ -2989,7 +3478,7 @@
         var delSet = new Set((state.deletedIds||[]).concat(Array.isArray(parsed.deletedIds)?parsed.deletedIds:[]).map(String));
         state.deletedIds = Array.from(delSet);
         var stats = [];
-        ['payments','expenses','helper','materials'].forEach(function(k){
+        ['payments','expenses','helper','materials','projectExtras'].forEach(function(k){
           if(Array.isArray(parsed[k])){
             var r = mergeArrayDedup(state[k], parsed[k], k, delSet);
             state[k] = r.items;
@@ -3110,6 +3599,7 @@
       expenses: snap.expenses || [],
       helper: snap.helper || [],
       materials: snap.materials || [],
+      projectExtras: snap.projectExtras || [],
       fixed: snap.fixed || [],
       fixedUpdatedAt: Number(snap.fixedUpdatedAt) || 0,
       deletedIds: snap.deletedIds || [],
