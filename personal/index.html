@@ -132,8 +132,8 @@
   <div class="brand">
     <div class="logo">ΠΡ</div>
     <div>
-      <h1>Προσωπικά Έξοδα &amp; Γρήγορη</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.2 (συνδέεται με cashflowv2026)</small>
+      <h1>Προσωπικά Έξοδα &amp; Γρήγορη 😊</h1>
+      <small id="syncStatus">Τοπική λειτουργία v1.3 (συνδέεται με cashflowv2026)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -289,7 +289,7 @@
         <h1 style="margin:0;font-size:16px">ΠΡ // Ετήσια Αναφορά Προσωπικών Εξόδων &amp; Αποθεματικού (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.2</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.3</div>
     </div>
 
     <div class="card no-print">
@@ -304,17 +304,17 @@
 
     <div class="grid">
       <div class="card" style="margin:0">
-        <div class="sub">Προσωπικά έξοδα (<span class="yrTxt"></span>)</div>
+        <div class="sub">😐 Προσωπικά έξοδα (<span class="yrTxt"></span>)</div>
         <div class="kpi bad" id="kpiPersTotal">0,00 €</div>
         <div class="sub" id="kpiPersMonthSub">Μήνας: 0,00 €</div>
       </div>
       <div class="card" style="margin:0">
-        <div class="sub">Προσωπικά έσοδα (<span class="yrTxt"></span>)</div>
+        <div class="sub">😄 Προσωπικά έσοδα (<span class="yrTxt"></span>)</div>
         <div class="kpi ok" id="kpiExtraInc">0,00 €</div>
         <div class="sub">π.χ. επιδόματα, δώρα, λοιπά</div>
       </div>
       <div class="card" style="margin:0">
-        <div class="sub">Θεωρητικό Υπόλοιπο (<span class="yrTxt"></span>)</div>
+        <div class="sub"><span id="kpiTheoMood">😐</span> Θεωρητικό Υπόλοιπο (<span class="yrTxt"></span>)</div>
         <div class="kpi accent" id="kpiTheoReserve">0,00 €</div>
         <div class="sub" id="kpiTheoSub">Αρχικό + Έσοδα − Έξοδα</div>
       </div>
@@ -404,7 +404,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</strong> · Έκδοση <strong>v1.2</strong></span>
+  <span><strong>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</strong> · Έκδοση <strong>v1.3</strong></span>
   <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -426,6 +426,22 @@
     'Ταξίδια',
     'Απρόοπτα'
   ];
+  var CAT_ICONS = {
+    'Σούπερ μάρκετ':'🛒',
+    'Λογαριασμοί σπιτιού':'🏠',
+    'Ενοίκιο / Δόσεις':'🔑',
+    'Κάρτες':'💳',
+    'Καύσιμα':'⛽',
+    'Φροντιστήρια / Δραστηριότητες':'📚',
+    'Εξοπλισμός σπιτιού':'🛋️',
+    'Καφές / Έξοδοι':'☕',
+    'Υγεία':'🩺',
+    'Ιδιωτικό όχημα':'🚗',
+    'Ένδυση':'👕',
+    'Ταξίδια':'✈️',
+    'Απρόοπτα':'⚡'
+  };
+  var catLabel = function(c){ return (CAT_ICONS[c] ? CAT_ICONS[c] + ' ' : '') + c; };
   var BIZ_CAT_LABELS = { expense:'Έξοδο', income:'Έσοδο', material:'Υλικό', helper:'Βοηθός' };
   var DONUT_PALETTE = ['#14b8a6','#38bdf8','#f97316','#a855f7','#eab308','#ec4899','#94a3b8'];
   var STORAGE_KEY = 'tn_personal_v1';
@@ -552,7 +568,7 @@
   var catPillsEl = document.getElementById('personalCatPills');
   var fCatEl = document.getElementById('fCat');
   catPillsEl.innerHTML = DEFAULT_CATS.map(function(c, i){
-    return '<button type="button" class="pill'+(i===0?' active':'')+'" data-pcat="'+esc(c)+'">'+esc(c)+'</button>';
+    return '<button type="button" class="pill'+(i===0?' active':'')+'" data-pcat="'+esc(c)+'">'+esc(catLabel(c))+'</button>';
   }).join('');
   fCatEl.innerHTML = '<option value="all">Όλες οι κατηγορίες</option>' + DEFAULT_CATS.map(function(c){
     return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
@@ -789,7 +805,7 @@
     var monthPersonalSum = state.items.filter(function(x){ return (x.date||'').indexOf(selMonth)===0; }).reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
     document.getElementById('recentStats').textContent = 'Μήνας: ' + fmt(monthPersonalSum);
     document.getElementById('recentList').innerHTML = recent.length ? '<div class="table-wrap"><table><tbody>' + recent.map(function(x, i){
-      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκεντρωτικό</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong><br><span class="sub">'+esc(x.method||'—')+'</span></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(catLabel(x.category))+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκεντρωτικό</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong><br><span class="sub">'+esc(x.method||'—')+'</span></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
     }).join('') + '</tbody></table></div>' : '<div class="sub">Δεν υπάρχουν καταχωρήσεις ακόμα. Ξεκίνα από πάνω!</div>';
 
     // Filtered list
@@ -810,7 +826,7 @@
     var filtSum = filtered.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
     document.getElementById('listFilterStats').textContent = filtered.length + ' εγγραφές · ' + fmt(filtSum);
     document.getElementById('personalBody').innerHTML = filtered.length ? filtered.map(function(x, i){
-      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+'</td><td><span class="badge">'+esc(x.method||'—')+'</span></td><td>'+esc(x.note||'—')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(catLabel(x.category))+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+'</td><td><span class="badge">'+esc(x.method||'—')+'</span></td><td>'+esc(x.note||'—')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
     }).join('') : '<tr><td colspan="7" class="sub">Δεν βρέθηκαν κινήσεις.</td></tr>';
 
     // Annual Personal Report (completely independent of business totals)
@@ -828,6 +844,8 @@
     document.getElementById('kpiPersMonthSub').textContent = 'Μήνας (' + selMonth + '): ' + fmt(monthPersonalSum);
     document.getElementById('kpiExtraInc').textContent = fmt(extraInc);
     document.getElementById('kpiTheoReserve').textContent = fmt(theoReserve);
+    var moodEl = document.getElementById('kpiTheoMood');
+    if(moodEl) moodEl.textContent = theoReserve > 0.01 ? '😄' : (theoReserve < -0.01 ? '😅' : '😐');
     document.getElementById('kpiTheoSub').textContent = hasCarryPrev
       ? 'Αρχικό (' + prevYrStr + ') + Έσοδα − Έξοδα'
       : 'Έσοδα − Έξοδα';
@@ -844,8 +862,9 @@
     if(meta.actualWallet != null && isFinite(Number(meta.actualWallet))){
       var actual = Number(meta.actualWallet);
       var diff = actual - theoReserve;
+      var diffMood = Math.abs(diff) < 1 ? '😌' : (diff > 0 ? '😄' : '😐');
       cmpBox.innerHTML = carryNote + '<div class="callout '+(Math.abs(diff)<1?'':'warn')+'">'+
-        '<strong>Πραγματικό:</strong> '+fmt(actual)+' &nbsp;·&nbsp; <strong>Θεωρητικό:</strong> '+fmt(theoReserve)+' &nbsp;·&nbsp; '+
+        diffMood + ' <strong>Πραγματικό:</strong> '+fmt(actual)+' &nbsp;·&nbsp; <strong>Θεωρητικό:</strong> '+fmt(theoReserve)+' &nbsp;·&nbsp; '+
         '<strong>Διαφορά:</strong> <strong class="'+(diff>=0?'ok':'bad')+'">'+(diff>=0?'+':'')+fmt(diff)+'</strong>'+
         ' (μεταφέρεται αυτόματα στο '+(Number(selYear)+1)+')'+
         (meta.note?'<br><span class="sub">'+esc(meta.note)+'</span>':'')+
@@ -1077,7 +1096,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.2 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.3 (συνδέσου στο Cloud)', false);
     }
   });
 
