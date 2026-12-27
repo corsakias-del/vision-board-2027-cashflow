@@ -133,7 +133,7 @@
     <div class="logo">ΠΡ</div>
     <div>
       <h1>Προσωπικά Έξοδα &amp; Γρήγορη</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.1 (συνδέεται με cashflowv2026)</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.2 (συνδέεται με cashflowv2026)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -157,7 +157,7 @@
         <button type="button" class="mini" id="cancelEditBtn">Ακύρωση</button>
       </div>
 
-      <div class="scope-switch">
+      <div class="scope-switch" id="scopeSwitch">
         <button type="button" class="scope-btn active personal" id="scopePersonalBtn">🏠 Προσωπικό</button>
         <button type="button" class="scope-btn business" id="scopeBusinessBtn">💼 Επαγγελματικό</button>
       </div>
@@ -289,7 +289,7 @@
         <h1 style="margin:0;font-size:16px">ΠΡ // Ετήσια Αναφορά Προσωπικών Εξόδων &amp; Αποθεματικού (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.1</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.2</div>
     </div>
 
     <div class="card no-print">
@@ -386,9 +386,8 @@
         <span class="sub" id="fbMsg"></span>
       </div>
       <div class="callout warn" style="margin-top:12px;font-size:12px">
-        <strong>Firestore Rules (προσθήκη για το νέο path <code>/personal/</code>):</strong><br>
-        <code>match /cashflowUsers/{uid}/state/{docId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid; }</code><br>
-        <code>match /cashflowUsers/{uid}/personal/{docId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid; }</code>
+        <strong>Κοινός συγχρονισμός προσωπικών εξόδων (2 χρήστες):</strong><br>
+        Ο ιδιοκτήτης (<code>rE0H9rxTnLYAfGjPprEmTeXc5dn1</code>) βλέπει και την επιλογή 💼 Επαγγελματικό. Ο 2ος χρήστης (<code>2pgWutEyYvbwMzMpXBGOrID7TmC2</code>) συγχρονίζεται ζωντανά <strong>μόνο στα προσωπικά έξοδα</strong> — χωρίς καμία πρόσβαση στα επαγγελματικά δεδομένα.
       </div>
     </div>
 
@@ -405,7 +404,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</strong> · Έκδοση <strong>v1.1</strong></span>
+  <span><strong>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</strong> · Έκδοση <strong>v1.2</strong></span>
   <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -462,6 +461,22 @@
 
   var activeScope = 'personal';
   var editingPersonalId = null;
+  window.__isBizOwner = false;
+  window.__currentUserLabel = '';
+  window.__applyUserRoleUI = function(isOwner, label){
+    window.__isBizOwner = !!isOwner;
+    window.__currentUserLabel = String(label || '');
+    var sw = document.getElementById('scopeSwitch');
+    if(sw) sw.style.display = isOwner ? 'grid' : 'none';
+    var bp = document.getElementById('bizPendingCard');
+    if(bp) bp.style.display = isOwner ? 'block' : 'none';
+    if(!isOwner){
+      setScope('personal');
+      var b = document.getElementById('bizPendingBadge');
+      if(b) b.style.display = 'none';
+    }
+    render();
+  };
 
   window.__getPersonalState = function(){ return state; };
   window.__setPersonalPending = function(f){
@@ -631,11 +646,15 @@
       entryType: document.getElementById('qEntryType').value || 'single',
       amount: amt,
       note: document.getElementById('qNote').value.trim(),
+      addedBy: window.__currentUserLabel || '',
       updatedAt: Date.now()
     };
     if(editingPersonalId){
       var idx = state.items.findIndex(function(x){ return String(x.id) === String(editingPersonalId); });
-      if(idx !== -1) Object.assign(state.items[idx], rec);
+      if(idx !== -1){
+        rec.addedBy = state.items[idx].addedBy || rec.addedBy;
+        Object.assign(state.items[idx], rec);
+      }
       cancelEdit();
       save();
       flash('quickToast', '✓ Ενημερώθηκε: ' + rec.category + ' (' + fmt(amt) + ')');
@@ -752,11 +771,13 @@
     document.getElementById('printPeriodTxt').textContent = selYear;
     document.getElementById('printDateTxt').textContent = todayStr;
 
-    // Pending business drafts badge
-    var bizDrafts = (bizCache.quickItems||[]).slice().sort(sortDesc);
+    // Pending business drafts badge (owner only)
+    var bizDrafts = window.__isBizOwner ? (bizCache.quickItems||[]).slice().sort(sortDesc) : [];
     var badge = document.getElementById('bizPendingBadge');
     badge.textContent = bizDrafts.length;
-    badge.style.display = bizDrafts.length ? 'inline-block' : 'none';
+    badge.style.display = (window.__isBizOwner && bizDrafts.length) ? 'inline-block' : 'none';
+    var bpCard = document.getElementById('bizPendingCard');
+    if(bpCard) bpCard.style.display = window.__isBizOwner ? 'block' : 'none';
     document.getElementById('bizPendingLabel').textContent = bizDrafts.length + (bizDrafts.length===1?' πρόχειρο':' πρόχειρα');
     document.getElementById('bizDraftsBody').innerHTML = bizDrafts.length ? bizDrafts.map(function(d, i){
       return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(d.date||'—')+'</td><td><span class="badge biz">'+esc(BIZ_CAT_LABELS[d.category]||d.category)+'</span></td><td>'+esc(d.note||'—')+'</td><td class="num"><strong>'+fmt(d.amount)+'</strong></td><td><button type="button" class="ghost danger" data-act="del-biz" data-id="'+esc(d.id)+'">×</button></td></tr>';
@@ -768,7 +789,7 @@
     var monthPersonalSum = state.items.filter(function(x){ return (x.date||'').indexOf(selMonth)===0; }).reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
     document.getElementById('recentStats').textContent = 'Μήνας: ' + fmt(monthPersonalSum);
     document.getElementById('recentList').innerHTML = recent.length ? '<div class="table-wrap"><table><tbody>' + recent.map(function(x, i){
-      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκεντρωτικό</span>':'')+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong><br><span class="sub">'+esc(x.method||'—')+'</span></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκεντρωτικό</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong><br><span class="sub">'+esc(x.method||'—')+'</span></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
     }).join('') + '</tbody></table></div>' : '<div class="sub">Δεν υπάρχουν καταχωρήσεις ακόμα. Ξεκίνα από πάνω!</div>';
 
     // Filtered list
@@ -789,7 +810,7 @@
     var filtSum = filtered.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
     document.getElementById('listFilterStats').textContent = filtered.length + ' εγγραφές · ' + fmt(filtSum);
     document.getElementById('personalBody').innerHTML = filtered.length ? filtered.map(function(x, i){
-      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+'</td><td><span class="badge">'+esc(x.method||'—')+'</span></td><td>'+esc(x.note||'—')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+'</td><td><span class="badge">'+esc(x.method||'—')+'</span></td><td>'+esc(x.note||'—')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
     }).join('') : '<tr><td colspan="7" class="sub">Δεν βρέθηκαν κινήσεις.</td></tr>';
 
     // Annual Personal Report (completely independent of business totals)
@@ -928,6 +949,11 @@
     appId: "1:696904023899:web:a949594d5942e3bc46247e"
   };
 
+  var OWNER_UID = 'rE0H9rxTnLYAfGjPprEmTeXc5dn1';
+  var SHARED_MEMBERS = ['2pgWutEyYvbwMzMpXBGOrID7TmC2'];
+  var isOwnerUser = function(user){ return !!(user && user.uid === OWNER_UID); };
+  var isAllowedPersonalUser = function(user){ return !!(user && (user.uid === OWNER_UID || SHARED_MEMBERS.indexOf(user.uid) !== -1)); };
+
   var appName = 'tn_personal_app';
   var fbApp = getApps().some(function(a){ return a.name === appName; }) ? getApp(appName) : initializeApp(FIREBASE_CONFIG, appName);
   var fbAuth = getAuth(fbApp);
@@ -940,21 +966,22 @@
     el.style.color = ok === 'ok' ? 'var(--ok)' : (ok === 'warn' ? 'var(--warn)' : 'var(--muted)');
   };
   var setMsg = function(t){ var el = document.getElementById('fbMsg'); if(el) el.textContent = t; };
-  var persRef = function(uid){ return doc(fbDb, 'cashflowUsers', uid, 'personal', 'main'); };
-  var bizRef = function(uid){ return doc(fbDb, 'cashflowUsers', uid, 'state', 'main'); };
+  // Shared personal document lives under OWNER_UID so owner + allowed members sync live
+  var sharedPersRef = function(){ return doc(fbDb, 'cashflowUsers', OWNER_UID, 'personal', 'main'); };
+  var bizRef = function(){ return doc(fbDb, 'cashflowUsers', OWNER_UID, 'state', 'main'); };
 
   async function pushPersonal(){
-    if(!currentUser || !navigator.onLine) return;
+    if(!currentUser || !isAllowedPersonalUser(currentUser) || !navigator.onLine) return;
     var s = window.__getPersonalState();
     try{
-      await setDoc(persRef(currentUser.uid), {
+      await setDoc(sharedPersRef(), {
         items: s.items || [],
         deletedIds: s.deletedIds || [],
         yearMeta: s.yearMeta || {},
         updatedAt: Date.now()
       }, { merge: true });
       window.__setPersonalPending(false);
-      setStatus('Cloud ενεργό (' + currentUser.email + ') · live', 'ok');
+      setStatus('Cloud ενεργό (' + currentUser.email + ') · κοινό sync live', 'ok');
     }catch(e){
       setStatus('Εκκρεμούν αλλαγές (σφάλμα sync)', 'warn');
       setMsg('Σφάλμα upload (έλεγξε Firestore Rules για /personal/main): ' + e.message);
@@ -962,9 +989,9 @@
   }
 
   async function pullAll(){
-    if(!currentUser || !navigator.onLine) return;
+    if(!currentUser || !isAllowedPersonalUser(currentUser) || !navigator.onLine) return;
     try{
-      var ps = await getDoc(persRef(currentUser.uid));
+      var ps = await getDoc(sharedPersRef());
       var hadPending = !!(window.__getPersonalState().pendingSync);
       if(ps.exists()){
         window.__mergePersonalFromCloud(ps.data());
@@ -972,8 +999,10 @@
       } else {
         await pushPersonal();
       }
-      var bs = await getDoc(bizRef(currentUser.uid));
-      if(bs.exists()) window.__setBizStateCache(bs.data());
+      if(isOwnerUser(currentUser)){
+        var bs = await getDoc(bizRef());
+        if(bs.exists()) window.__setBizStateCache(bs.data());
+      }
       setStatus('Cloud ενεργό (' + currentUser.email + ') · live', 'ok');
       setMsg('Συγχρονίστηκε με το Firebase.');
     }catch(e){
@@ -982,7 +1011,7 @@
   }
 
   window.__schedulePersonalPush = function(){
-    if(!currentUser || !navigator.onLine){
+    if(!currentUser || !isAllowedPersonalUser(currentUser) || !navigator.onLine){
       setStatus('Offline · εκκρεμούν αλλαγές', 'warn');
       return;
     }
@@ -991,13 +1020,13 @@
   };
 
   window.__pushBizQuickDraft = async function(draft){
-    if(!currentUser) return false;
+    if(!currentUser || !isOwnerUser(currentUser)) return false;
     try{
-      var bs = await getDoc(bizRef(currentUser.uid));
+      var bs = await getDoc(bizRef());
       var cur = bs.exists() ? bs.data() : {};
       var arr = Array.isArray(cur.quickItems) ? cur.quickItems.slice() : [];
       arr.unshift(draft);
-      await setDoc(bizRef(currentUser.uid), { quickItems: arr, updatedAt: Date.now(), clientReason: 'personal_quick' }, { merge: true });
+      await setDoc(bizRef(), { quickItems: arr, updatedAt: Date.now(), clientReason: 'personal_quick' }, { merge: true });
       return true;
     }catch(e){
       setMsg('Σφάλμα αποστολής στο Vision Board: ' + e.message);
@@ -1006,15 +1035,15 @@
   };
 
   window.__deleteBizQuickDraft = async function(id){
-    if(!currentUser) return;
+    if(!currentUser || !isOwnerUser(currentUser)) return;
     try{
-      var bs = await getDoc(bizRef(currentUser.uid));
+      var bs = await getDoc(bizRef());
       if(!bs.exists()) return;
       var cur = bs.data();
       var del = Array.isArray(cur.deletedIds) ? cur.deletedIds.slice() : [];
       if(del.indexOf(String(id)) === -1) del.push(String(id));
       var arr = (Array.isArray(cur.quickItems) ? cur.quickItems : []).filter(function(x){ return String(x.id) !== String(id); });
-      await setDoc(bizRef(currentUser.uid), { quickItems: arr, deletedIds: del, updatedAt: Date.now() }, { merge: true });
+      await setDoc(bizRef(), { quickItems: arr, deletedIds: del, updatedAt: Date.now() }, { merge: true });
     }catch(e){ setMsg('Σφάλμα διαγραφής πρόχειρου: ' + e.message); }
   };
 
@@ -1024,18 +1053,31 @@
     if(unsubBiz){ unsubBiz(); unsubBiz = null; }
     var uEl = document.getElementById('fbAuthUser');
     if(user){
-      uEl.textContent = 'Συνδεδεμένος: ' + user.email;
+      var label = String(user.email || '').split('@')[0];
+      var owner = isOwnerUser(user);
+      if(!isAllowedPersonalUser(user)){
+        uEl.textContent = 'Μη εξουσιοδοτημένος: ' + user.email;
+        setStatus('Χωρίς άδεια για κοινά προσωπικά έξοδα', 'warn');
+        setMsg('Το UID σου (' + user.uid + ') δεν είναι στη λίστα μελών.');
+        if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
+        return;
+      }
+      uEl.textContent = 'Συνδεδεμένος: ' + user.email + (owner ? ' (Ιδιοκτήτης)' : ' (Μέλος)');
       setStatus('Cloud ενεργό (' + user.email + ') · σύνδεση...', 'ok');
-      unsubPers = onSnapshot(persRef(user.uid), function(snap){
+      if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(owner, label);
+      unsubPers = onSnapshot(sharedPersRef(), function(snap){
         if(snap.exists()) window.__mergePersonalFromCloud(snap.data());
       }, function(e){ setMsg('Personal sync error: ' + e.message); });
-      unsubBiz = onSnapshot(bizRef(user.uid), function(snap){
-        if(snap.exists()) window.__setBizStateCache(snap.data());
-      }, function(e){ setMsg('Business read error: ' + e.message); });
+      if(owner){
+        unsubBiz = onSnapshot(bizRef(), function(snap){
+          if(snap.exists()) window.__setBizStateCache(snap.data());
+        }, function(e){ setMsg('Business read error: ' + e.message); });
+      }
       pullAll();
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
-      setStatus('Τοπική λειτουργία v1.1 (συνδέσου στο Cloud)', false);
+      if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
+      setStatus('Τοπική λειτουργία v1.2 (συνδέσου στο Cloud)', false);
     }
   });
 
