@@ -283,7 +283,7 @@
     <div class="logo">TN</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v15.4 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v15.6 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -942,11 +942,11 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v15.4',
+    version: 'v15.6',
     updated: '27/12/2026',
     buildDate: '2026-12-27',
     storageKey: 'tn_cashflow_v13',
-    notes: 'FIFO μεταφορά & επιλογή ανά 2/3 έτη για ΚΤΕΟ & Ελαστικά (μαζί με Λογιστή & ΕΦΚΑ) και μόνιμη ένδειξη ημερομηνίας έναρξης έργου στα Ανοιχτά Έργα.'
+    notes: 'Αυτόματη μεταφορά χειροκίνητου/πραγματικού αποθεματικού στα επόμενα έτη (ακόμα και σε βάθος 2+ ετών) και άμεση εμφάνισή του στην κάρτα Κεφαλαίου της Σύνοψης.'
   };
   window.__APP_INFO = APP_INFO;
 
@@ -1133,6 +1133,8 @@
   if(!state.walletSnapshots || typeof state.walletSnapshots !== 'object') state.walletSnapshots = {};
   if(typeof state.pendingSync !== 'boolean') state.pendingSync = false;
   if(typeof state.fixedUpdatedAt !== 'number') state.fixedUpdatedAt = 0;
+  if(typeof state.reserveRulesUpdatedAt !== 'number') state.reserveRulesUpdatedAt = 0;
+  if(typeof state.walletSnapshotsUpdatedAt !== 'number') state.walletSnapshotsUpdatedAt = 0;
 
   // Ensure every loaded record has a stable id for safe edit/delete/release
   function ensureIds(){
@@ -1226,10 +1228,18 @@
       }
     }
     if(Array.isArray(remoteState.reserveRules) && remoteState.reserveRules.length){
-      state.reserveRules = remoteState.reserveRules;
+      var remoteReserveTs = Number(remoteState.reserveRulesUpdatedAt) || 0;
+      if(!state.pendingSync || remoteReserveTs >= (state.reserveRulesUpdatedAt || 0)){
+        state.reserveRules = remoteState.reserveRules;
+        if(remoteReserveTs) state.reserveRulesUpdatedAt = remoteReserveTs;
+      }
     }
     if(remoteState.walletSnapshots && typeof remoteState.walletSnapshots === 'object'){
-      state.walletSnapshots = Object.assign({}, state.walletSnapshots, remoteState.walletSnapshots);
+      var remoteWalletTs = Number(remoteState.walletSnapshotsUpdatedAt) || 0;
+      if(!state.pendingSync || remoteWalletTs >= (state.walletSnapshotsUpdatedAt || 0)){
+        state.walletSnapshots = Object.assign({}, remoteState.walletSnapshots);
+        if(remoteWalletTs) state.walletSnapshotsUpdatedAt = remoteWalletTs;
+      }
     }
     ensureIds();
     save({ skipCloudPush: !!(opts && opts.skipCloudPush) });
@@ -3001,6 +3011,7 @@
       var rollingVatPool = 0, prevYearEndPool = 0, capturedPrev = false;
       var vatPoolAtMonthEnd = 0, capturedMonth = false;
       var transferredToReserveYear = 0, transferredToReserveMonth = 0, totalMovedAllYears = 0;
+      var movedVatByYear = {};
       events.forEach(function(ev){
         var evYear = ev.date.slice(0,4);
         if(!capturedPrev && evYear >= selectedYear){ prevYearEndPool = rollingVatPool; capturedPrev = true; }
@@ -3009,6 +3020,7 @@
         else if(ev.type === 'pay') rollingVatPool -= ev.amount;
         else if(ev.type === 'settle' && rollingVatPool > 0){
           var moved = rollingVatPool; rollingVatPool = 0; totalMovedAllYears += moved;
+          movedVatByYear[evYear] = (movedVatByYear[evYear] || 0) + moved;
           if(evYear === selectedYear){
             transferredToReserveYear += moved;
             if(selectedMonth && ev.date.slice(0,7) === selectedMonth) transferredToReserveMonth += moved;
@@ -3019,22 +3031,38 @@
       if(!capturedMonth) vatPoolAtMonthEnd = rollingVatPool;
 
       var allVatCollectedToYear = 0, reservePaymentsPrev = 0, reservePaymentsCurr = 0;
+      var reservePaymentsByYear = {};
       state.payments.forEach(function(p){
         var py = (p.date||'').slice(0,4); if(!py) return;
         var c = calcPayment(p);
         if(py <= selectedYear) allVatCollectedToYear += c.vat;
         if(py <= prevYearStr) reservePaymentsPrev += c.reserveShare;
         if(py === selectedYear) reservePaymentsCurr += c.reserveShare;
+        if(py < selectedYear) reservePaymentsByYear[py] = (reservePaymentsByYear[py] || 0) + c.reserveShare;
       });
 
       var movedVatPrevYears = Math.max(0, totalMovedAllYears - transferredToReserveYear);
       var theoreticalReservePrev = reservePaymentsPrev + movedVatPrevYears;
-      var prevSnap = (state.walletSnapshots && state.walletSnapshots[prevYearStr]) || null;
-      var hasPrevSnap = prevSnap && isFinite(Number(prevSnap.actualReserve));
-      var reserveCarryPrev = hasPrevSnap ? Number(prevSnap.actualReserve) : theoreticalReservePrev;
+      var snapKeysPrev = Object.keys(state.walletSnapshots || {}).filter(function(y){
+        var sn = state.walletSnapshots[y];
+        return /^\d{4}$/.test(y) && y < selectedYear && sn && isFinite(Number(sn.actualReserve));
+      }).sort();
+      var baseSnapYear = snapKeysPrev.length ? snapKeysPrev[snapKeysPrev.length - 1] : '';
+      var hasPrevSnap = !!baseSnapYear;
+      var reserveCarryPrev = theoreticalReservePrev;
+      if(hasPrevSnap){
+        reserveCarryPrev = Number(state.walletSnapshots[baseSnapYear].actualReserve);
+        for(var sy = Number(baseSnapYear) + 1; sy <= Number(prevYearStr); sy++){
+          var sys = String(sy);
+          reserveCarryPrev += (reservePaymentsByYear[sys] || 0) + (movedVatByYear[sys] || 0);
+        }
+      }
       var reservePrevDiff = hasPrevSnap ? (reserveCarryPrev - theoreticalReservePrev) : 0;
       var theoreticalReserveCurr = reserveCarryPrev + reservePaymentsCurr + transferredToReserveYear;
-      var reserveCarry = theoreticalReserveCurr;
+      var curSnapCheck = (state.walletSnapshots && state.walletSnapshots[selectedYear]) || null;
+      var hasCurSnap = !!(curSnapCheck && isFinite(Number(curSnapCheck.actualReserve)));
+      var reserveCarry = hasCurSnap ? Number(curSnapCheck.actualReserve) : theoreticalReserveCurr;
+      var reserveCurrDiff = hasCurSnap ? (reserveCarry - theoreticalReserveCurr) : 0;
       var vatCarryPrevNet = Math.max(0, prevYearEndPool);
       var carryTotalPrev = vatCarryPrevNet + reserveCarryPrev;
 
@@ -3316,7 +3344,10 @@
       document.getElementById('capVat').textContent = fmt(vatCarryNet);
       document.getElementById('capVatPrev').textContent = 'Μεταφορά ΦΠΑ από ' + prevYearStr + ': ' + fmt(vatCarryPrevNet) + (prevYearEndPool < 0 ? ' (συμψηφισμός: '+fmt(prevYearEndPool)+')' : '');
       document.getElementById('capReserve').textContent = fmt(reserveCarry);
-      document.getElementById('capVatMoved').textContent = 'Μεταφορά αποθεματικού από ' + prevYearStr + ': ' + fmt(reserveCarryPrev) + (hasPrevSnap ? ' (πραγματικό · διαφορά ' + (reservePrevDiff>=0?'+':'') + fmt(reservePrevDiff) + ')' : '') + ' · ΦΠΑ τριμήνων (' + selectedYear + '): ' + fmt(transferredToReserveYear);
+      document.getElementById('capVatMoved').textContent =
+        (hasCurSnap
+          ? 'Χειροκίνητο/πραγματικό υπόλοιπο ' + selectedYear + ' (θεωρητικό: ' + fmt(theoreticalReserveCurr) + ' · διαφορά ' + (reserveCurrDiff>=0?'+':'') + fmt(reserveCurrDiff) + ') → μεταφέρεται αυτόματα στο ' + (yrNum + 1)
+          : 'Μεταφορά αποθεματικού από ' + prevYearStr + ': ' + fmt(reserveCarryPrev) + (hasPrevSnap ? ' (χειροκίνητο από ' + baseSnapYear + ' · διαφορά ' + (reservePrevDiff>=0?'+':'') + fmt(reservePrevDiff) + ')' : '') + ' · ΦΠΑ τριμήνων (' + selectedYear + '): ' + fmt(transferredToReserveYear));
       document.getElementById('capTotal').textContent = fmt(totalCapital);
       document.getElementById('capTotalPrev').textContent = 'Μεταφορά από ' + prevYearStr + ': ' + fmt(carryTotalPrev) + ' → επόμενο (' + (yrNum + 1) + ')';
       document.getElementById('capFixedCov').textContent = fmt(stablePaidTotal)+' / '+fmt(stableTargetTotal);
@@ -4470,6 +4501,7 @@
     if(idx !== -1) state.reserveRules[idx] = { fromYear: fromY, fixedPct: fp, reservePct: rp };
     else state.reserveRules.push({ fromYear: fromY, fixedPct: fp, reservePct: rp });
     state.reserveRules.sort(function(a,b){ return Number(a.fromYear) - Number(b.fromYear); });
+    state.reserveRulesUpdatedAt = Date.now();
     save();
     flash('fixToast', 'Αποθηκεύτηκαν ποσοστά ' + fp + '% πάγια / ' + rp + '% αποθεματικό (ισχύει από ' + fromY + ' και μπρος).');
   };
@@ -4488,6 +4520,7 @@
       date: todayStr,
       note: document.getElementById('walletNoteInput').value.trim()
     };
+    state.walletSnapshotsUpdatedAt = Date.now();
     save();
     flash('fixToast', 'Αποθηκεύτηκε πραγματικό αποθεματικό ' + fmt(val) + ' για το ' + curY + ' (μεταφέρεται στο ' + (Number(curY)+1) + ').');
   };
@@ -4496,6 +4529,7 @@
     var curY = monthInput.value ? monthInput.value.slice(0,4) : String(todayObj.getFullYear());
     if(state.walletSnapshots && state.walletSnapshots[curY]){
       delete state.walletSnapshots[curY];
+      state.walletSnapshotsUpdatedAt = Date.now();
       save();
       flash('fixToast', 'Επαναφέρθηκε ο θεωρητικός υπολογισμός αποθεματικού για το ' + curY + '.');
     }
@@ -4606,9 +4640,11 @@
         }
         if(Array.isArray(parsed.reserveRules) && parsed.reserveRules.length){
           state.reserveRules = parsed.reserveRules;
+          state.reserveRulesUpdatedAt = Number(parsed.reserveRulesUpdatedAt) || Date.now();
         }
         if(parsed.walletSnapshots && typeof parsed.walletSnapshots === 'object'){
           state.walletSnapshots = Object.assign({}, state.walletSnapshots, parsed.walletSnapshots);
+          state.walletSnapshotsUpdatedAt = Number(parsed.walletSnapshotsUpdatedAt) || Date.now();
         }
         if(typeof parsed.firebaseConfig === 'string' && parsed.firebaseConfig.trim()) state.firebaseConfig = parsed.firebaseConfig;
         ensureIds();
@@ -4725,6 +4761,10 @@
       quickItems: snap.quickItems || [],
       fixed: snap.fixed || [],
       fixedUpdatedAt: Number(snap.fixedUpdatedAt) || 0,
+      reserveRules: snap.reserveRules || [],
+      reserveRulesUpdatedAt: Number(snap.reserveRulesUpdatedAt) || 0,
+      walletSnapshots: snap.walletSnapshots || {},
+      walletSnapshotsUpdatedAt: Number(snap.walletSnapshotsUpdatedAt) || 0,
       deletedIds: snap.deletedIds || [],
       updatedAt: Date.now(),
       clientReason: reason || 'save'
