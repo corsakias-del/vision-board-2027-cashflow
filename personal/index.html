@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#14b8a6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root{
+      --bg:#0d1315;--panel:#151d20;--panel-2:#1b262a;--text:#eef4f6;--muted:#93a6ad;--line:#28363c;
+      --accent:#14b8a6;--accent-2:#2dd4bf;--biz:#f97316;--ok:#22c55e;--warn:#eab308;--bad:#f87171;--info:#38bdf8;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.4;-webkit-tap-highlight-color:transparent}
+    header{position:sticky;top:0;z-index:20;background:rgba(13,19,21,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:38px;height:38px;border-radius:10px;background:var(--accent);color:#042f2c;font-weight:900;font-size:15px;display:grid;place-items:center;flex:0 0 auto}
+    .brand h1{margin:0;font-size:16px;line-height:1.2}
+    .brand small{display:block;font-size:11.5px;color:var(--muted)}
+    nav{display:flex;gap:6px;flex-wrap:wrap}
+    nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+    nav button.active{background:var(--accent);border-color:var(--accent);color:#042f2c}
+    .nav-count{background:var(--biz);color:#111;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:800}
+    main{max-width:1040px;margin:0 auto;padding:14px}
+    .tab-section{display:none}
+    .tab-section.active{display:block}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+    .card h2{margin:0 0 8px;font-size:17px}
+    .card h3{margin:0 0 6px;font-size:14.5px}
+    .sub{font-size:12.5px;color:var(--muted)}
+    .hint{font-size:12px;color:var(--muted)}
+    .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+    .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+    .grid-2{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media (max-width:760px){.grid-2{grid-template-columns:1fr}}
+    .kpi{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0}
+    .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.info{color:var(--info)}.accent{color:var(--accent-2)}.biz{color:var(--biz)}
+    label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+    input,select,textarea{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;font-family:inherit;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+    button{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+    button.primary{background:var(--accent);border-color:var(--accent);color:#042f2c}
+    button.biz-btn{background:var(--biz);border-color:var(--biz);color:#111}
+    button.mini{padding:5px 9px;font-size:12px}
+    button.ghost{background:transparent;border-color:transparent;padding:4px 6px}
+    button.danger{color:var(--bad)}
+    .toast{font-size:13px;font-weight:600;color:var(--accent-2);min-height:18px;margin-top:6px}
+    .callout{background:rgba(20,184,166,.1);border:1px solid rgba(20,184,166,.4);border-radius:10px;padding:10px 12px;font-size:13px}
+    .callout.warn{background:rgba(234,179,8,.1);border-color:rgba(234,179,8,.45)}
+    .callout.biz{background:rgba(249,115,22,.1);border-color:rgba(249,115,22,.45)}
+    /* Scope switch */
+    .scope-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    .scope-btn{padding:12px 10px;border-radius:12px;font-size:14.5px;font-weight:700;background:var(--panel-2);border:2px solid var(--line);color:var(--muted);transition:all .15s}
+    .scope-btn.active.personal{background:rgba(20,184,166,.18);border-color:var(--accent);color:var(--text)}
+    .scope-btn.active.business{background:rgba(249,115,22,.18);border-color:var(--biz);color:var(--text)}
+    /* Big amount input */
+    .amt-input{font-size:28px !important;font-weight:800;text-align:center;padding:12px !important;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+    /* Pill grids */
+    .pill-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+    .pill{padding:7px 11px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:all .12s}
+    .pill.active{background:var(--accent);border-color:var(--accent);color:#042f2c}
+    .pill.biz-pill.active{background:var(--biz);border-color:var(--biz);color:#111}
+    .pill.method.active{background:var(--info);border-color:var(--info);color:#082f49}
+    .form-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+    .filter-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+    .filter-bar input[type="search"]{flex:1 1 180px}
+    .filter-stats{font-size:12px;color:var(--muted);margin-left:auto}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+    th.num,td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    th.rn,td.rn{width:28px;text-align:right;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+    .badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;background:var(--panel-2);border:1px solid var(--line);color:var(--muted)}
+    .badge.ok{background:rgba(34,197,94,.14);border-color:var(--ok);color:var(--ok)}
+    .badge.warn{background:rgba(234,179,8,.14);border-color:var(--warn);color:var(--warn)}
+    .badge.biz{background:rgba(249,115,22,.16);border-color:var(--biz);color:var(--biz)}
+    .badge.teal{background:rgba(20,184,166,.16);border-color:var(--accent);color:var(--accent-2)}
+    .actions-cell{display:flex;gap:2px;justify-content:flex-end}
+    /* Modern Donut */
+    .donut-body{display:flex;align-items:center;gap:16px;margin-top:8px}
+    @media (max-width:560px){.donut-body{flex-direction:column;align-items:stretch}}
+    .donut-svg-wrap{flex:0 0 auto;display:flex;justify-content:center}
+    .donut-legend{flex:1 1 auto;min-width:0;display:grid;gap:6px}
+    .donut-row{display:grid;gap:2px;font-size:12.5px}
+    .donut-row-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .donut-label{display:flex;align-items:center;gap:6px;min-width:0}
+    .donut-label span.txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .donut-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+    .donut-val{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
+    .donut-val .pct{color:var(--muted);margin-left:3px;font-size:11.5px}
+    .donut-bar{height:5px;border-radius:999px;background:var(--line);overflow:hidden}
+    .donut-bar>div{height:100%;border-radius:999px}
+    .donut-extra-list{margin-top:4px;padding-top:6px;border-top:1px dashed var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px;font-size:11.5px;color:var(--muted)}
+    .donut-extra-item{display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+    /* Edit Banner */
+    .edit-banner{display:none;background:rgba(20,184,166,.15);border:1px solid var(--accent);border-radius:9px;padding:8px 10px;margin-bottom:10px;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}
+    .edit-banner.show{display:flex}
+    .app-footer{max-width:1040px;margin:0 auto;padding:8px 14px 22px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-top:1px solid var(--line)}
+    .print-only{display:none}
+    code{background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:1px 4px;font-size:11.5px;word-break:break-word}
+    @media (max-width:640px){
+      header{padding:9px 11px}
+      nav{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+      nav::-webkit-scrollbar{display:none}
+      nav button{flex:0 0 auto;white-space:nowrap;padding:7px 11px;font-size:12.5px}
+      main{padding:10px}
+      input,select,textarea{font-size:16px}
+      .amt-input{font-size:26px !important}
+    }
+    @page{size:A4 portrait;margin:12mm}
+    @media print{
+      :root{--bg:#fff;--panel:#fff;--panel-2:#f3f4f6;--text:#111827;--muted:#4b5563;--line:#d1d5db;--accent:#0f766e;--accent-2:#0f766e;--biz:#c2410c;--ok:#15803d;--warn:#a16207;--bad:#b91c1c;--info:#0369a1}
+      *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+      body{background:#fff !important;color:#111827 !important;font-size:11px}
+      header,nav,.no-print,.toast,.app-footer{display:none !important}
+      main{max-width:none;margin:0;padding:0}
+      .tab-section{display:none !important}
+      #tab-report{display:block !important}
+      .print-only{display:block !important}
+      .print-head{background:#f0fdfa !important;border:1px solid #5eead4;border-bottom:3px solid #14b8a6;border-radius:6px;padding:9px 12px;margin-bottom:10px;display:flex !important;justify-content:space-between;align-items:flex-end}
+      .card{background:#f9fafb !important;border:1px solid #d1d5db !important;break-inside:avoid;padding:9px 11px;margin-bottom:8px}
+      .donut-svg-wrap text{fill:#111827 !important}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">ΠΡ</div>
+    <div>
+      <h1>Προσωπικά Έξοδα &amp; Γρήγορη</h1>
+      <small id="syncStatus">Τοπική λειτουργία v1.0 (συνδέεται με cashflowv2026)</small>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button type="button" data-tab="quick" class="active">⚡ Γρήγορη</button>
+    <button type="button" data-tab="list">Κινήσεις <span class="nav-count" id="bizPendingBadge" style="display:none">0</span></button>
+    <button type="button" data-tab="report">Αναφορά &amp; Αποθεματικό</button>
+    <button type="button" data-tab="cloud">Cloud &amp; Backup</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ΓΡΗΓΟΡΗ ΚΑΤΑΧΩΡΗΣΗ -->
+  <section id="tab-quick" class="tab-section active">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">⚡ Γρήγορη Καταχώρηση</h2>
+        <span class="sub" id="quickTodayBadge"></span>
+      </div>
+      <div class="edit-banner" id="quickEditBanner">
+        <span>Επεξεργασία προσωπικού εξόδου — αποθήκευσε τις αλλαγές σου.</span>
+        <button type="button" class="mini" id="cancelEditBtn">Ακύρωση</button>
+      </div>
+
+      <div class="scope-switch">
+        <button type="button" class="scope-btn active personal" id="scopePersonalBtn">🏠 Προσωπικό</button>
+        <button type="button" class="scope-btn business" id="scopeBusinessBtn">💼 Επαγγελματικό</button>
+      </div>
+
+      <form id="quickForm" style="display:grid;gap:12px">
+        <div class="form-grid" style="grid-template-columns:1fr 150px">
+          <label>Ποσό (€)
+            <input type="number" step="0.01" inputmode="decimal" id="qAmount" class="amt-input" placeholder="0,00" required />
+          </label>
+          <label>Ημερομηνία
+            <input type="date" id="qDate" required />
+          </label>
+        </div>
+
+        <div id="personalFields">
+          <label>Κατηγορία Προσωπικού Εξόδου
+            <div class="pill-grid" id="personalCatPills"></div>
+            <input type="hidden" id="qCategory" />
+          </label>
+          <div class="form-grid" style="margin-top:10px">
+            <label>Τρόπος πληρωμής
+              <div class="pill-grid" id="methodPills">
+                <button type="button" class="pill method active" data-method="Μετρητά">Μετρητά</button>
+                <button type="button" class="pill method" data-method="Κάρτα">Κάρτα</button>
+                <button type="button" class="pill method" data-method="Κατάθεση">Κατάθεση</button>
+                <button type="button" class="pill method" data-method="IRIS">IRIS</button>
+              </div>
+              <input type="hidden" id="qMethod" value="Μετρητά" />
+            </label>
+            <label>Τύπος εγγραφής
+              <select id="qEntryType">
+                <option value="single">Μοναδιαία κίνηση</option>
+                <option value="lump">Συγκεντρωτικό περιόδου / έτους</option>
+              </select>
+            </label>
+          </div>
+          <label style="margin-top:10px">Περιγραφή / Σημείωση (προαιρετικό)
+            <input type="text" id="qNote" placeholder="π.χ. Σκλαβενίτης, φροντιστήριο αγγλικών, σύνολο κάρτας..." />
+          </label>
+          <button type="submit" class="primary" id="qSubmitBtn" style="width:100%;margin-top:12px;padding:13px;font-size:15.5px">✓ Αποθήκευση Προσωπικού Εξόδου</button>
+        </div>
+
+        <div id="businessFields" style="display:none">
+          <div class="callout biz" style="margin-bottom:10px">
+            Αποστέλλεται απευθείας στην καρτέλα <strong>⚡ Γρήγορη</strong> του <strong>Vision Board (επιχείρηση)</strong> για επεξεργασία &amp; οριστικοποίηση.
+          </div>
+          <label>Κατηγορία Επιχείρησης
+            <div class="pill-grid" id="bizCatPills">
+              <button type="button" class="pill biz-pill active" data-bcat="expense">Έξοδο</button>
+              <button type="button" class="pill biz-pill" data-bcat="income">Έσοδο</button>
+              <button type="button" class="pill biz-pill" data-bcat="material">Υλικό</button>
+              <button type="button" class="pill biz-pill" data-bcat="helper">Βοηθός</button>
+            </div>
+            <input type="hidden" id="qBizCat" value="expense" />
+          </label>
+          <label style="margin-top:10px">Περιγραφή / Πελάτης / Σημείωση
+            <input type="text" id="qBizNote" placeholder="π.χ. Καύσιμα, προκαταβολή πελάτη, τιμολόγιο..." />
+          </label>
+          <button type="submit" class="biz-btn" style="width:100%;margin-top:12px;padding:13px;font-size:15.5px">⚡ Αποστολή στο Ταμείο Επιχείρησης</button>
+        </div>
+      </form>
+      <div class="toast" id="quickToast"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3>Πρόσφατες Καταχωρήσεις</h3>
+        <span class="sub" id="recentStats"></span>
+      </div>
+      <div id="recentList" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- ΚΙΝΗΣΕΙΣ -->
+  <section id="tab-list" class="tab-section">
+    <div class="card" id="bizPendingCard">
+      <div class="row" style="justify-content:space-between">
+        <h3>💼 Εκκρεμή Επαγγελματικά (κοινή Γρήγορη με Vision Board)</h3>
+        <span class="badge biz" id="bizPendingLabel">0 πρόχειρα</span>
+      </div>
+      <div class="sub">Αυτά τα πρόχειρα συγχρονίζονται αμφίδρομα με την καρτέλα <strong>⚡ Γρήγορη</strong> της επιχείρησης.</div>
+      <div class="table-wrap" style="margin-top:8px">
+        <table>
+          <thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Είδος</th><th>Σημείωση</th><th class="num">Ποσό (€)</th><th></th></tr></thead>
+          <tbody id="bizDraftsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Προσωπικά Έξοδα</h2>
+        <span class="filter-stats" id="listFilterStats"></span>
+      </div>
+      <div class="filter-bar">
+        <input type="search" id="fSearch" placeholder="Αναζήτηση (κατηγορία, σημείωση)..." />
+        <select id="fPeriod">
+          <option value="all">Όλα</option>
+          <option value="month">Επιλεγμένος μήνας</option>
+          <option value="year" selected>Επιλεγμένο έτος</option>
+        </select>
+        <select id="fCat"><option value="all">Όλες οι κατηγορίες</option></select>
+        <select id="fMethod">
+          <option value="all">Όλοι οι τρόποι</option>
+          <option value="Μετρητά">Μετρητά</option>
+          <option value="Κάρτα">Κάρτα</option>
+          <option value="Κατάθεση">Κατάθεση</option>
+          <option value="IRIS">IRIS</option>
+        </select>
+        <select id="fType">
+          <option value="all">Μοναδιαία &amp; Συγκεντρωτικά</option>
+          <option value="single">Μοναδιαία</option>
+          <option value="lump">Συγκεντρωτικά</option>
+        </select>
+      </div>
+      <div class="table-wrap" style="margin-top:8px">
+        <table>
+          <thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Κατηγορία</th><th>Τρόπος</th><th>Περιγραφή</th><th class="num">Ποσό (€)</th><th></th></tr></thead>
+          <tbody id="personalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ΑΝΑΦΟΡΑ & ΑΠΟΘΕΜΑΤΙΚΟ -->
+  <section id="tab-report" class="tab-section">
+    <div class="print-only print-head">
+      <div>
+        <h1 style="margin:0;font-size:16px">ΠΡ // Ετήσια Αναφορά Προσωπικών Εξόδων &amp; Αποθεματικού (<span class="yrTxt"></span>)</h1>
+        <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
+      </div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.0</div>
+    </div>
+
+    <div class="card no-print">
+      <div class="row" style="justify-content:space-between">
+        <strong>Επιλογή Περιόδου</strong>
+        <div class="row">
+          <label style="flex-direction:row;align-items:center;gap:6px">Μήνας: <input type="month" id="monthFilter" /></label>
+          <button type="button" id="printReportBtn">🖨️ Εκτύπωση / PDF</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card" style="margin:0">
+        <div class="sub">Καθαρό υπόλοιπο επιχείρησης (<span class="yrTxt"></span>)</div>
+        <div class="kpi biz" id="kpiBizBalance">0,00 €</div>
+        <div class="sub" id="kpiBizSub">Συνδέσου στο Cloud για αυτόματη ενημέρωση</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="sub">Προσωπικά έξοδα (<span class="yrTxt"></span>)</div>
+        <div class="kpi bad" id="kpiPersTotal">0,00 €</div>
+        <div class="sub" id="kpiPersMonthSub">Μήνας: 0,00 €</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="sub">Λοιπά προσωπικά έσοδα (<span class="yrTxt"></span>)</div>
+        <div class="kpi ok" id="kpiExtraInc">0,00 €</div>
+        <div class="sub">π.χ. επιδόματα, δώρα, λοιπά</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="sub">Θεωρητικό Αποθεματικό (<span class="yrTxt"></span>)</div>
+        <div class="kpi accent" id="kpiTheoReserve">0,00 €</div>
+        <div class="sub">Επιχείρηση + Λοιπά − Προσωπικά</div>
+      </div>
+    </div>
+
+    <!-- Σύγκριση Πραγματικού Αποθεματικού -->
+    <div class="card" style="margin-top:12px">
+      <h3>Σύγκριση με Πραγματικό Συνολικό Αποθεματικό (<span class="yrTxt"></span>)</h3>
+      <form id="yearMetaForm" class="form-grid" style="margin-top:8px">
+        <label>Λοιπά προσωπικά έσοδα έτους (€)
+          <input type="number" step="0.01" id="metaExtraIncome" placeholder="0.00" />
+        </label>
+        <label>Πραγματικό συνολικό υπόλοιπο (€)
+          <input type="number" step="0.01" id="metaActualWallet" placeholder="π.χ. 8500.00" />
+        </label>
+        <label>Σημείωση
+          <input type="text" id="metaNote" placeholder="π.χ. καταμέτρηση 31/12" />
+        </label>
+        <div style="display:flex;align-items:flex-end" class="no-print">
+          <button type="submit" class="primary" style="width:100%">Αποθήκευση Σύγκρισης</button>
+        </div>
+      </form>
+      <div id="reserveCompareBox" style="margin-top:10px"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" style="margin:0">
+        <h3>Κατανομή Προσωπικών Εξόδων (<span class="yrTxt"></span>)</h3>
+        <div id="personalDonut"></div>
+      </div>
+      <div class="card" style="margin:0">
+        <h3>Σύνοψη ανά Τρόπο Πληρωμής (<span class="yrTxt"></span>)</h3>
+        <div class="table-wrap" style="margin-top:8px">
+          <table>
+            <thead><tr><th class="rn">#</th><th>Τρόπος</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th></tr></thead>
+            <tbody id="methodSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3>Κατάταξη Όλων των Κατηγοριών (<span class="yrTxt"></span>)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="rn">#</th><th>Κατηγορία</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">Μερίδιο</th></tr></thead>
+          <tbody id="catSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOUD & BACKUP -->
+  <section id="tab-cloud" class="tab-section">
+    <div class="card">
+      <h2>Σύνδεση Cloud (ίδιο Firebase με Vision Board)</h2>
+      <div class="sub" style="margin-bottom:10px">Συνδέσου με το ίδιο Email/Password (<code>corsakias@gmail.com</code>). Το <strong>Προσωπικό Ταμείο</strong> διαβάζει αυτόματα τα σύνολα της επιχείρησης και στέλνει τις επαγγελματικές γρήγορες εγγραφές στο κοινό inbox.</div>
+      <div class="form-grid">
+        <label>Email <input type="email" id="fbEmail" placeholder="email@example.com" /></label>
+        <label>Κωδικός <input type="password" id="fbPass" placeholder="••••••••" /></label>
+        <div class="row" style="align-items:flex-end">
+          <button type="button" class="primary" id="fbSignIn">Σύνδεση</button>
+          <button type="button" id="fbSignOut">Αποσύνδεση</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="fbSyncNow">Συγχρονισμός Τώρα</button>
+        <span class="sub" id="fbAuthUser">Μη συνδεδεμένος</span>
+        <span class="sub" id="fbMsg"></span>
+      </div>
+      <div class="callout warn" style="margin-top:12px;font-size:12px">
+        <strong>Firestore Rules (προσθήκη για το νέο path <code>/personal/</code>):</strong><br>
+        <code>match /cashflowUsers/{uid}/state/{docId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid; }</code><br>
+        <code>match /cashflowUsers/{uid}/personal/{docId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid; }</code>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Backup &amp; Εξαγωγή</h3>
+      <div class="row">
+        <button type="button" class="primary" id="exportJsonBtn">Εξαγωγή JSON Backup</button>
+        <label class="sub" style="flex-direction:row;align-items:center;gap:6px">Εισαγωγή JSON: <input type="file" id="importJsonInput" accept="application/json" /></label>
+        <button type="button" id="exportXlsxBtn">Εξαγωγή Excel / CSV (<span class="yrTxt"></span>)</button>
+      </div>
+      <div class="toast" id="backupToast"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <span><strong>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</strong> · Έκδοση <strong>v1.0</strong></span>
+  <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
+</footer>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
+<script>
+(function(){
+  var DEFAULT_CATS = [
+    'Σούπερ μάρκετ',
+    'Λογαριασμοί σπιτιού',
+    'Ενοίκιο / Δόσεις',
+    'Κάρτες',
+    'Καύσιμα',
+    'Φροντιστήρια / Δραστηριότητες',
+    'Εξοπλισμός σπιτιού',
+    'Καφές / Έξοδοι',
+    'Υγεία',
+    'Ιδιωτικό όχημα',
+    'Ένδυση',
+    'Ταξίδια',
+    'Απρόοπτα'
+  ];
+  var BIZ_CAT_LABELS = { expense:'Έξοδο', income:'Έσοδο', material:'Υλικό', helper:'Βοηθός' };
+  var DONUT_PALETTE = ['#14b8a6','#38bdf8','#f97316','#a855f7','#eab308','#ec4899','#94a3b8'];
+  var STORAGE_KEY = 'tn_personal_v1';
+
+  var pad2 = function(n){ return (n<10?'0':'')+n; };
+  var todayObj = new Date();
+  var todayStr = todayObj.getFullYear() + '-' + pad2(todayObj.getMonth()+1) + '-' + pad2(todayObj.getDate());
+
+  function esc(v){
+    return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function normText(v){ return String(v||'').trim().toLowerCase().replace(/\s+/g,' '); }
+  function fmt(n){ return (Number(n)||0).toLocaleString('el-GR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' €'; }
+  function newId(){ return Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+
+  var state = null;
+  try{ state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); }catch(e){ state = null; }
+  if(!state || typeof state !== 'object') state = {};
+  if(!Array.isArray(state.items)) state.items = [];
+  if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
+  if(!state.yearMeta || typeof state.yearMeta !== 'object') state.yearMeta = {};
+  if(typeof state.pendingSync !== 'boolean') state.pendingSync = false;
+
+  // Read-only cache of business state from Firestore (cashflowUsers/{uid}/state/main)
+  var bizCache = { payments:[], expenses:[], helper:[], materials:[], quickItems:[], deletedIds:[], updatedAt:0, loaded:false };
+  try{
+    var rawBiz = localStorage.getItem('tn_personal_bizcache_v1');
+    if(rawBiz){ var pb = JSON.parse(rawBiz); if(pb && typeof pb === 'object') bizCache = Object.assign(bizCache, pb); }
+  }catch(e){}
+
+  var activeScope = 'personal';
+  var editingPersonalId = null;
+
+  window.__getPersonalState = function(){ return state; };
+  window.__setPersonalPending = function(f){
+    state.pendingSync = !!f;
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  };
+  window.__mergePersonalFromCloud = function(remote){
+    if(!remote || typeof remote !== 'object') return;
+    var delSet = new Set((state.deletedIds||[]).concat(Array.isArray(remote.deletedIds)?remote.deletedIds:[]).map(String));
+    state.deletedIds = Array.from(delSet);
+    if(Array.isArray(remote.items)){
+      var byId = {};
+      state.items.forEach(function(x){ if(x && x.id && !delSet.has(String(x.id))) byId[String(x.id)] = x; });
+      remote.items.forEach(function(x){
+        if(!x || !x.id || delSet.has(String(x.id))) return;
+        var prev = byId[String(x.id)];
+        if(!prev || (Number(x.updatedAt)||0) > (Number(prev.updatedAt)||0)) byId[String(x.id)] = x;
+      });
+      state.items = Object.keys(byId).map(function(k){ return byId[k]; });
+    }
+    if(remote.yearMeta && typeof remote.yearMeta === 'object'){
+      Object.keys(remote.yearMeta).forEach(function(y){
+        var rm = remote.yearMeta[y], lm = state.yearMeta[y];
+        if(!lm || (Number(rm && rm.updatedAt)||0) > (Number(lm.updatedAt)||0)) state.yearMeta[y] = rm;
+      });
+    }
+    save({ skipPush: true });
+  };
+  window.__setBizStateCache = function(remote){
+    if(!remote || typeof remote !== 'object') return;
+    bizCache = {
+      payments: Array.isArray(remote.payments) ? remote.payments : [],
+      expenses: Array.isArray(remote.expenses) ? remote.expenses : [],
+      helper: Array.isArray(remote.helper) ? remote.helper : [],
+      materials: Array.isArray(remote.materials) ? remote.materials : [],
+      quickItems: Array.isArray(remote.quickItems) ? remote.quickItems : [],
+      deletedIds: Array.isArray(remote.deletedIds) ? remote.deletedIds : [],
+      updatedAt: Number(remote.updatedAt) || 0,
+      loaded: true
+    };
+    try{ localStorage.setItem('tn_personal_bizcache_v1', JSON.stringify(bizCache)); }catch(e){}
+    render();
+  };
+
+  function save(opts){
+    var isLocal = !(opts && opts.skipPush);
+    if(isLocal) state.pendingSync = true;
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+    render();
+    if(isLocal && typeof window.__schedulePersonalPush === 'function'){
+      window.__schedulePersonalPush();
+    }
+  }
+  function flash(id, msg){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.textContent = msg;
+    setTimeout(function(){ if(el.textContent === msg) el.textContent = ''; }, 3500);
+  }
+
+  // Tabs
+  function showTab(name){
+    document.querySelectorAll('.tab-section').forEach(function(s){ s.classList.toggle('active', s.id === 'tab-' + name); });
+    document.querySelectorAll('#tabs button').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === name); });
+  }
+  document.getElementById('tabs').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-tab]');
+    if(b) showTab(b.getAttribute('data-tab'));
+  });
+
+  // Init dates & pills
+  document.getElementById('qDate').value = todayStr;
+  document.getElementById('quickTodayBadge').textContent = 'Σήμερα: ' + todayStr.split('-').reverse().join('/');
+  var monthInput = document.getElementById('monthFilter');
+  monthInput.value = todayStr.slice(0,7);
+  monthInput.onchange = function(){ render(); };
+
+  var catPillsEl = document.getElementById('personalCatPills');
+  var fCatEl = document.getElementById('fCat');
+  catPillsEl.innerHTML = DEFAULT_CATS.map(function(c, i){
+    return '<button type="button" class="pill'+(i===0?' active':'')+'" data-pcat="'+esc(c)+'">'+esc(c)+'</button>';
+  }).join('');
+  fCatEl.innerHTML = '<option value="all">Όλες οι κατηγορίες</option>' + DEFAULT_CATS.map(function(c){
+    return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
+  }).join('');
+  document.getElementById('qCategory').value = DEFAULT_CATS[0];
+
+  function setActivePersonalCat(cat){
+    document.getElementById('qCategory').value = cat;
+    catPillsEl.querySelectorAll('.pill').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-pcat') === cat); });
+  }
+  catPillsEl.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-pcat]');
+    if(b) setActivePersonalCat(b.getAttribute('data-pcat'));
+  });
+
+  function setActiveMethod(m){
+    document.getElementById('qMethod').value = m;
+    document.querySelectorAll('#methodPills .pill').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-method') === m); });
+  }
+  document.getElementById('methodPills').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-method]');
+    if(b) setActiveMethod(b.getAttribute('data-method'));
+  });
+
+  document.getElementById('bizCatPills').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-bcat]');
+    if(!b) return;
+    document.getElementById('qBizCat').value = b.getAttribute('data-bcat');
+    document.querySelectorAll('#bizCatPills .pill').forEach(function(x){ x.classList.toggle('active', x === b); });
+  });
+
+  function setScope(sc){
+    activeScope = sc;
+    document.getElementById('scopePersonalBtn').classList.toggle('active', sc === 'personal');
+    document.getElementById('scopeBusinessBtn').classList.toggle('active', sc === 'business');
+    document.getElementById('personalFields').style.display = sc === 'personal' ? 'block' : 'none';
+    document.getElementById('businessFields').style.display = sc === 'business' ? 'block' : 'none';
+  }
+  document.getElementById('scopePersonalBtn').onclick = function(){ setScope('personal'); };
+  document.getElementById('scopeBusinessBtn').onclick = function(){ setScope('business'); };
+
+  function cancelEdit(){
+    editingPersonalId = null;
+    document.getElementById('quickEditBanner').classList.remove('show');
+    document.getElementById('qSubmitBtn').textContent = '✓ Αποθήκευση Προσωπικού Εξόδου';
+    document.getElementById('qDate').value = todayStr;
+    document.getElementById('qAmount').value = '';
+    document.getElementById('qNote').value = '';
+    document.getElementById('qEntryType').value = 'single';
+    setActiveMethod('Μετρητά');
+  }
+  document.getElementById('cancelEditBtn').onclick = cancelEdit;
+
+  // Quick Form Submit (Personal OR Business shared quickItems)
+  document.getElementById('quickForm').onsubmit = async function(ev){
+    ev.preventDefault();
+    var amt = Number(document.getElementById('qAmount').value) || 0;
+    var date = document.getElementById('qDate').value || todayStr;
+    if(amt <= 0){ flash('quickToast', 'Συμπλήρωσε έγκυρο ποσό.'); return; }
+
+    if(activeScope === 'business'){
+      var bCat = document.getElementById('qBizCat').value || 'expense';
+      var bNote = document.getElementById('qBizNote').value.trim();
+      var draft = {
+        id: newId(),
+        updatedAt: Date.now(),
+        date: date,
+        category: bCat,
+        amount: amt,
+        note: bNote,
+        dedupKey: ['quick', date, normText(bCat), amt.toFixed(2), normText(bNote)].join('|')
+      };
+      if(typeof window.__pushBizQuickDraft === 'function'){
+        var ok = await window.__pushBizQuickDraft(draft);
+        if(ok){
+          document.getElementById('qAmount').value = '';
+          document.getElementById('qBizNote').value = '';
+          document.getElementById('qDate').value = todayStr;
+          flash('quickToast', '⚡ Στάλθηκε στο Vision Board (' + BIZ_CAT_LABELS[bCat] + ' · ' + fmt(amt) + ')!');
+        } else {
+          flash('quickToast', 'Συνδέσου πρώτα στο Cloud (καρτέλα Cloud & Backup) για αποστολή στην επιχείρηση.');
+        }
+      }
+      return;
+    }
+
+    var rec = {
+      date: date,
+      category: document.getElementById('qCategory').value || DEFAULT_CATS[0],
+      method: document.getElementById('qMethod').value || 'Μετρητά',
+      entryType: document.getElementById('qEntryType').value || 'single',
+      amount: amt,
+      note: document.getElementById('qNote').value.trim(),
+      updatedAt: Date.now()
+    };
+    if(editingPersonalId){
+      var idx = state.items.findIndex(function(x){ return String(x.id) === String(editingPersonalId); });
+      if(idx !== -1) Object.assign(state.items[idx], rec);
+      cancelEdit();
+      save();
+      flash('quickToast', '✓ Ενημερώθηκε: ' + rec.category + ' (' + fmt(amt) + ')');
+      return;
+    }
+    rec.id = newId();
+    state.items.unshift(rec);
+    document.getElementById('qAmount').value = '';
+    document.getElementById('qNote').value = '';
+    document.getElementById('qDate').value = todayStr;
+    document.getElementById('qEntryType').value = 'single';
+    save();
+    flash('quickToast', '✓ Αποθηκεύτηκε: ' + rec.category + ' (' + fmt(amt) + ')');
+  };
+
+  // Delegated edit/delete actions
+  document.addEventListener('click', async function(ev){
+    var btn = ev.target.closest('[data-act]');
+    if(!btn) return;
+    var act = btn.getAttribute('data-act');
+    var id = btn.getAttribute('data-id');
+    if(act === 'edit'){
+      var it = state.items.find(function(x){ return String(x.id) === String(id); });
+      if(!it) return;
+      editingPersonalId = it.id;
+      setScope('personal');
+      document.getElementById('qDate').value = it.date || todayStr;
+      document.getElementById('qAmount').value = it.amount;
+      document.getElementById('qNote').value = it.note || '';
+      document.getElementById('qEntryType').value = it.entryType || 'single';
+      setActivePersonalCat(it.category || DEFAULT_CATS[0]);
+      setActiveMethod(it.method || 'Μετρητά');
+      document.getElementById('quickEditBanner').classList.add('show');
+      document.getElementById('qSubmitBtn').textContent = 'Αποθήκευση Αλλαγών';
+      showTab('quick');
+      document.getElementById('qAmount').focus();
+    } else if(act === 'del'){
+      var d = state.items.find(function(x){ return String(x.id) === String(id); });
+      if(!d || !window.confirm('Διαγραφή «' + d.category + '» (' + fmt(d.amount) + ');')) return;
+      if(state.deletedIds.indexOf(String(id)) === -1) state.deletedIds.push(String(id));
+      state.items = state.items.filter(function(x){ return String(x.id) !== String(id); });
+      if(String(editingPersonalId) === String(id)) cancelEdit();
+      save();
+    } else if(act === 'del-biz'){
+      if(!window.confirm('Διαγραφή επαγγελματικού πρόχειρου από το κοινό inbox;')) return;
+      if(typeof window.__deleteBizQuickDraft === 'function') await window.__deleteBizQuickDraft(id);
+    }
+  });
+
+  // Filters
+  ['fSearch','fPeriod','fCat','fMethod','fType'].forEach(function(id){
+    var el = document.getElementById(id);
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+
+  // Year Meta (extra personal income + actual total wallet balance)
+  document.getElementById('yearMetaForm').onsubmit = function(ev){
+    ev.preventDefault();
+    var yr = monthInput.value ? monthInput.value.slice(0,4) : String(todayObj.getFullYear());
+    var extra = Number(document.getElementById('metaExtraIncome').value) || 0;
+    var rawAct = document.getElementById('metaActualWallet').value.trim();
+    state.yearMeta[yr] = {
+      extraIncome: extra,
+      actualWallet: rawAct === '' ? null : Number(rawAct),
+      note: document.getElementById('metaNote').value.trim(),
+      updatedAt: Date.now()
+    };
+    save();
+    flash('backupToast', 'Αποθηκεύτηκε η σύγκριση αποθεματικού για το ' + yr + '.');
+  };
+
+  document.getElementById('printReportBtn').onclick = function(){ render(); window.print(); };
+
+  // Compute business net cash balance for a year from read-only bizCache
+  function calcBizSummaryForYear(yr){
+    var inc = 0, out = 0, expOnly = 0, matOnly = 0, helpOnly = 0, vatCollected = 0;
+    (bizCache.payments||[]).forEach(function(p){
+      if((p.date||'').slice(0,4) !== yr) return;
+      var amt = Number(p.amount)||0;
+      var isRefund = normText(p.source) === 'επιστροφή φπα';
+      var hasVat = (!isRefund && p.vat === 'yes' && p.kind !== 'wage');
+      var vat = hasVat ? (amt - amt/1.24) : 0;
+      var net = amt - vat;
+      var wh = (hasVat && net > 300 && p.withholding3) ? (net * 0.03) : 0;
+      inc += (amt - wh);
+      vatCollected += vat;
+    });
+    (bizCache.expenses||[]).forEach(function(e){
+      if((e.date||'').slice(0,4) !== yr) return;
+      var a = Number(e.amount)||0; out += a; expOnly += a;
+    });
+    (bizCache.helper||[]).forEach(function(h){
+      if((h.date||'').slice(0,4) !== yr) return;
+      var a = Number(h.amount)||0; out += a; helpOnly += a;
+    });
+    (bizCache.materials||[]).forEach(function(m){
+      if((m.date||'').slice(0,4) !== yr) return;
+      var a = Number(m.cost)||0; out += a; matOnly += a;
+    });
+    return { inc: inc, out: out, balance: inc - out, expOnly: expOnly, matOnly: matOnly, helpOnly: helpOnly, vatCollected: vatCollected };
+  }
+
+  function renderModernDonut(containerId, items){
+    var box = document.getElementById(containerId);
+    if(!box) return;
+    var clean = items.filter(function(x){ return x.value > 0; }).sort(function(a,b){ return b.value - a.value; });
+    if(!clean.length){ box.innerHTML = '<div class="sub" style="margin-top:8px">Δεν υπάρχουν προσωπικά έξοδα για το έτος.</div>'; return; }
+    var total = clean.reduce(function(s,x){ return s + x.value; }, 0);
+    var top = clean.slice(0,6), rest = clean.slice(6);
+    var slices = top.map(function(x, i){ return { label:x.label, value:x.value, color:DONUT_PALETTE[i] }; });
+    if(rest.length){
+      slices.push({ label:'Λοιπά ('+rest.length+' κατηγ.)', value:rest.reduce(function(s,x){return s+x.value;},0), color:DONUT_PALETTE[6] });
+    }
+    var size = 148, cx = 74, cy = 74, r = 54, sw = 18, circ = 2*Math.PI*r, offset = 0, gap = slices.length>1?2.2:0;
+    var arcs = slices.map(function(d){
+      var len = (d.value/total)*circ;
+      var seg = '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+d.color+'" stroke-width="'+sw+'" stroke-dasharray="'+Math.max(0,len-gap).toFixed(2)+' '+circ.toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" transform="rotate(-90 '+cx+' '+cy+')"><title>'+esc(d.label)+': '+esc(fmt(d.value))+'</title></circle>';
+      offset += len; return seg;
+    }).join('');
+    var svg = '<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'"><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="'+sw+'" opacity="0.35"></circle>'+arcs+
+      '<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">'+esc(Math.round(total).toLocaleString('el-GR')+' €')+'</text>'+
+      '<text x="'+cx+'" y="'+(cy+13)+'" text-anchor="middle" fill="var(--muted)" font-size="10.5">'+clean.length+' κατηγορίες</text></svg>';
+    var rows = slices.map(function(d){
+      var p = (d.value/total)*100;
+      return '<div class="donut-row"><div class="donut-row-head"><span class="donut-label"><i class="donut-dot" style="background:'+d.color+'"></i><span class="txt">'+esc(d.label)+'</span></span><span class="donut-val"><strong>'+fmt(d.value)+'</strong><span class="pct">'+p.toFixed(1).replace('.',',')+'%</span></span></div><div class="donut-bar"><div style="width:'+p.toFixed(1)+'%;background:'+d.color+'"></div></div></div>';
+    }).join('');
+    var extra = rest.length ? '<div class="donut-extra-list">' + rest.map(function(x){
+      return '<div class="donut-extra-item"><span>'+esc(x.label)+'</span><strong>'+fmt(x.value)+'</strong></div>';
+    }).join('') + '</div>' : '';
+    box.innerHTML = '<div class="donut-body"><div class="donut-svg-wrap">'+svg+'</div><div class="donut-legend">'+rows+extra+'</div></div>';
+  }
+
+  function sortDesc(a,b){
+    if((a.date||'') !== (b.date||'')) return (a.date||'') < (b.date||'') ? 1 : -1;
+    return (Number(String(b.id||'').split('_')[0])||0) - (Number(String(a.id||'').split('_')[0])||0);
+  }
+
+  function render(){
+    var selMonth = monthInput.value || todayStr.slice(0,7);
+    var selYear = selMonth.slice(0,4);
+    document.querySelectorAll('.yrTxt').forEach(function(el){ el.textContent = selYear; });
+    document.getElementById('printPeriodTxt').textContent = selYear;
+    document.getElementById('printDateTxt').textContent = todayStr;
+
+    // Pending business drafts badge
+    var bizDrafts = (bizCache.quickItems||[]).slice().sort(sortDesc);
+    var badge = document.getElementById('bizPendingBadge');
+    badge.textContent = bizDrafts.length;
+    badge.style.display = bizDrafts.length ? 'inline-block' : 'none';
+    document.getElementById('bizPendingLabel').textContent = bizDrafts.length + (bizDrafts.length===1?' πρόχειρο':' πρόχειρα');
+    document.getElementById('bizDraftsBody').innerHTML = bizDrafts.length ? bizDrafts.map(function(d, i){
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(d.date||'—')+'</td><td><span class="badge biz">'+esc(BIZ_CAT_LABELS[d.category]||d.category)+'</span></td><td>'+esc(d.note||'—')+'</td><td class="num"><strong>'+fmt(d.amount)+'</strong></td><td><button type="button" class="ghost danger" data-act="del-biz" data-id="'+esc(d.id)+'">×</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="sub">Δεν υπάρχουν εκκρεμή επαγγελματικά πρόχειρα.</td></tr>';
+
+    // Recent list on Quick tab
+    var allSorted = state.items.slice().sort(sortDesc);
+    var recent = allSorted.slice(0,6);
+    var monthPersonalSum = state.items.filter(function(x){ return (x.date||'').indexOf(selMonth)===0; }).reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
+    document.getElementById('recentStats').textContent = 'Μήνας: ' + fmt(monthPersonalSum);
+    document.getElementById('recentList').innerHTML = recent.length ? '<div class="table-wrap"><table><tbody>' + recent.map(function(x, i){
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκεντρωτικό</span>':'')+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong><br><span class="sub">'+esc(x.method||'—')+'</span></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
+    }).join('') + '</tbody></table></div>' : '<div class="sub">Δεν υπάρχουν καταχωρήσεις ακόμα. Ξεκίνα από πάνω!</div>';
+
+    // Filtered list
+    var q = normText(document.getElementById('fSearch').value);
+    var fp = document.getElementById('fPeriod').value;
+    var fc = document.getElementById('fCat').value;
+    var fm = document.getElementById('fMethod').value;
+    var ft = document.getElementById('fType').value;
+    var filtered = allSorted.filter(function(x){
+      if(fp==='month' && (x.date||'').indexOf(selMonth)!==0) return false;
+      if(fp==='year' && (x.date||'').slice(0,4)!==selYear) return false;
+      if(fc!=='all' && x.category!==fc) return false;
+      if(fm!=='all' && (x.method||'')!==fm) return false;
+      if(ft!=='all' && (x.entryType||'single')!==ft) return false;
+      if(q && normText([x.category, x.note, x.method, x.date].join(' ')).indexOf(q)===-1) return false;
+      return true;
+    });
+    var filtSum = filtered.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
+    document.getElementById('listFilterStats').textContent = filtered.length + ' εγγραφές · ' + fmt(filtSum);
+    document.getElementById('personalBody').innerHTML = filtered.length ? filtered.map(function(x, i){
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+'</td><td><span class="badge">'+esc(x.method||'—')+'</span></td><td>'+esc(x.note||'—')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="sub">Δεν βρέθηκαν κινήσεις.</td></tr>';
+
+    // Annual Report
+    var yrItems = state.items.filter(function(x){ return (x.date||'').slice(0,4) === selYear; });
+    var persYrTotal = yrItems.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
+    var biz = calcBizSummaryForYear(selYear);
+    var meta = state.yearMeta[selYear] || {};
+    var prevYrStr = String(Number(selYear) - 1);
+    var prevMeta = state.yearMeta[prevYrStr] || {};
+    var carryFromPrev = (prevMeta.actualWallet != null && isFinite(Number(prevMeta.actualWallet))) ? Number(prevMeta.actualWallet) : 0;
+    var hasCarryPrev = (prevMeta.actualWallet != null && isFinite(Number(prevMeta.actualWallet)));
+    var extraInc = Number(meta.extraIncome) || 0;
+    var theoReserve = carryFromPrev + biz.balance + extraInc - persYrTotal;
+
+    document.getElementById('kpiBizBalance').textContent = fmt(biz.balance);
+    document.getElementById('kpiBizSub').textContent = bizCache.loaded
+      ? 'Έσοδα ' + fmt(biz.inc) + ' − Εκροές ' + fmt(biz.out)
+      : 'Συνδέσου στο Cloud για αυτόματη ανάγνωση από Vision Board';
+    document.getElementById('kpiPersTotal').textContent = fmt(persYrTotal);
+    document.getElementById('kpiPersMonthSub').textContent = 'Μήνας (' + selMonth + '): ' + fmt(monthPersonalSum);
+    document.getElementById('kpiExtraInc').textContent = fmt(extraInc);
+    document.getElementById('kpiTheoReserve').textContent = fmt(theoReserve);
+
+    var mExtraEl = document.getElementById('metaExtraIncome');
+    var mActEl = document.getElementById('metaActualWallet');
+    var mNoteEl = document.getElementById('metaNote');
+    if(document.activeElement !== mExtraEl) mExtraEl.value = extraInc || '';
+    if(document.activeElement !== mActEl) mActEl.value = (meta.actualWallet != null && isFinite(Number(meta.actualWallet))) ? meta.actualWallet : '';
+    if(document.activeElement !== mNoteEl) mNoteEl.value = meta.note || '';
+
+    var cmpBox = document.getElementById('reserveCompareBox');
+    var carryNote = hasCarryPrev ? ('<div class="sub" style="margin-bottom:6px">Αρχικό υπόλοιπο (αυτόματη μεταφορά από '+esc(prevYrStr)+'): <strong>'+fmt(carryFromPrev)+'</strong></div>') : '';
+    if(meta.actualWallet != null && isFinite(Number(meta.actualWallet))){
+      var actual = Number(meta.actualWallet);
+      var diff = actual - theoReserve;
+      cmpBox.innerHTML = carryNote + '<div class="callout '+(Math.abs(diff)<1?'':'warn')+'">'+
+        '<strong>Πραγματικό:</strong> '+fmt(actual)+' &nbsp;·&nbsp; <strong>Θεωρητικό:</strong> '+fmt(theoReserve)+' &nbsp;·&nbsp; '+
+        '<strong>Διαφορά:</strong> <strong class="'+(diff>=0?'ok':'bad')+'">'+(diff>=0?'+':'')+fmt(diff)+'</strong>'+
+        ' (μεταφέρεται αυτόματα στο '+(Number(selYear)+1)+')'+
+        (meta.note?'<br><span class="sub">'+esc(meta.note)+'</span>':'')+
+      '</div>';
+    } else {
+      cmpBox.innerHTML = carryNote + '<div class="sub">Δώσε το πραγματικό συνολικό υπόλοιπο (τράπεζα + μετρητά) για αυτόματη σύγκριση με το θεωρητικό ('+fmt(theoReserve)+') και μεταφορά στο '+(Number(selYear)+1)+'.</div>';
+    }
+
+    // Donut & category/method summaries
+    var catMap = {}, methodMap = {};
+    yrItems.forEach(function(x){
+      var c = x.category || 'Λοιπά', m = x.method || 'Άλλο', a = Number(x.amount)||0;
+      if(!catMap[c]) catMap[c] = { count:0, sum:0 };
+      catMap[c].count++; catMap[c].sum += a;
+      if(!methodMap[m]) methodMap[m] = { count:0, sum:0 };
+      methodMap[m].count++; methodMap[m].sum += a;
+    });
+    var catArr = Object.keys(catMap).map(function(k){ return { label:k, count:catMap[k].count, value:catMap[k].sum }; }).sort(function(a,b){ return b.value - a.value; });
+    renderModernDonut('personalDonut', catArr);
+
+    document.getElementById('catSummaryBody').innerHTML = catArr.length ? catArr.map(function(r, i){
+      var p = persYrTotal > 0 ? (r.value/persYrTotal)*100 : 0;
+      return '<tr><td class="rn">'+(i+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.value)+'</td><td class="num sub">'+p.toFixed(1).replace('.',',')+'%</td></tr>';
+    }).join('') : '<tr><td colspan="5" class="sub">Δεν υπάρχουν καταχωρήσεις για το έτος.</td></tr>';
+
+    var mArr = Object.keys(methodMap).map(function(k){ return { label:k, count:methodMap[k].count, value:methodMap[k].sum }; }).sort(function(a,b){ return b.value - a.value; });
+    document.getElementById('methodSummaryBody').innerHTML = mArr.length ? mArr.map(function(r, i){
+      return '<tr><td class="rn">'+(i+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num">'+fmt(r.value)+'</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="sub">—</td></tr>';
+  }
+
+  // Backup & Export
+  document.getElementById('exportJsonBtn').onclick = function(){
+    var url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+    var a = document.createElement('a'); a.href = url; a.download = 'tn-personal-backup-' + todayStr.slice(0,7) + '.json'; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  };
+  document.getElementById('importJsonInput').onchange = function(ev){
+    var f = ev.target.files[0]; if(!f) return;
+    f.text().then(function(txt){
+      try{
+        window.__mergePersonalFromCloud(JSON.parse(txt));
+        save();
+        flash('backupToast', 'Εισήχθη το JSON backup.');
+      }catch(e){ flash('backupToast', 'Μη έγκυρο αρχείο JSON.'); }
+      ev.target.value = '';
+    });
+  };
+  document.getElementById('exportXlsxBtn').onclick = function(){
+    var yr = monthInput.value ? monthInput.value.slice(0,4) : String(todayObj.getFullYear());
+    var yrItems = state.items.filter(function(x){ return (x.date||'').slice(0,4) === yr; });
+    var biz = calcBizSummaryForYear(yr);
+    var meta = state.yearMeta[yr] || {};
+    var persSum = yrItems.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
+    if(typeof XLSX !== 'undefined'){
+      var wb = XLSX.utils.book_new();
+      var sumAoa = [
+        ['Προσωπικά Έξοδα & Αποθεματικό', yr], [],
+        ['Επιχείρηση — Έσοδα (καθ. είσπραξη)', Number(biz.inc.toFixed(2))],
+        ['Επιχείρηση — Εκροές', Number(biz.out.toFixed(2))],
+        ['Επιχείρηση — Καθαρό Υπόλοιπο', Number(biz.balance.toFixed(2))],
+        ['Λοιπά Προσωπικά Έσοδα', Number((Number(meta.extraIncome)||0).toFixed(2))],
+        ['Προσωπικά Έξοδα', Number(persSum.toFixed(2))],
+        ['Θεωρητικό Αποθεματικό', Number((biz.balance + (Number(meta.extraIncome)||0) - persSum).toFixed(2))],
+        ['Πραγματικό Υπόλοιπο', meta.actualWallet != null ? Number(meta.actualWallet) : '']
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sumAoa), 'Σύνοψη');
+      var rowsAoa = [['Ημερομηνία','Κατηγορία','Τρόπος','Τύπος','Ποσό (€)','Περιγραφή']];
+      yrItems.forEach(function(x){ rowsAoa.push([x.date||'', x.category||'', x.method||'', x.entryType==='lump'?'Συγκεντρωτικό':'Μοναδιαίο', Number(x.amount)||0, x.note||'']); });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rowsAoa), 'Κινήσεις');
+      XLSX.writeFile(wb, 'tn-prosopika-' + yr + '.xlsx');
+      flash('backupToast', 'Εξήχθη tn-prosopika-' + yr + '.xlsx');
+      return;
+    }
+    var csv = '\uFEFFΗμερομηνία,Κατηγορία,Τρόπος,Τύπος,Ποσό,Περιγραφή\n' + yrItems.map(function(x){
+      return [x.date,x.category,x.method,x.entryType,x.amount,'"'+(x.note||'').replace(/"/g,'""')+'"'].join(',');
+    }).join('\n');
+    var url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    var a = document.createElement('a'); a.href = url; a.download = 'tn-prosopika-' + yr + '.csv'; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    flash('backupToast', 'Εξήχθη CSV fallback.');
+  };
+
+  if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
+  }
+  render();
+})();
+</script>
+
+<script type="module">
+  import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBK_SUIVmGb2rzF6UUzbMuFOfyGEp6HedM",
+    authDomain: "cashflowv2026.firebaseapp.com",
+    projectId: "cashflowv2026",
+    storageBucket: "cashflowv2026.firebasestorage.app",
+    messagingSenderId: "696904023899",
+    appId: "1:696904023899:web:a949594d5942e3bc46247e"
+  };
+
+  var appName = 'tn_personal_app';
+  var fbApp = getApps().some(function(a){ return a.name === appName; }) ? getApp(appName) : initializeApp(FIREBASE_CONFIG, appName);
+  var fbAuth = getAuth(fbApp);
+  var fbDb = getFirestore(fbApp);
+  var currentUser = null, unsubPers = null, unsubBiz = null, pushTimer = null;
+
+  var setStatus = function(t, ok){
+    var el = document.getElementById('syncStatus');
+    el.textContent = t;
+    el.style.color = ok === 'ok' ? 'var(--ok)' : (ok === 'warn' ? 'var(--warn)' : 'var(--muted)');
+  };
+  var setMsg = function(t){ var el = document.getElementById('fbMsg'); if(el) el.textContent = t; };
+  var persRef = function(uid){ return doc(fbDb, 'cashflowUsers', uid, 'personal', 'main'); };
+  var bizRef = function(uid){ return doc(fbDb, 'cashflowUsers', uid, 'state', 'main'); };
+
+  async function pushPersonal(){
+    if(!currentUser || !navigator.onLine) return;
+    var s = window.__getPersonalState();
+    try{
+      await setDoc(persRef(currentUser.uid), {
+        items: s.items || [],
+        deletedIds: s.deletedIds || [],
+        yearMeta: s.yearMeta || {},
+        updatedAt: Date.now()
+      }, { merge: true });
+      window.__setPersonalPending(false);
+      setStatus('Cloud ενεργό (' + currentUser.email + ') · live', 'ok');
+    }catch(e){
+      setStatus('Εκκρεμούν αλλαγές (σφάλμα sync)', 'warn');
+      setMsg('Σφάλμα upload (έλεγξε Firestore Rules για /personal/main): ' + e.message);
+    }
+  }
+
+  async function pullAll(){
+    if(!currentUser || !navigator.onLine) return;
+    try{
+      var ps = await getDoc(persRef(currentUser.uid));
+      var hadPending = !!(window.__getPersonalState().pendingSync);
+      if(ps.exists()){
+        window.__mergePersonalFromCloud(ps.data());
+        if(hadPending) await pushPersonal();
+      } else {
+        await pushPersonal();
+      }
+      var bs = await getDoc(bizRef(currentUser.uid));
+      if(bs.exists()) window.__setBizStateCache(bs.data());
+      setStatus('Cloud ενεργό (' + currentUser.email + ') · live', 'ok');
+      setMsg('Συγχρονίστηκε με το Firebase.');
+    }catch(e){
+      setMsg('Σφάλμα λήψης: ' + e.message);
+    }
+  }
+
+  window.__schedulePersonalPush = function(){
+    if(!currentUser || !navigator.onLine){
+      setStatus('Offline · εκκρεμούν αλλαγές', 'warn');
+      return;
+    }
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushPersonal, 500);
+  };
+
+  window.__pushBizQuickDraft = async function(draft){
+    if(!currentUser) return false;
+    try{
+      var bs = await getDoc(bizRef(currentUser.uid));
+      var cur = bs.exists() ? bs.data() : {};
+      var arr = Array.isArray(cur.quickItems) ? cur.quickItems.slice() : [];
+      arr.unshift(draft);
+      await setDoc(bizRef(currentUser.uid), { quickItems: arr, updatedAt: Date.now(), clientReason: 'personal_quick' }, { merge: true });
+      return true;
+    }catch(e){
+      setMsg('Σφάλμα αποστολής στο Vision Board: ' + e.message);
+      return false;
+    }
+  };
+
+  window.__deleteBizQuickDraft = async function(id){
+    if(!currentUser) return;
+    try{
+      var bs = await getDoc(bizRef(currentUser.uid));
+      if(!bs.exists()) return;
+      var cur = bs.data();
+      var del = Array.isArray(cur.deletedIds) ? cur.deletedIds.slice() : [];
+      if(del.indexOf(String(id)) === -1) del.push(String(id));
+      var arr = (Array.isArray(cur.quickItems) ? cur.quickItems : []).filter(function(x){ return String(x.id) !== String(id); });
+      await setDoc(bizRef(currentUser.uid), { quickItems: arr, deletedIds: del, updatedAt: Date.now() }, { merge: true });
+    }catch(e){ setMsg('Σφάλμα διαγραφής πρόχειρου: ' + e.message); }
+  };
+
+  onAuthStateChanged(fbAuth, function(user){
+    currentUser = user || null;
+    if(unsubPers){ unsubPers(); unsubPers = null; }
+    if(unsubBiz){ unsubBiz(); unsubBiz = null; }
+    var uEl = document.getElementById('fbAuthUser');
+    if(user){
+      uEl.textContent = 'Συνδεδεμένος: ' + user.email;
+      setStatus('Cloud ενεργό (' + user.email + ') · σύνδεση...', 'ok');
+      unsubPers = onSnapshot(persRef(user.uid), function(snap){
+        if(snap.exists()) window.__mergePersonalFromCloud(snap.data());
+      }, function(e){ setMsg('Personal sync error: ' + e.message); });
+      unsubBiz = onSnapshot(bizRef(user.uid), function(snap){
+        if(snap.exists()) window.__setBizStateCache(snap.data());
+      }, function(e){ setMsg('Business read error: ' + e.message); });
+      pullAll();
+    } else {
+      uEl.textContent = 'Μη συνδεδεμένος';
+      setStatus('Τοπική λειτουργία v1.0 (συνδέσου στο Cloud)', false);
+    }
+  });
+
+  window.addEventListener('online', function(){ if(currentUser) pullAll(); });
+  window.addEventListener('offline', function(){ setStatus('Offline · τοπική λειτουργία', 'warn'); });
+
+  document.getElementById('fbSignIn').onclick = async function(){
+    var email = document.getElementById('fbEmail').value.trim();
+    var pass = document.getElementById('fbPass').value;
+    if(!email || !pass){ setMsg('Συμπλήρωσε Email και Κωδικό.'); return; }
+    try{ await signInWithEmailAndPassword(fbAuth, email, pass); setMsg('Επιτυχής σύνδεση.'); }
+    catch(e){ setMsg('Σφάλμα σύνδεσης: ' + e.message); }
+  };
+  document.getElementById('fbSignOut').onclick = async function(){ await signOut(fbAuth); setMsg('Αποσυνδέθηκες.'); };
+  document.getElementById('fbSyncNow').onclick = function(){ if(currentUser) pullAll(); else setMsg('Συνδέσου πρώτα.'); };
+</script>
+</body>
+</html>
