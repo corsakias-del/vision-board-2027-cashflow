@@ -133,7 +133,7 @@
     <div class="logo">ΠΡ</div>
     <div>
       <h1>Προσωπικά Έξοδα &amp; Γρήγορη</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.0 (συνδέεται με cashflowv2026)</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.1 (συνδέεται με cashflowv2026)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -289,7 +289,7 @@
         <h1 style="margin:0;font-size:16px">ΠΡ // Ετήσια Αναφορά Προσωπικών Εξόδων &amp; Αποθεματικού (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.0</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.1</div>
     </div>
 
     <div class="card no-print">
@@ -304,24 +304,19 @@
 
     <div class="grid">
       <div class="card" style="margin:0">
-        <div class="sub">Καθαρό υπόλοιπο επιχείρησης (<span class="yrTxt"></span>)</div>
-        <div class="kpi biz" id="kpiBizBalance">0,00 €</div>
-        <div class="sub" id="kpiBizSub">Συνδέσου στο Cloud για αυτόματη ενημέρωση</div>
-      </div>
-      <div class="card" style="margin:0">
         <div class="sub">Προσωπικά έξοδα (<span class="yrTxt"></span>)</div>
         <div class="kpi bad" id="kpiPersTotal">0,00 €</div>
         <div class="sub" id="kpiPersMonthSub">Μήνας: 0,00 €</div>
       </div>
       <div class="card" style="margin:0">
-        <div class="sub">Λοιπά προσωπικά έσοδα (<span class="yrTxt"></span>)</div>
+        <div class="sub">Προσωπικά έσοδα (<span class="yrTxt"></span>)</div>
         <div class="kpi ok" id="kpiExtraInc">0,00 €</div>
         <div class="sub">π.χ. επιδόματα, δώρα, λοιπά</div>
       </div>
       <div class="card" style="margin:0">
-        <div class="sub">Θεωρητικό Αποθεματικό (<span class="yrTxt"></span>)</div>
+        <div class="sub">Θεωρητικό Υπόλοιπο (<span class="yrTxt"></span>)</div>
         <div class="kpi accent" id="kpiTheoReserve">0,00 €</div>
-        <div class="sub">Επιχείρηση + Λοιπά − Προσωπικά</div>
+        <div class="sub" id="kpiTheoSub">Αρχικό + Έσοδα − Έξοδα</div>
       </div>
     </div>
 
@@ -376,7 +371,7 @@
   <section id="tab-cloud" class="tab-section">
     <div class="card">
       <h2>Σύνδεση Cloud (ίδιο Firebase με Vision Board)</h2>
-      <div class="sub" style="margin-bottom:10px">Συνδέσου με το ίδιο Email/Password (<code>corsakias@gmail.com</code>). Το <strong>Προσωπικό Ταμείο</strong> διαβάζει αυτόματα τα σύνολα της επιχείρησης και στέλνει τις επαγγελματικές γρήγορες εγγραφές στο κοινό inbox.</div>
+      <div class="sub" style="margin-bottom:10px">Συνδέσου με το ίδιο Email/Password (<code>corsakias@gmail.com</code>). Τα προσωπικά σου δεδομένα αποθηκεύονται ανεξάρτητα και μόνο οι <strong>εκκρεμείς επαγγελματικές γρήγορες εγγραφές</strong> εμφανίζονται στο κοινό inbox μέχρι να τακτοποιηθούν στο Vision Board.</div>
       <div class="form-grid">
         <label>Email <input type="email" id="fbEmail" placeholder="email@example.com" /></label>
         <label>Κωδικός <input type="password" id="fbPass" placeholder="••••••••" /></label>
@@ -410,7 +405,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</strong> · Έκδοση <strong>v1.0</strong></span>
+  <span><strong>ΠΡ // Προσωπικά Έξοδα &amp; Γρήγορη</strong> · Έκδοση <strong>v1.1</strong></span>
   <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -455,11 +450,14 @@
   if(!state.yearMeta || typeof state.yearMeta !== 'object') state.yearMeta = {};
   if(typeof state.pendingSync !== 'boolean') state.pendingSync = false;
 
-  // Read-only cache of business state from Firestore (cashflowUsers/{uid}/state/main)
-  var bizCache = { payments:[], expenses:[], helper:[], materials:[], quickItems:[], deletedIds:[], updatedAt:0, loaded:false };
+  // Lightweight cache of pending business quick drafts ONLY (no business totals stored or displayed)
+  var bizCache = { quickItems:[], updatedAt:0, loaded:false };
   try{
     var rawBiz = localStorage.getItem('tn_personal_bizcache_v1');
-    if(rawBiz){ var pb = JSON.parse(rawBiz); if(pb && typeof pb === 'object') bizCache = Object.assign(bizCache, pb); }
+    if(rawBiz){
+      var pb = JSON.parse(rawBiz);
+      if(pb && Array.isArray(pb.quickItems)) bizCache = { quickItems: pb.quickItems, updatedAt: Number(pb.updatedAt)||0, loaded: true };
+    }
   }catch(e){}
 
   var activeScope = 'personal';
@@ -495,12 +493,7 @@
   window.__setBizStateCache = function(remote){
     if(!remote || typeof remote !== 'object') return;
     bizCache = {
-      payments: Array.isArray(remote.payments) ? remote.payments : [],
-      expenses: Array.isArray(remote.expenses) ? remote.expenses : [],
-      helper: Array.isArray(remote.helper) ? remote.helper : [],
-      materials: Array.isArray(remote.materials) ? remote.materials : [],
       quickItems: Array.isArray(remote.quickItems) ? remote.quickItems : [],
-      deletedIds: Array.isArray(remote.deletedIds) ? remote.deletedIds : [],
       updatedAt: Number(remote.updatedAt) || 0,
       loaded: true
     };
@@ -717,35 +710,6 @@
 
   document.getElementById('printReportBtn').onclick = function(){ render(); window.print(); };
 
-  // Compute business net cash balance for a year from read-only bizCache
-  function calcBizSummaryForYear(yr){
-    var inc = 0, out = 0, expOnly = 0, matOnly = 0, helpOnly = 0, vatCollected = 0;
-    (bizCache.payments||[]).forEach(function(p){
-      if((p.date||'').slice(0,4) !== yr) return;
-      var amt = Number(p.amount)||0;
-      var isRefund = normText(p.source) === 'επιστροφή φπα';
-      var hasVat = (!isRefund && p.vat === 'yes' && p.kind !== 'wage');
-      var vat = hasVat ? (amt - amt/1.24) : 0;
-      var net = amt - vat;
-      var wh = (hasVat && net > 300 && p.withholding3) ? (net * 0.03) : 0;
-      inc += (amt - wh);
-      vatCollected += vat;
-    });
-    (bizCache.expenses||[]).forEach(function(e){
-      if((e.date||'').slice(0,4) !== yr) return;
-      var a = Number(e.amount)||0; out += a; expOnly += a;
-    });
-    (bizCache.helper||[]).forEach(function(h){
-      if((h.date||'').slice(0,4) !== yr) return;
-      var a = Number(h.amount)||0; out += a; helpOnly += a;
-    });
-    (bizCache.materials||[]).forEach(function(m){
-      if((m.date||'').slice(0,4) !== yr) return;
-      var a = Number(m.cost)||0; out += a; matOnly += a;
-    });
-    return { inc: inc, out: out, balance: inc - out, expOnly: expOnly, matOnly: matOnly, helpOnly: helpOnly, vatCollected: vatCollected };
-  }
-
   function renderModernDonut(containerId, items){
     var box = document.getElementById(containerId);
     if(!box) return;
@@ -828,26 +792,24 @@
       return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(x.category)+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+'</td><td><span class="badge">'+esc(x.method||'—')+'</span></td><td>'+esc(x.note||'—')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
     }).join('') : '<tr><td colspan="7" class="sub">Δεν βρέθηκαν κινήσεις.</td></tr>';
 
-    // Annual Report
+    // Annual Personal Report (completely independent of business totals)
     var yrItems = state.items.filter(function(x){ return (x.date||'').slice(0,4) === selYear; });
     var persYrTotal = yrItems.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
-    var biz = calcBizSummaryForYear(selYear);
     var meta = state.yearMeta[selYear] || {};
     var prevYrStr = String(Number(selYear) - 1);
     var prevMeta = state.yearMeta[prevYrStr] || {};
     var carryFromPrev = (prevMeta.actualWallet != null && isFinite(Number(prevMeta.actualWallet))) ? Number(prevMeta.actualWallet) : 0;
     var hasCarryPrev = (prevMeta.actualWallet != null && isFinite(Number(prevMeta.actualWallet)));
     var extraInc = Number(meta.extraIncome) || 0;
-    var theoReserve = carryFromPrev + biz.balance + extraInc - persYrTotal;
+    var theoReserve = carryFromPrev + extraInc - persYrTotal;
 
-    document.getElementById('kpiBizBalance').textContent = fmt(biz.balance);
-    document.getElementById('kpiBizSub').textContent = bizCache.loaded
-      ? 'Έσοδα ' + fmt(biz.inc) + ' − Εκροές ' + fmt(biz.out)
-      : 'Συνδέσου στο Cloud για αυτόματη ανάγνωση από Vision Board';
     document.getElementById('kpiPersTotal').textContent = fmt(persYrTotal);
     document.getElementById('kpiPersMonthSub').textContent = 'Μήνας (' + selMonth + '): ' + fmt(monthPersonalSum);
     document.getElementById('kpiExtraInc').textContent = fmt(extraInc);
     document.getElementById('kpiTheoReserve').textContent = fmt(theoReserve);
+    document.getElementById('kpiTheoSub').textContent = hasCarryPrev
+      ? 'Αρχικό (' + prevYrStr + ') + Έσοδα − Έξοδα'
+      : 'Έσοδα − Έξοδα';
 
     var mExtraEl = document.getElementById('metaExtraIncome');
     var mActEl = document.getElementById('metaActualWallet');
@@ -914,19 +876,18 @@
   document.getElementById('exportXlsxBtn').onclick = function(){
     var yr = monthInput.value ? monthInput.value.slice(0,4) : String(todayObj.getFullYear());
     var yrItems = state.items.filter(function(x){ return (x.date||'').slice(0,4) === yr; });
-    var biz = calcBizSummaryForYear(yr);
     var meta = state.yearMeta[yr] || {};
+    var prevMeta = state.yearMeta[String(Number(yr)-1)] || {};
+    var carryPrev = (prevMeta.actualWallet != null && isFinite(Number(prevMeta.actualWallet))) ? Number(prevMeta.actualWallet) : 0;
     var persSum = yrItems.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
     if(typeof XLSX !== 'undefined'){
       var wb = XLSX.utils.book_new();
       var sumAoa = [
         ['Προσωπικά Έξοδα & Αποθεματικό', yr], [],
-        ['Επιχείρηση — Έσοδα (καθ. είσπραξη)', Number(biz.inc.toFixed(2))],
-        ['Επιχείρηση — Εκροές', Number(biz.out.toFixed(2))],
-        ['Επιχείρηση — Καθαρό Υπόλοιπο', Number(biz.balance.toFixed(2))],
-        ['Λοιπά Προσωπικά Έσοδα', Number((Number(meta.extraIncome)||0).toFixed(2))],
+        ['Αρχικό Υπόλοιπο (από προηγ. έτος)', Number(carryPrev.toFixed(2))],
+        ['Προσωπικά Έσοδα', Number((Number(meta.extraIncome)||0).toFixed(2))],
         ['Προσωπικά Έξοδα', Number(persSum.toFixed(2))],
-        ['Θεωρητικό Αποθεματικό', Number((biz.balance + (Number(meta.extraIncome)||0) - persSum).toFixed(2))],
+        ['Θεωρητικό Υπόλοιπο', Number((carryPrev + (Number(meta.extraIncome)||0) - persSum).toFixed(2))],
         ['Πραγματικό Υπόλοιπο', meta.actualWallet != null ? Number(meta.actualWallet) : '']
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sumAoa), 'Σύνοψη');
@@ -1074,7 +1035,7 @@
       pullAll();
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
-      setStatus('Τοπική λειτουργία v1.0 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.1 (συνδέσου στο Cloud)', false);
     }
   });
 
