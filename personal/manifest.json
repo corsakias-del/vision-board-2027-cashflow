@@ -1,0 +1,26 @@
+{
+  "name": "ΠΡ // Προσωπικά Έξοδα & Γρήγορη",
+  "short_name": "Προσωπικά",
+  "description": "Γρήγορη καταχώρηση προσωπικών εξόδων & σύνδεση με το επαγγελματικό ταμείο (Firebase sync).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e1416",
+  "theme_color": "#14b8a6",
+  "lang": "el",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%2314b8a6'/%3E%3Ctext x='96' y='124' font-family='system-ui,Arial,sans-serif' font-size='82' font-weight='800' text-anchor='middle' fill='%23052e2b'%3E%CE%A0%CE%A1%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%2314b8a6'/%3E%3Ctext x='256' y='330' font-family='system-ui,Arial,sans-serif' font-size='218' font-weight='800' text-anchor='middle' fill='%23052e2b'%3E%CE%A0%CE%A1%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
