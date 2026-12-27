@@ -1,23 +1,23 @@
 {
-  "name": "ΠΡ // Προσωπικά Έξοδα & Γρήγορη",
-  "short_name": "Προσωπικά",
-  "description": "Γρήγορη καταχώρηση προσωπικών εξόδων & σύνδεση με το επαγγελματικό ταμείο (Firebase sync).",
+  "name": "Το Πορτοφόλι μου",
+  "short_name": "Πορτοφόλι",
+  "description": "Καθημερινά προσωπικά έξοδα, γρήγορη καταχώρηση & ζωντανός συγχρονισμός.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0e1416",
+  "background_color": "#0d1315",
   "theme_color": "#14b8a6",
   "lang": "el",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%2314b8a6'/%3E%3Ctext x='96' y='124' font-family='system-ui,Arial,sans-serif' font-size='82' font-weight='800' text-anchor='middle' fill='%23052e2b'%3E%CE%A0%CE%A1%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314b8a6'/%3E%3Cstop offset='60%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23fbbf24'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='40' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23062c2b' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M148 64V50a14 14 0 0 0-14-14H50a14 14 0 0 0-14 14v92a14 14 0 0 0 14 14h84a14 14 0 0 0 14-14v-14'/%3E%3Cpath d='M36 64h108a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14h-22a16 16 0 0 1 0-32h36'/%3E%3C/g%3E%3Ccircle cx='126' cy='112' r='6' fill='%23062c2b'/%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%2314b8a6'/%3E%3Ctext x='256' y='330' font-family='system-ui,Arial,sans-serif' font-size='218' font-weight='800' text-anchor='middle' fill='%23052e2b'%3E%CE%A0%CE%A1%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314b8a6'/%3E%3Cstop offset='60%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23fbbf24'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='106' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23062c2b' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M394 170V134a36 36 0 0 0-36-36H134a36 36 0 0 0-36 36v244a36 36 0 0 0 36 36h224a36 36 0 0 0 36-36v-36'/%3E%3Cpath d='M98 170h288a36 36 0 0 1 36 36v96a36 36 0 0 1-36 36h-58a42 42 0 0 1 0-84h94'/%3E%3C/g%3E%3Ccircle cx='336' cy='296' r='16' fill='%23062c2b'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
