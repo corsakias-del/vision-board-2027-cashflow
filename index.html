@@ -283,7 +283,7 @@
     <div class="logo">TN</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v15.3 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v15.4 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -646,7 +646,7 @@
     </form>
     <div class="toast" id="expToast"></div>
     <h3 style="margin-top:18px">Παρακολούθηση Σταθερών Ετήσιων Παγίων (<span class="yrTxt"></span>)</h3>
-    <p class="sub" style="margin-top:-6px">Εξαιρούνται τα μεταβλητά έξοδα (Καύσιμα, Σέρβις, Εργαλεία, Εφορία) και η κατηγορία «ΦΠΑ πληρωμή». Για <strong>Λογιστή</strong> &amp; <strong>ΕΦΚΑ</strong> κάθε πληρωμή καλύπτει πρώτα τυχόν υπόλοιπο προηγούμενης χρονιάς (FIFO) και το υπόλοιπο πιστώνεται στην τρέχουσα.</p>
+    <p class="sub" style="margin-top:-6px">Εξαιρούνται τα μεταβλητά έξοδα (Καύσιμα, Σέρβις, Εργαλεία, Εφορία) και η κατηγορία «ΦΠΑ πληρωμή». Για <strong>Λογιστή</strong>, <strong>ΕΦΚΑ</strong>, <strong>ΚΤΕΟ</strong> &amp; <strong>Ελαστικά</strong> κάθε πληρωμή καλύπτει πρώτα τυχόν υπόλοιπο προηγούμενων ετών (FIFO) και το υπόλοιπο πιστώνεται στην τρέχουσα.</p>
     <div class="table-wrap"><table><thead><tr><th>Σταθερό Πάγιο</th><th>Ετήσιος Στόχος</th><th>Πληρώθηκαν</th><th>Απομένουν</th><th>Κατάσταση</th></tr></thead><tbody id="fixedTrackerBody"></tbody></table></div>
     <div id="taxSummaryCard" style="margin-top:14px"></div>
     <h3 style="margin-top:18px">Ιστορικό Εξόδων</h3>
@@ -757,7 +757,7 @@
     <form id="fixedForm" class="form-grid">
       <label>Ονομασία <input type="text" id="fixName" required /></label>
       <label>Ποσό (€) <input type="number" step="0.01" id="fixAmount" required /></label>
-      <label>Συχνότητα<select id="fixFreq"><option value="monthly">Μηνιαίο</option><option value="weekly">Εβδομαδιαίο (×4.33)</option><option value="semi">Εξαμηνιαίο (÷6)</option><option value="yearly">Ετήσιο (÷12)</option><option value="biennial">Ανά 2 έτη (÷24)</option></select></label>
+      <label>Συχνότητα<select id="fixFreq"><option value="monthly">Μηνιαίο</option><option value="weekly">Εβδομαδιαίο (×4.33)</option><option value="semi">Εξαμηνιαίο (÷6)</option><option value="yearly">Ετήσιο (÷12)</option><option value="biennial">Ανά 2 έτη (÷24)</option><option value="triennial">Ανά 3 έτη (÷36)</option></select></label>
       <label>Έτος εφαρμογής <input type="number" id="fixEffectiveYear" min="2020" max="2100" step="1" /></label>
       <label>Αφορά (προαιρετικό) <input type="text" id="fixForPeriod" placeholder="π.χ. Έτος 2026 ή από Ιαν 2027" /></label>
       <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="fixSubmitBtn" style="width:100%">+ Προσθήκη Παγίου</button></div>
@@ -942,11 +942,11 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v15.3',
-    updated: '26/12/2026',
-    buildDate: '2026-12-26',
+    version: 'v15.4',
+    updated: '27/12/2026',
+    buildDate: '2026-12-27',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Διόρθωση μετονομασίας έργου/πελάτη στο Ανά Έργο με νέο modal 2 πεδίων (Πελάτης & Έργο/Εργασία) που ενημερώνει όλες τις καρτέλες, και διόρθωση αναζήτησης/μετάβασης με «—».'
+    notes: 'FIFO μεταφορά & επιλογή ανά 2/3 έτη για ΚΤΕΟ & Ελαστικά (μαζί με Λογιστή & ΕΦΚΑ) και μόνιμη ένδειξη ημερομηνίας έναρξης έργου στα Ανοιχτά Έργα.'
   };
   window.__APP_INFO = APP_INFO;
 
@@ -986,7 +986,8 @@
     weekly: 'Εβδομαδιαίο',
     semi: 'Εξαμηνιαίο',
     yearly: 'Ετήσιο',
-    biennial: 'Ανά 2 έτη'
+    biennial: 'Ανά 2 έτη',
+    triennial: 'Ανά 3 έτη'
   };
   var KIND_LABELS = {
     advance: 'Έναντι',
@@ -1286,13 +1287,14 @@
     if(item.freq==='semi') return a/6;
     if(item.freq==='yearly') return a/12;
     if(item.freq==='biennial') return a/24;
+    if(item.freq==='triennial') return a/36;
     return a;
   }
   function yearlyFixed(item, yr){ return monthlyFixed(item, yr)*12; }
 
   function isFifoFixedCategory(name){
     var low = normText(name);
-    return low.indexOf('λογιστ') !== -1 || low.indexOf('εφκα') !== -1;
+    return low.indexOf('λογιστ') !== -1 || low.indexOf('εφκα') !== -1 || low.indexOf('κτεο') !== -1 || low.indexOf('ελαστικ') !== -1;
   }
 
   function computeFifoTracker(fixedItem, targetYear){
@@ -3652,15 +3654,20 @@
     });
 
     // Also include named projects present in materials or non-VAT expenses that have ZERO non-info payments yet
-    function addIfUnpaid(rawProj){
+    function addIfUnpaid(rawProj, d){
       var trimmed = String(rawProj||'').trim();
       if(!trimmed) return;
       var k = normText(trimmed);
-      if(map[k] || paysByKey[k]) return;
-      map[k] = { key: k, name: trimmed, quote: 0, paid: 0, cashPaid: 0, withholding: 0, payments: [], allPayments: [], startDate: '', reason: 'no_payment' };
+      if(paysByKey[k]) return;
+      var ds = String(d||'').slice(0,10);
+      if(!map[k]){
+        map[k] = { key: k, name: trimmed, quote: 0, paid: 0, cashPaid: 0, withholding: 0, payments: [], allPayments: [], startDate: ds, reason: 'no_payment' };
+      } else if(ds && (!map[k].startDate || ds < map[k].startDate)){
+        map[k].startDate = ds;
+      }
     }
-    state.materials.forEach(function(m){ addIfUnpaid(m.project); });
-    state.expenses.forEach(function(e){ if(!isVatPaymentCategory(e.category)) addIfUnpaid(e.project); });
+    state.materials.forEach(function(m){ addIfUnpaid(m.project, m.date); });
+    state.expenses.forEach(function(e){ if(!isVatPaymentCategory(e.category)) addIfUnpaid(e.project, e.date); });
 
     return Object.keys(map).map(function(k){
       var item = map[k];
@@ -3762,7 +3769,15 @@
         : '';
 
       var curYrStr = String(todayObj.getFullYear());
-      var prevBadge = (r.startDate && r.startDate.slice(0,4) < curYrStr) ? '<span class="badge">Έναρξη: '+esc(r.startDate.slice(0,4))+'</span>' : '';
+      var fmtStartDate = '';
+      if(r.startDate && r.startDate.length >= 10){
+        var sp = r.startDate.slice(0,10).split('-');
+        fmtStartDate = sp.length === 3 ? (sp[2] + '/' + sp[1] + '/' + sp[0]) : r.startDate;
+      }
+      var isPrevYrStart = !!(r.startDate && r.startDate.slice(0,4) < curYrStr);
+      var prevBadge = fmtStartDate
+        ? '<span class="badge '+(isPrevYrStart?'warn':'info')+'" title="Ημερομηνία έναρξης έργου">Έναρξη: '+esc(fmtStartDate)+'</span>'
+        : '';
       return '<div class="open-proj-card'+(hasQuote?'':' no-quote')+'">'+
         '<div class="open-proj-head">'+
           '<div class="row"><h3>'+esc(r.name)+'</h3>'+badgeHtml+prevBadge+'</div>'+
