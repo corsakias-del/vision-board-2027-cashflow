@@ -139,11 +139,12 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.4</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.5</small>
     </div>
   </div>
   <nav id="tabs">
     <button type="button" data-tab="quick" class="active">⚡ Γρήγορη</button>
+    <button type="button" data-tab="bycat">Καταχωρήσεις - Έξοδα</button>
     <button type="button" data-tab="list">Κινήσεις <span class="nav-count" id="bizPendingBadge" style="display:none">0</span></button>
     <button type="button" data-tab="report">Αναφορά &amp; Αποθεματικό</button>
     <button type="button" data-tab="cloud">Cloud &amp; Backup</button>
@@ -227,14 +228,30 @@
       </form>
       <div class="toast" id="quickToast"></div>
     </div>
+  </section>
 
+  <!-- ΚΑΤΑΧΩΡΗΣΕΙΣ - ΕΞΟΔΑ (ΑΝΑ ΚΑΤΗΓΟΡΙΑ & ΕΠΕΞΕΡΓΑΣΙΑ ΛΙΣΤΑΣ) -->
+  <section id="tab-bycat" class="tab-section">
     <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <h3>Πρόσφατες Καταχωρήσεις</h3>
-        <span class="sub" id="recentStats"></span>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">Καταχωρήσεις - Έξοδα ανά Κατηγορία</h2>
+        <span class="filter-stats" id="bycatStats"></span>
       </div>
-      <div id="recentList" style="margin-top:6px"></div>
+      <div class="filter-bar" style="margin-top:0">
+        <select id="bcPeriod">
+          <option value="year" selected>Επιλεγμένο έτος</option>
+          <option value="month">Επιλεγμένος μήνας</option>
+          <option value="all">Όλα</option>
+        </select>
+        <input type="search" id="bcSearch" placeholder="Φίλτρο κατηγορίας ή σημείωσης..." />
+      </div>
+      <form id="addCatForm" class="row" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+        <input type="text" id="newCatName" placeholder="+ Νέα κατηγορία εξόδων..." style="flex:1 1 200px" required />
+        <button type="submit" class="primary mini" style="padding:9px 13px">+ Προσθήκη Κατηγορίας</button>
+      </form>
+      <div class="toast" id="bycatToast"></div>
     </div>
+    <div id="bycatList"></div>
   </section>
 
   <!-- ΚΙΝΗΣΕΙΣ -->
@@ -295,7 +312,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.4</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.5</div>
     </div>
 
     <div class="card no-print">
@@ -410,7 +427,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.4</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.5</strong></span>
   <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -468,6 +485,8 @@
   if(!state || typeof state !== 'object') state = {};
   if(!Array.isArray(state.items)) state.items = [];
   if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
+  if(!Array.isArray(state.categories) || !state.categories.length) state.categories = DEFAULT_CATS.slice();
+  if(typeof state.categoriesUpdatedAt !== 'number') state.categoriesUpdatedAt = 0;
   if(!state.yearMeta || typeof state.yearMeta !== 'object') state.yearMeta = {};
   if(typeof state.pendingSync !== 'boolean') state.pendingSync = false;
 
@@ -525,6 +544,13 @@
         if(!lm || (Number(rm && rm.updatedAt)||0) > (Number(lm.updatedAt)||0)) state.yearMeta[y] = rm;
       });
     }
+    if(Array.isArray(remote.categories) && remote.categories.length){
+      var remCatTs = Number(remote.categoriesUpdatedAt) || 0;
+      if(!state.pendingSync || remCatTs >= (state.categoriesUpdatedAt || 0)){
+        state.categories = remote.categories.slice();
+        if(remCatTs) state.categoriesUpdatedAt = remCatTs;
+      }
+    }
     save({ skipPush: true });
   };
   window.__setBizStateCache = function(remote){
@@ -573,13 +599,30 @@
 
   var catPillsEl = document.getElementById('personalCatPills');
   var fCatEl = document.getElementById('fCat');
-  catPillsEl.innerHTML = DEFAULT_CATS.map(function(c, i){
-    return '<button type="button" class="pill'+(i===0?' active':'')+'" data-pcat="'+esc(c)+'">'+esc(catLabel(c))+'</button>';
-  }).join('');
-  fCatEl.innerHTML = '<option value="all">Όλες οι κατηγορίες</option>' + DEFAULT_CATS.map(function(c){
-    return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
-  }).join('');
-  document.getElementById('qCategory').value = DEFAULT_CATS[0];
+  function getAllCategories(){
+    var list = (Array.isArray(state.categories) && state.categories.length) ? state.categories.slice() : DEFAULT_CATS.slice();
+    // Ensure any existing entry's category also appears even if removed earlier
+    state.items.forEach(function(x){
+      var c = String(x && x.category || '').trim();
+      if(c && list.indexOf(c) === -1) list.push(c);
+    });
+    return list;
+  }
+  function syncCategoryUI(){
+    var cats = getAllCategories();
+    var curQ = document.getElementById('qCategory').value || cats[0] || '';
+    if(cats.indexOf(curQ) === -1) curQ = cats[0] || '';
+    var curF = fCatEl.value || 'all';
+    catPillsEl.innerHTML = cats.map(function(c){
+      return '<button type="button" class="pill'+(c===curQ?' active':'')+'" data-pcat="'+esc(c)+'">'+esc(catLabel(c))+'</button>';
+    }).join('');
+    fCatEl.innerHTML = '<option value="all">Όλες οι κατηγορίες</option>' + cats.map(function(c){
+      return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
+    }).join('');
+    document.getElementById('qCategory').value = curQ;
+    fCatEl.value = (curF === 'all' || cats.indexOf(curF) !== -1) ? curF : 'all';
+  }
+  syncCategoryUI();
 
   function setActivePersonalCat(cat){
     document.getElementById('qCategory').value = cat;
@@ -723,11 +766,67 @@
     } else if(act === 'del-biz'){
       if(!window.confirm('Διαγραφή επαγγελματικού πρόχειρου από το κοινό inbox;')) return;
       if(typeof window.__deleteBizQuickDraft === 'function') await window.__deleteBizQuickDraft(id);
+    } else if(act === 'quick-cat'){
+      var qc = btn.getAttribute('data-cat');
+      cancelEdit();
+      setScope('personal');
+      setActivePersonalCat(qc);
+      showTab('quick');
+      document.getElementById('qAmount').focus();
+    } else if(act === 'ren-cat'){
+      var oldC = btn.getAttribute('data-cat');
+      var newC = window.prompt('Νέο όνομα κατηγορίας (θα ενημερωθούν όλες οι σχετικές καταχωρήσεις):', oldC);
+      if(newC == null) return;
+      var trimmed = String(newC).trim();
+      if(!trimmed || trimmed === oldC) return;
+      var exists = state.categories.some(function(c){ return normText(c) === normText(trimmed) && c !== oldC; });
+      if(exists && !window.confirm('Η κατηγορία «' + trimmed + '» υπάρχει ήδη. Να συγχωνευθούν οι καταχωρήσεις;')) return;
+      state.categories = state.categories.map(function(c){ return c === oldC ? trimmed : c; }).filter(function(c, idx, arr){ return arr.indexOf(c) === idx; });
+      var nowTs = Date.now();
+      state.items.forEach(function(it){
+        if(it.category === oldC){ it.category = trimmed; it.updatedAt = nowTs; }
+      });
+      state.categoriesUpdatedAt = nowTs;
+      save();
+      flash('bycatToast', 'Η κατηγορία μετονομάστηκε σε «' + trimmed + '».');
+    } else if(act === 'del-cat'){
+      var delC = btn.getAttribute('data-cat');
+      var cnt = state.items.filter(function(it){ return it.category === delC; }).length;
+      if(cnt > 0){
+        if(!window.confirm('Η κατηγορία «' + delC + '» έχει ' + cnt + ' καταχωρήσεις. Να μεταφερθούν στην «Απρόοπτα» και να αφαιρεθεί η κατηγορία;')) return;
+        var targetFallback = state.categories.indexOf('Απρόοπτα') !== -1 && delC !== 'Απρόοπτα' ? 'Απρόοπτα' : (state.categories.find(function(c){ return c !== delC; }) || 'Λοιπά');
+        if(state.categories.indexOf(targetFallback) === -1) state.categories.push(targetFallback);
+        var ts2 = Date.now();
+        state.items.forEach(function(it){ if(it.category === delC){ it.category = targetFallback; it.updatedAt = ts2; } });
+      } else {
+        if(!window.confirm('Να διαγραφεί η κατηγορία «' + delC + '»;')) return;
+      }
+      state.categories = state.categories.filter(function(c){ return c !== delC; });
+      if(!state.categories.length) state.categories = DEFAULT_CATS.slice();
+      state.categoriesUpdatedAt = Date.now();
+      save();
+      flash('bycatToast', 'Η κατηγορία «' + delC + '» αφαιρέθηκε.');
     }
   });
 
+  document.getElementById('addCatForm').onsubmit = function(ev){
+    ev.preventDefault();
+    var inp = document.getElementById('newCatName');
+    var name = inp.value.trim();
+    if(!name) return;
+    if(state.categories.some(function(c){ return normText(c) === normText(name); })){
+      flash('bycatToast', 'Η κατηγορία «' + name + '» υπάρχει ήδη.');
+      return;
+    }
+    state.categories.push(name);
+    state.categoriesUpdatedAt = Date.now();
+    inp.value = '';
+    save();
+    flash('bycatToast', 'Προστέθηκε η κατηγορία «' + name + '».');
+  };
+
   // Filters
-  ['fSearch','fPeriod','fCat','fMethod','fType'].forEach(function(id){
+  ['fSearch','fPeriod','fCat','fMethod','fType','bcPeriod','bcSearch'].forEach(function(id){
     var el = document.getElementById(id);
     el.addEventListener('input', render);
     el.addEventListener('change', render);
@@ -805,14 +904,56 @@
       return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(d.date||'—')+'</td><td><span class="badge biz">'+esc(BIZ_CAT_LABELS[d.category]||d.category)+'</span></td><td>'+esc(d.note||'—')+'</td><td class="num"><strong>'+fmt(d.amount)+'</strong></td><td><button type="button" class="ghost danger" data-act="del-biz" data-id="'+esc(d.id)+'">×</button></td></tr>';
     }).join('') : '<tr><td colspan="6" class="sub">Δεν υπάρχουν εκκρεμή επαγγελματικά πρόχειρα.</td></tr>';
 
-    // Recent list on Quick tab
+    syncCategoryUI();
     var allSorted = state.items.slice().sort(sortDesc);
-    var recent = allSorted.slice(0,6);
     var monthPersonalSum = state.items.filter(function(x){ return (x.date||'').indexOf(selMonth)===0; }).reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
-    document.getElementById('recentStats').textContent = 'Μήνας: ' + fmt(monthPersonalSum);
-    document.getElementById('recentList').innerHTML = recent.length ? '<div class="table-wrap"><table><tbody>' + recent.map(function(x, i){
-      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(x.date)+'</td><td><strong>'+esc(catLabel(x.category))+'</strong>'+(x.entryType==='lump'?' <span class="badge teal">συγκεντρωτικό</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong><br><span class="sub">'+esc(x.method||'—')+'</span></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
-    }).join('') + '</tbody></table></div>' : '<div class="sub">Δεν υπάρχουν καταχωρήσεις ακόμα. Ξεκίνα από πάνω!</div>';
+
+    // By-Category editable list tab
+    var bcPeriod = (document.getElementById('bcPeriod')||{}).value || 'year';
+    var bcQ = normText((document.getElementById('bcSearch')||{}).value || '');
+    var bcItems = allSorted.filter(function(x){
+      if(bcPeriod==='month' && (x.date||'').indexOf(selMonth)!==0) return false;
+      if(bcPeriod==='year' && (x.date||'').slice(0,4)!==selYear) return false;
+      return true;
+    });
+    var bcCats = getAllCategories().filter(function(c){
+      if(!bcQ) return true;
+      if(normText(c).indexOf(bcQ) !== -1) return true;
+      return bcItems.some(function(x){ return x.category === c && normText(x.note + ' ' + x.method + ' ' + x.date).indexOf(bcQ) !== -1; });
+    });
+    var bcTotal = bcItems.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
+    var bcStatsEl = document.getElementById('bycatStats');
+    if(bcStatsEl) bcStatsEl.textContent = bcCats.length + ' κατηγορίες · ' + bcItems.length + ' εγγραφές · ' + fmt(bcTotal);
+    var bcListEl = document.getElementById('bycatList');
+    if(bcListEl){
+      bcListEl.innerHTML = bcCats.map(function(cat){
+        var rows = bcItems.filter(function(x){
+          if(x.category !== cat) return false;
+          if(bcQ && normText(cat).indexOf(bcQ) === -1){
+            return normText(x.note + ' ' + x.method + ' ' + x.date).indexOf(bcQ) !== -1;
+          }
+          return true;
+        });
+        var sum = rows.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0);
+        var rowsHtml = rows.length
+          ? '<div class="table-wrap" style="margin-top:8px"><table><tbody>' + rows.map(function(x, i){
+              return '<tr><td class="rn">'+(i+1)+'</td><td style="white-space:nowrap">'+esc(x.date)+'</td><td><span class="badge">'+esc(x.method||'—')+'</span>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+(x.note?' <span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" title="Επεξεργασία" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" title="Διαγραφή" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
+            }).join('') + '</tbody></table></div>'
+          : '<div class="sub" style="margin-top:6px">Χωρίς καταχωρήσεις σε αυτή την περίοδο.</div>';
+        return '<div class="card" style="padding:12px 14px">'+
+          '<div class="row" style="justify-content:space-between">'+
+            '<div class="row"><strong>'+esc(catLabel(cat))+'</strong> <span class="badge">'+rows.length+'</span></div>'+
+            '<div class="row">'+
+              '<strong class="bad" style="font-variant-numeric:tabular-nums">'+fmt(sum)+'</strong>'+
+              '<button type="button" class="mini" title="Προσθήκη εξόδου εδώ" data-act="quick-cat" data-cat="'+esc(cat)+'">+</button>'+
+              '<button type="button" class="ghost" title="Μετονομασία κατηγορίας" data-act="ren-cat" data-cat="'+esc(cat)+'">✏️</button>'+
+              '<button type="button" class="ghost danger" title="Διαγραφή κατηγορίας" data-act="del-cat" data-cat="'+esc(cat)+'">×</button>'+
+            '</div>'+
+          '</div>'+
+          rowsHtml +
+        '</div>';
+      }).join('') || '<div class="card"><div class="sub">Δεν βρέθηκαν κατηγορίες.</div></div>';
+    }
 
     // Filtered list
     var q = normText(document.getElementById('fSearch').value);
@@ -1001,6 +1142,8 @@
     try{
       await setDoc(sharedPersRef(), {
         items: s.items || [],
+        categories: s.categories || [],
+        categoriesUpdatedAt: Number(s.categoriesUpdatedAt) || 0,
         deletedIds: s.deletedIds || [],
         yearMeta: s.yearMeta || {},
         updatedAt: Date.now()
@@ -1102,7 +1245,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.4 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.5 (συνδέσου στο Cloud)', false);
     }
   });
 
