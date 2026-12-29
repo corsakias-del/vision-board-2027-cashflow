@@ -197,8 +197,16 @@
         <div id="personalFields" style="min-width:0">
           <div class="scan-bar">
             <input type="file" id="receiptFileInput" accept="image/*" capture="environment" style="display:none" />
-            <button type="button" class="scan-btn" id="scanReceiptBtn">📷 Σάρωση Απόδειξης (OCR)</button>
-            <button type="button" class="mini" id="manualReceiptBtn" style="padding:10px 12px" title="Καταχώρηση αναλυτικών ειδών χειροκίνητα">🧾 + Ανάλυση ειδών</button>
+            <button type="button" class="scan-btn" id="scanQrBtn">📲 QR Απόδειξης</button>
+            <button type="button" class="scan-btn" id="scanReceiptBtn">📷 Φωτό (OCR)</button>
+            <button type="button" class="mini" id="manualReceiptBtn" style="padding:10px 12px" title="Καταχώρηση αναλυτικών ειδών χειροκίνητα">🧾 + Είδη</button>
+          </div>
+          <div id="qrCamWrap" style="display:none;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000">
+            <video id="qrCamVideo" playsinline muted style="width:100%;max-height:240px;object-fit:cover;display:block"></video>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--panel)">
+              <span class="sub" style="margin:0">Στρέψε την κάμερα στο QR της απόδειξης…</span>
+              <button type="button" class="mini danger" id="stopQrCamBtn">✕ Κλείσιμο</button>
+            </div>
           </div>
           <div id="receiptScanStatus" class="sub" style="margin-bottom:6px"></div>
           <div id="receiptPreviewBox" style="display:none"></div>
@@ -613,7 +621,7 @@
     if(/καφε|coffee|espresso|freddo|cappuccino|starbucks|everest|γρηγορ|veneti|βενετ|ταβερν|εστιατ|πιτσ|σουβλ|ψητοπ|μπαρ|bar\b|pizza|burger|delivery/.test(low)) return 'Καφέ / Εστίαση';
     if(/zara|h&m|hm\b|bershka|pull|stradiv|adidas|nike|παπουτσ|ενδυμ|ρουχ|μαγαζ/.test(low)) return 'Ένδυση / Υπόδηση';
     if(/jumbo|ikea|leroy|praktiker|κωτσοβολ|πλαισ|public|mediamarkt|vicko|οικιακ|επιπλ|εξοπλ/.test(low)) return 'Οικιακός Εξοπλισμός';
-    if(/δεη|dey|ευδαπ|cosmote|vodafone|nova|wind|τηλεφ|ρευμ|νερο|φυσικο αεριο|ασφαλ|ενοικ|δανει|φροντιστ/.test(low)) return 'Υπηρεσίες / ΔΕΚΟ';
+    if(/δεη|dey|ευδαπ|δευα|υδρευσ|λογαριασμ.*νερ|cosmote|vodafone|nova|wind|τηλεφ|ρευμ|φυσικο αεριο|ασφαλ|ενοικ|δανει|φροντιστ/.test(low)) return 'Υπηρεσίες / ΔΕΚΟ';
     return 'Λοιπά καταστήματα';
   }
   function classifyGoodsCategory(desc, fallback){
@@ -625,7 +633,7 @@
     if(/μπλουζ|παντελον|καλτσ|εσώρουχ|παπουτσ|μπουφαν|φορεμ|ζακετ|φουτερ|πουκαμ|jean|τζιν/.test(low)) return 'Ένδυση & Υπόδηση';
     if(/καλωδ|μπαταρ|λαμπ|φορτιστ|usb|συσκευ|τηλεχειρ|τηλεορ|υπολογ|ακουστικ|ηχει/.test(low)) return 'Τεχνολογία & Εξοπλισμός';
     if(/freddo|espresso|cappuccino|ελληνικ|φραπ|σαντουιτσ|τυροπιτ|μπουγατσ|σουβλ|πιτσ|γευμα|δειπν|μπριζ|ποτο|μπυρα/.test(low)) return 'Καφέ / Εστίαση';
-    if(/ρευμ|νερο|τηλεφ|internet|ενοικ|κοινοχρ|ασφαλ|δεη|cosmote|nova|vodafone/.test(low)) return 'Λογαριασμοί & Σπίτι';
+    if(/ρευμ|ευδαπ|δευα|υδρευσ|τηλεφ|internet|ενοικ|κοινοχρ|ασφαλ|δεη|cosmote|nova|vodafone/.test(low)) return 'Λογαριασμοί & Σπίτι';
     if(/φροντιστ|αγγλικ|γαλλικ|δραστηρ|σχολ|βιβλι|τετραδ|γυμναστ|κολυμβ|ποδοσφ/.test(low)) return 'Εκπαίδευση & Δραστηριότητες';
     return fallback || 'Λοιπά αγαθά';
   }
@@ -633,14 +641,17 @@
     var note = String(x && x.note || '').trim();
     var cat = String(x && x.category || '').trim();
     var def = EXP_CAT_TO_DEFAULTS[cat] || { storeType:'Λοιπά καταστήματα', goodsCat:'Λοιπά αγαθά' };
-    var st = note ? detectStoreType(note) : 'Λοιπά καταστήματα';
+    // Always respect the user's explicit chosen category (e.g. 'Καφές / Έξοδοι' -> 'Καφέ / Εστίαση')!
+    // Only guess storeType/goodsCat from note text when category is generic ('Κάρτες', 'Ταξίδια', 'Απρόοπτα', or custom).
+    var isSpecificCat = def.storeType !== 'Λοιπά καταστήματα';
+    var st = isSpecificCat ? def.storeType : (note ? detectStoreType(note) : def.storeType);
     if(st === 'Λοιπά καταστήματα') st = def.storeType;
-    var gc = note ? classifyGoodsCategory(note, '') : '';
+    var gc = isSpecificCat ? def.goodsCat : (note ? classifyGoodsCategory(note, '') : '');
     if(!gc) gc = def.goodsCat;
     return { storeType: st, goodsCat: gc, store: note || cat || 'Χειροκίνητη καταχώρηση' };
   }
   function parseReceiptNum(s){
-    var clean = String(s||'').replace(/\s+/g,'').replace(/€/g,'');
+    var clean = String(s||'').replace(/\s+/g,'').replace(/€/g,'').replace(/[oOΟο]/g,'0');
     if(!clean) return NaN;
     if(clean.indexOf(',')!==-1 && clean.indexOf('.')!==-1){
       if(clean.lastIndexOf(',') > clean.lastIndexOf('.')) clean = clean.replace(/\./g,'').replace(',','.');
@@ -650,6 +661,96 @@
     }
     var n = Number(clean);
     return isFinite(n) ? n : NaN;
+  }
+  function parseGreekReceiptQr(rawQr){
+    var raw = String(rawQr || '').trim();
+    if(!raw) return null;
+    var result = { raw: raw, isAadeUrl: false, total: 0, date: '', afm: '', store: '', url: /^https?:\/\//i.test(raw) ? raw : '' };
+    if(/aade\.gr|mydata|einvoic|tameiak/i.test(raw)) result.isAadeUrl = true;
+
+    // 1. Check standard Greek AADE ΦΗΜΑΣ q1.php?p=... (comma/semicolon/pipe separated receipt fields)
+    var payload = '';
+    try {
+      if(/^https?:\/\//i.test(raw)){
+        var u = new URL(raw);
+        var qp = u.searchParams;
+        // Direct named query parameters (some providers & custom QRs)
+        var amtParam = qp.get('total') || qp.get('amount') || qp.get('poso') || qp.get('gross') || qp.get('totalValue') || qp.get('t');
+        if(amtParam){
+          var av = parseReceiptNum(amtParam);
+          if(isFinite(av) && av > 0 && av < 100000) result.total = Number(av.toFixed(2));
+        }
+        var dtParam = qp.get('date') || qp.get('dt') || qp.get('issueDate') || qp.get('d');
+        if(dtParam){
+          var dmIso = dtParam.match(/(\d{4})[-\/.]?(\d{2})[-\/.]?(\d{2})/);
+          if(dmIso) result.date = dmIso[1] + '-' + dmIso[2] + '-' + dmIso[3];
+        }
+        var afmParam = qp.get('afm') || qp.get('tin') || qp.get('vat') || qp.get('issuerVat');
+        if(afmParam && /\d{9}/.test(afmParam)) result.afm = afmParam.match(/\d{9}/)[0];
+        payload = qp.get('p') || qp.get('q') || qp.get('data') || '';
+      } else {
+        payload = raw;
+      }
+    } catch(e){
+      payload = raw;
+    }
+
+    // Parse ΦΗΜΑΣ comma/semicolon/pipe payload:
+    // Typical 16-field format: REG,Z,REC,YYYYMMDDHHMM,netA,netB,netC,netD,netE,vatA,vatB,vatC,vatD,TOTAL,AFM,SIGN
+    if(payload && /[,;|]/.test(payload)){
+      var parts = payload.split(/[,;|]/).map(function(s){ return s.trim(); });
+      // Locate YYYYMMDD, YYYYMMDDHHMM, or YYYYMMDDHHMMSS timestamp field
+      var dtIdx = -1;
+      for(var i=0; i<parts.length; i++){
+        var m12 = parts[i].match(/^(20[2-3]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(\d{4,6})?$/);
+        if(m12){
+          dtIdx = i;
+          result.date = m12[1] + '-' + m12[2] + '-' + m12[3];
+          break;
+        }
+      }
+      // Locate 9-digit Greek AFM near end
+      var afmIdx = -1;
+      for(var j=parts.length-1; j>=Math.max(0, dtIdx+1); j--){
+        if(/^(?:EL)?\d{9}$/i.test(parts[j])){
+          afmIdx = j;
+          result.afm = parts[j].replace(/^EL/i, '');
+          break;
+        }
+      }
+      // Collect numeric fields after timestamp up to AFM (or next non-numeric signature)
+      if(dtIdx >= 0){
+        var endNumIdx = afmIdx > dtIdx ? afmIdx : Math.min(parts.length, dtIdx + 12);
+        var nums = [];
+        for(var k=dtIdx+1; k<endNumIdx; k++){
+          if(/^\d+(?:[.,]\d{1,2})?$/.test(parts[k])){
+            var nv = parseReceiptNum(parts[k]);
+            if(isFinite(nv) && nv >= 0 && nv < 100000) nums.push(nv);
+          } else {
+            break;
+          }
+        }
+        if(nums.length >= 2){
+          var lastNum = nums[nums.length - 1];
+          var prevSum = nums.slice(0, -1).reduce(function(a,b){ return a + b; }, 0);
+          var allSum = prevSum + lastNum;
+          if(lastNum > 0 && Math.abs(lastNum - prevSum) <= 0.15){
+            // Explicit Gross Total at end matching sum of Net+VAT fields (standard 10-field ΦΗΜΑΣ)
+            result.total = Number(lastNum.toFixed(2));
+          } else if(nums.length === 9 && allSum > 0){
+            // 5 Net + 4 VAT fields without a separate Gross Total field
+            result.total = Number(allSum.toFixed(2));
+          } else if(nums.length >= 10 && lastNum > 0 && lastNum >= prevSum * 0.9){
+            result.total = Number(lastNum.toFixed(2));
+          } else if(allSum > 0){
+            result.total = Number(allSum.toFixed(2));
+          }
+        } else if(nums.length === 1 && nums[0] > 0){
+          result.total = Number(nums[0].toFixed(2));
+        }
+      }
+    }
+    return result;
   }
   function parseGreekReceiptText(rawText){
     var lines = String(rawText||'').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l.length >= 2; });
@@ -674,31 +775,54 @@
       }
     }
     var total = 0;
+    var payTotal = 0;
     var items = [];
-    var totalRegex = /(συνολ|πληρωτ|τελικ|total|συν\.?\s*αξ|καθαρη\s*αξ|μετρητ|καρτα|χρεωστικ|visa|mastercard)/i;
+    var strongTotalRe = /(συνολ|πληρωτ|τελικ|total|συν\.?\s*αξ|γεν\.?\s*συν)/i;
+    var payLineRe = /(μετρητ|καρτα|χρεωστικ|πιστωτ|visa|mastercard|ευρω|eur\b|πληρωμ)/i;
     var skipItemRegex = /(αφμ|φπα|vat|ρεστα|change|καρτα|μετρητ|αξια|συνολ|πληρωτ|τελικ|total|υπολοιπ|εκπτωσ|αρ\.|τηλ|ημ|ωρα|ταμειακ|mark|uid|qr|ηλεκτρον|κωδ\.|πληρωμ|ευχαριστ|ειδ\.?\s*φπα|συντελ)/i;
-    lines.forEach(function(ln){
-      var pm = ln.match(/(\d{1,4}[.,]\d{2})\s*(?:€|eur|[a-eα-ε%])?\s*$/i);
-      if(!pm) return;
-      var val = parseReceiptNum(pm[1]);
-      if(!isFinite(val) || val <= 0 || val > 50000) return;
-      if(/(συνολ|πληρωτ|τελικ|total)/i.test(ln)){
-        if(val > total) total = val;
-        return;
+    var numTokenRe = /(\d{1,4}\s*[.,]\s*\d{2})/g;
+
+    for(var li=0; li<lines.length; li++){
+      var ln = lines[li];
+      var matches = ln.match(numTokenRe) || [];
+      var lastVal = matches.length ? parseReceiptNum(matches[matches.length - 1]) : NaN;
+      // Handle thermal receipts where "ΣΥΝΟΛΟ" is on line i and the amount "12,50" is on line i+1!
+      if(strongTotalRe.test(ln)){
+        if(isFinite(lastVal) && lastVal > 0 && lastVal < 50000){
+          if(lastVal > total) total = lastVal;
+          continue;
+        }
+        if(li + 1 < lines.length){
+          var nextM = lines[li + 1].match(numTokenRe);
+          if(nextM && nextM.length){
+            var nv2 = parseReceiptNum(nextM[nextM.length - 1]);
+            if(isFinite(nv2) && nv2 > 0 && nv2 < 50000 && nv2 > total) total = nv2;
+          }
+        }
+        continue;
       }
-      if(skipItemRegex.test(ln) || totalRegex.test(ln)) return;
+      if(payLineRe.test(ln) && !/ρεστα|change/i.test(ln)){
+        if(isFinite(lastVal) && lastVal > 0 && lastVal < 50000 && lastVal > payTotal) payTotal = lastVal;
+        continue;
+      }
+      var pm = ln.match(/(\d{1,4}\s*[.,]\s*\d{2})\s*(?:€|eur|[a-eα-ε%])?\s*$/i);
+      if(!pm) continue;
+      var val = parseReceiptNum(pm[1]);
+      if(!isFinite(val) || val <= 0 || val > 50000) continue;
+      if(skipItemRegex.test(ln)) continue;
       var desc = ln.slice(0, pm.index).replace(/[\s\t]+$/,'').replace(/\d+\s*[xX\*]\s*\d+[.,]\d{2}/,'').replace(/\s+/g,' ').trim();
-      if(desc.length < 2 || desc.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώ]/g,'').length < 2) return;
+      if(desc.length < 2 || desc.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώ]/g,'').length < 2) continue;
       items.push({ desc: desc, goodsCat: classifyGoodsCategory(desc, 'Λοιπά αγαθά'), amount: Number(val.toFixed(2)) });
-    });
+    }
+    if(total <= 0 && payTotal > 0) total = payTotal;
     if(total <= 0 && items.length){
       total = Number(items.reduce(function(s,it){ return s + it.amount; }, 0).toFixed(2));
     }
     if(total <= 0){
       var maxVal = 0;
       lines.forEach(function(ln){
-        if(/φπα|αφμ|τηλ|mark|uid/i.test(ln)) return;
-        var ms = ln.match(/\d{1,4}[.,]\d{2}/g);
+        if(/φπα|αφμ|τηλ|mark|uid|ρεστα/i.test(ln)) return;
+        var ms = ln.match(numTokenRe);
         if(!ms) return;
         ms.forEach(function(tok){
           var v = parseReceiptNum(tok);
@@ -1008,7 +1132,177 @@
     });
   }
 
+  var qrCamStream = null;
+  var qrCamTimer = null;
+  function stopQrCamera(){
+    if(qrCamTimer){ clearTimeout(qrCamTimer); qrCamTimer = null; }
+    if(qrCamStream){ qrCamStream.getTracks().forEach(function(t){ t.stop(); }); qrCamStream = null; }
+    var wrap = document.getElementById('qrCamWrap');
+    if(wrap) wrap.style.display = 'none';
+  }
+  function applyParsedQr(qrData, statusEl){
+    if(!qrData) return false;
+    if(qrData.date) document.getElementById('qDate').value = qrData.date;
+    if(qrData.total > 0) document.getElementById('qAmount').value = qrData.total.toFixed(2);
+    if(qrData.afm && !document.getElementById('qNote').value.trim()){
+      document.getElementById('qNote').value = 'Απόδειξη ΑΦΜ ' + qrData.afm;
+    }
+    if(qrData.total > 0){
+      statusEl.innerHTML = '✅ <strong>Διαβάστηκε QR απόδειξης!</strong> Ποσό: <strong>' + fmt(qrData.total) + '</strong>' + (qrData.date ? ' · Ημ/νία: ' + esc(qrData.date) : '') + (qrData.afm ? ' · ΑΦΜ: ' + esc(qrData.afm) : '');
+      return true;
+    }
+    if(qrData.isAadeUrl){
+      statusEl.innerHTML = 'ℹ️ Εντοπίστηκε <strong>myDATA / AADE QR</strong> (το link της ΑΑΔΕ δεν περιέχει το ποσό μέσα στο QR — μόνο κωδικό επαλήθευσης). Πάτα <strong>📷 Φωτό (OCR)</strong> για αυτόματη ανάγνωση του ποσού' + (qrData.url ? ' ή <a href="' + esc(qrData.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Άνοιγμα ΑΑΔΕ ↗</a>' : '') + '.';
+      return false;
+    }
+    return false;
+  }
+  function loadJsQrScript(){
+    if(window.jsQR) return Promise.resolve(window.jsQR);
+    return new Promise(function(resolve, reject){
+      var sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+      sc.onload = function(){ if(window.jsQR) resolve(window.jsQR); else reject(new Error('jsQR missing')); };
+      sc.onerror = function(){ reject(new Error('Αδυναμία φόρτωσης QR decoder.')); };
+      document.head.appendChild(sc);
+    });
+  }
+  async function detectQrFromImageFile(file){
+    if(typeof window === 'undefined') return null;
+    // Fast native path (Android Chrome / Edge)
+    if('BarcodeDetector' in window){
+      try{
+        var bmp = typeof createImageBitmap === 'function' ? await createImageBitmap(file) : null;
+        if(bmp){
+          var det = new window.BarcodeDetector({ formats: ['qr_code'] });
+          var hits = await det.detect(bmp);
+          if(bmp.close) bmp.close();
+          if(hits && hits.length && hits[0].rawValue) return hits[0].rawValue;
+        }
+      }catch(e){}
+    }
+    // Universal fallback (iOS Safari, Desktop Chrome/Firefox) via jsQR
+    try{
+      var jsQR = await loadJsQrScript();
+      return await new Promise(function(resolve){
+        var img = new Image();
+        var objUrl = URL.createObjectURL(file);
+        img.onload = function(){
+          try{
+            var maxSide = 1200;
+            var scale = Math.min(1, maxSide / Math.max(img.width, img.height, 1));
+            var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+            var c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            var ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            var idata = ctx.getImageData(0, 0, w, h);
+            var hit = jsQR(idata.data, w, h);
+            URL.revokeObjectURL(objUrl);
+            resolve(hit && hit.data ? hit.data : null);
+          }catch(e){ URL.revokeObjectURL(objUrl); resolve(null); }
+        };
+        img.onerror = function(){ URL.revokeObjectURL(objUrl); resolve(null); };
+        img.src = objUrl;
+      });
+    }catch(e){ return null; }
+  }
+  async function preprocessReceiptImage(file){
+    return new Promise(function(resolve){
+      var img = new Image();
+      var objUrl = URL.createObjectURL(file);
+      img.onload = function(){
+        try{
+          var scale = img.width < 1200 ? Math.min(2, 1400 / Math.max(1, img.width)) : 1;
+          var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          var idata = ctx.getImageData(0, 0, w, h);
+          var d = idata.data;
+          // Boost grayscale contrast for faded Greek thermal paper receipts
+          for(var i=0; i<d.length; i+=4){
+            var g = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+            var boosted = Math.max(0, Math.min(255, (g - 128) * 1.45 + 128));
+            d[i] = d[i+1] = d[i+2] = boosted;
+          }
+          ctx.putImageData(idata, 0, 0);
+          URL.revokeObjectURL(objUrl);
+          resolve(c.toDataURL('image/png'));
+        }catch(e){ URL.revokeObjectURL(objUrl); resolve(file); }
+      };
+      img.onerror = function(){ URL.revokeObjectURL(objUrl); resolve(file); };
+      img.src = objUrl;
+    });
+  }
+
+  document.getElementById('stopQrCamBtn').onclick = stopQrCamera;
+  document.getElementById('scanQrBtn').onclick = async function(){
+    var statusEl = document.getElementById('receiptScanStatus');
+    stopQrCamera();
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      statusEl.textContent = 'ℹ️ Επίλεξε φωτογραφία απόδειξης (διαβάζει αυτόματα και QR και κείμενο OCR)!';
+      document.getElementById('receiptFileInput').click();
+      return;
+    }
+    var useNative = ('BarcodeDetector' in window);
+    var jsQR = null;
+    if(!useNative){
+      statusEl.textContent = '⏳ Προετοιμασία QR scanner...';
+      try{ jsQR = await loadJsQrScript(); }catch(e){
+        statusEl.textContent = 'ℹ️ Επίλεξε φωτογραφία απόδειξης (OCR)…';
+        document.getElementById('receiptFileInput').click();
+        return;
+      }
+    }
+    try{
+      var wrap = document.getElementById('qrCamWrap');
+      var video = document.getElementById('qrCamVideo');
+      qrCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      video.srcObject = qrCamStream;
+      await video.play();
+      wrap.style.display = 'block';
+      statusEl.textContent = '📲 Στρέψε την κάμερα στο QR της απόδειξης…';
+      var det = useNative ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+      var scanCanvas = useNative ? null : document.createElement('canvas');
+      var tick = async function(){
+        if(!qrCamStream) return;
+        try{
+          if(video.readyState >= 2){
+            var foundRaw = null;
+            if(det){
+              var hits = await det.detect(video);
+              if(hits && hits.length && hits[0].rawValue) foundRaw = hits[0].rawValue;
+            } else if(jsQR && video.videoWidth > 0 && video.videoHeight > 0){
+              var w = Math.min(720, video.videoWidth);
+              var h = Math.round(video.videoHeight * (w / video.videoWidth));
+              scanCanvas.width = w; scanCanvas.height = h;
+              var sctx = scanCanvas.getContext('2d');
+              sctx.drawImage(video, 0, 0, w, h);
+              var idata = sctx.getImageData(0, 0, w, h);
+              var jhit = jsQR(idata.data, w, h);
+              if(jhit && jhit.data) foundRaw = jhit.data;
+            }
+            if(foundRaw){
+              stopQrCamera();
+              var parsedQr = parseGreekReceiptQr(foundRaw);
+              applyParsedQr(parsedQr, statusEl);
+              return;
+            }
+          }
+        }catch(e){}
+        qrCamTimer = setTimeout(tick, 220);
+      };
+      tick();
+    }catch(err){
+      stopQrCamera();
+      statusEl.textContent = '⚠️ Δεν δόθηκε πρόσβαση στην κάμερα — δοκίμασε «📷 Φωτό (OCR)».';
+    }
+  };
+
   document.getElementById('scanReceiptBtn').onclick = function(){
+    stopQrCamera();
     document.getElementById('receiptFileInput').click();
   };
   document.getElementById('manualReceiptBtn').onclick = function(){
@@ -1023,11 +1317,24 @@
     var file = ev.target.files && ev.target.files[0];
     if(!file) return;
     var statusEl = document.getElementById('receiptScanStatus');
-    statusEl.textContent = '⏳ Φόρτωση μηχανής ανάγνωσης (OCR)...';
+    statusEl.textContent = '⏳ Έλεγχος QR & προετοιμασία απόδειξης...';
     try{
+      // Stage 1: Try instant QR detection inside the photo (Greek ΦΗΜΑΣ AADE q1.php?p=...)
+      var qrRaw = await detectQrFromImageFile(file);
+      var qrParsed = qrRaw ? parseGreekReceiptQr(qrRaw) : null;
+      if(qrParsed && qrParsed.total > 0){
+        applyParsedQr(qrParsed, statusEl);
+        // Still allow optional OCR? No need to wait if QR gave exact total & date!
+        ev.target.value = '';
+        return;
+      }
+
+      // Stage 2: High-contrast grayscale preprocessing + Tesseract Greek+English OCR
+      statusEl.textContent = '⏳ Φόρτωση μηχανής ανάγνωσης (OCR)...';
+      var preImg = await preprocessReceiptImage(file);
       var T = await loadTesseractScript();
       statusEl.textContent = '⏳ Ανάγνωση απόδειξης (Ελληνικά & Αγγλικά)...';
-      var res = await T.recognize(file, 'ell+eng', {
+      var res = await T.recognize(preImg, 'ell+eng', {
         logger: function(m){
           if(m && m.status === 'recognizing text' && typeof m.progress === 'number'){
             statusEl.textContent = '⏳ Ανάγνωση απόδειξης: ' + Math.round(m.progress * 100) + '%';
@@ -1042,14 +1349,17 @@
         items: parsed.items,
         rawText: raw
       };
+      if(qrParsed && qrParsed.date) parsed.date = qrParsed.date;
       if(parsed.date) document.getElementById('qDate').value = parsed.date;
       if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
       if(parsed.store && !document.getElementById('qNote').value.trim()) document.getElementById('qNote').value = parsed.store;
-      if(parsed.suggestedCat && getAllCategories().indexOf(parsed.suggestedCat) !== -1) setActivePersonalCat(parsed.suggestedCat);
+      if(parsed.storeType && parsed.storeType !== 'Λοιπά καταστήματα' && parsed.suggestedCat && getAllCategories().indexOf(parsed.suggestedCat) !== -1) setActivePersonalCat(parsed.suggestedCat);
       renderReceiptPreview();
-      statusEl.textContent = '✅ Έγινε σάρωση! Έλεγξε/διόρθωσε τα στοιχεία παρακάτω και πάτησε Αποθήκευση.';
+      statusEl.innerHTML = parsed.total > 0
+        ? '✅ Έγινε σάρωση! Ποσό: <strong>' + fmt(parsed.total) + '</strong> — έλεγξε τα στοιχεία και πάτησε Αποθήκευση.'
+        : '⚠️ Διαβάστηκε το κείμενο αλλά δεν εντοπίστηκε καθαρά το Σύνολο — συμπλήρωσε το ποσό ή πάτησε «Προβολή κειμένου (OCR)».' + (qrParsed && qrParsed.url ? ' (<a href="' + esc(qrParsed.url) + '" target="_blank" rel="noopener" style="color:var(--accent)">Άνοιγμα ΑΑΔΕ ↗</a>)' : '');
     }catch(err){
-      statusEl.textContent = '⚠️ Σφάλμα OCR: ' + (err && err.message ? err.message : 'δοκίμασε ξανά με πιο καθαρή φωτογραφία ή πάτησε «+ Ανάλυση ειδών».');
+      statusEl.textContent = '⚠️ Σφάλμα ανάγνωσης: ' + (err && err.message ? err.message : 'δοκίμασε ξανά με πιο καθαρή φωτογραφία ή πάτησε «🧾 + Είδη».');
     }
     ev.target.value = '';
   };
@@ -1466,6 +1776,13 @@
       if(hasRc){
         stType = x.receipt.storeType || 'Λοιπά καταστήματα';
         storeName = x.receipt.store || x.note || 'Απόδειξη';
+        // Guard against old v1.6 receipts misclassified as ΔΕΚΟ (e.g. from "νερό" in a cafe receipt)
+        var expDefRc = EXP_CAT_TO_DEFAULTS[x.category || ''];
+        if(stType === 'Υπηρεσίες / ΔΕΚΟ' && expDefRc && expDefRc.storeType !== 'Υπηρεσίες / ΔΕΚΟ' && expDefRc.storeType !== 'Λοιπά καταστήματα'){
+          if(!/δεη|dey|ευδαπ|δευα|υδρευσ|cosmote|vodafone|nova|wind|φυσικο αεριο/i.test(normText(storeName))){
+            stType = expDefRc.storeType;
+          }
+        }
         var rItems = Array.isArray(x.receipt.items) ? x.receipt.items : [];
         var hayRc = normText([x.date, storeName, stType, x.category, x.note].concat(rItems.map(function(ri){ return ri.desc + ' ' + ri.goodsCat; })).join(' '));
         if(anQ && hayRc.indexOf(anQ) === -1) return;
@@ -1771,7 +2088,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.6 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.7 (συνδέσου στο Cloud)', false);
     }
   });
 
