@@ -153,7 +153,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.7</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.8</small>
     </div>
   </div>
   <nav id="tabs">
@@ -409,7 +409,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.7</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.8</div>
     </div>
 
     <div class="card no-print">
@@ -524,7 +524,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.7</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.8</strong></span>
   <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -666,7 +666,7 @@
     var raw = String(rawQr || '').trim();
     if(!raw) return null;
     var result = { raw: raw, isAadeUrl: false, total: 0, date: '', afm: '', store: '', url: /^https?:\/\//i.test(raw) ? raw : '' };
-    if(/aade\.gr|mydata|einvoic|tameiak/i.test(raw)) result.isAadeUrl = true;
+    if(/aade\.gr|mydata|einvoic|tameiak|gsis\.gr|impact\.gr|epsilonnet|softone|s1\.gr|retailatlink|simply|e-?timolog/i.test(raw)) result.isAadeUrl = true;
 
     // 1. Check standard Greek AADE ΦΗΜΑΣ q1.php?p=... (comma/semicolon/pipe separated receipt fields)
     var payload = '';
@@ -675,7 +675,7 @@
         var u = new URL(raw);
         var qp = u.searchParams;
         // Direct named query parameters (some providers & custom QRs)
-        var amtParam = qp.get('total') || qp.get('amount') || qp.get('poso') || qp.get('gross') || qp.get('totalValue') || qp.get('t');
+        var amtParam = qp.get('total') || qp.get('amount') || qp.get('poso') || qp.get('gross') || qp.get('totalValue') || qp.get('sum') || qp.get('val') || qp.get('t');
         if(amtParam){
           var av = parseReceiptNum(amtParam);
           if(isFinite(av) && av > 0 && av < 100000) result.total = Number(av.toFixed(2));
@@ -688,6 +688,9 @@
         var afmParam = qp.get('afm') || qp.get('tin') || qp.get('vat') || qp.get('issuerVat');
         if(afmParam && /\d{9}/.test(afmParam)) result.afm = afmParam.match(/\d{9}/)[0];
         payload = qp.get('p') || qp.get('q') || qp.get('data') || '';
+        if(!payload && u.search && /[,;|]/.test(decodeURIComponent(u.search))){
+          payload = decodeURIComponent(u.search).replace(/^\?[^=]*=/, '');
+        }
       } else {
         payload = raw;
       }
@@ -696,16 +699,40 @@
     }
 
     // Parse ΦΗΜΑΣ comma/semicolon/pipe payload:
-    // Typical 16-field format: REG,Z,REC,YYYYMMDDHHMM,netA,netB,netC,netD,netE,vatA,vatB,vatC,vatD,TOTAL,AFM,SIGN
+    // Typical formats:
+    //   REG,Z,REC,YYYYMMDDHHMM[SS],netA..E,vatA..D[,TOTAL][,AFM],SIGN
+    //   REG,Z,REC,YYMMDDHHMM,netA..E,vatA..D[,TOTAL][,AFM],SIGN  (10-digit timestamp!)
     if(payload && /[,;|]/.test(payload)){
       var parts = payload.split(/[,;|]/).map(function(s){ return s.trim(); });
-      // Locate YYYYMMDD, YYYYMMDDHHMM, or YYYYMMDDHHMMSS timestamp field
       var dtIdx = -1;
       for(var i=0; i<parts.length; i++){
-        var m12 = parts[i].match(/^(20[2-3]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(\d{4,6})?$/);
-        if(m12){
+        var pt = parts[i];
+        // 8, 12, or 14-digit YYYYMMDD[HHMM[SS]]
+        var mFull = pt.match(/^(20[2-3]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(\d{4,6})?$/);
+        if(mFull){
           dtIdx = i;
-          result.date = m12[1] + '-' + m12[2] + '-' + m12[3];
+          result.date = mFull[1] + '-' + mFull[2] + '-' + mFull[3];
+          break;
+        }
+        // 10-digit YYMMDDHHMM (very common on Greek ΦΗΜΑΣ cash registers!)
+        var m10 = pt.match(/^([2-3]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])([0-5]\d)$/);
+        if(m10){
+          dtIdx = i;
+          result.date = '20' + m10[1] + '-' + m10[2] + '-' + m10[3];
+          break;
+        }
+        // ISO YYYY-MM-DD or Greek DD/MM/YYYY
+        var mIso2 = pt.match(/^(20[2-3]\d)[-\/.](0[1-9]|1[0-2])[-\/.](0[1-9]|[12]\d|3[01])/);
+        if(mIso2){
+          dtIdx = i;
+          result.date = mIso2[1] + '-' + mIso2[2] + '-' + mIso2[3];
+          break;
+        }
+        var mGr = pt.match(/^(0[1-9]|[12]\d|3[01])[-\/.](0[1-9]|1[0-2])[-\/.](20[2-3]\d|[2-3]\d)$/);
+        if(mGr){
+          dtIdx = i;
+          var gy = mGr[3].length === 2 ? ('20' + mGr[3]) : mGr[3];
+          result.date = gy + '-' + mGr[2] + '-' + mGr[1];
           break;
         }
       }
@@ -719,35 +746,33 @@
         }
       }
       // Collect numeric fields after timestamp up to AFM (or next non-numeric signature)
-      if(dtIdx >= 0){
-        var endNumIdx = afmIdx > dtIdx ? afmIdx : Math.min(parts.length, dtIdx + 12);
-        var nums = [];
-        for(var k=dtIdx+1; k<endNumIdx; k++){
-          if(/^\d+(?:[.,]\d{1,2})?$/.test(parts[k])){
-            var nv = parseReceiptNum(parts[k]);
-            if(isFinite(nv) && nv >= 0 && nv < 100000) nums.push(nv);
-          } else {
-            break;
-          }
+      var numStart = dtIdx >= 0 ? (dtIdx + 1) : 0;
+      var endNumIdx = afmIdx > numStart ? afmIdx : Math.min(parts.length, numStart + 12);
+      var nums = [];
+      for(var k=numStart; k<endNumIdx; k++){
+        var cleanedPart = parts[k].replace(/^\+/, '');
+        if(/^(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(cleanedPart)){
+          var nv = parseReceiptNum(cleanedPart);
+          if(isFinite(nv) && nv >= 0 && nv < 100000) nums.push(nv);
+        } else if(dtIdx >= 0 && nums.length > 0){
+          break;
         }
-        if(nums.length >= 2){
-          var lastNum = nums[nums.length - 1];
-          var prevSum = nums.slice(0, -1).reduce(function(a,b){ return a + b; }, 0);
-          var allSum = prevSum + lastNum;
-          if(lastNum > 0 && Math.abs(lastNum - prevSum) <= 0.15){
-            // Explicit Gross Total at end matching sum of Net+VAT fields (standard 10-field ΦΗΜΑΣ)
-            result.total = Number(lastNum.toFixed(2));
-          } else if(nums.length === 9 && allSum > 0){
-            // 5 Net + 4 VAT fields without a separate Gross Total field
-            result.total = Number(allSum.toFixed(2));
-          } else if(nums.length >= 10 && lastNum > 0 && lastNum >= prevSum * 0.9){
-            result.total = Number(lastNum.toFixed(2));
-          } else if(allSum > 0){
-            result.total = Number(allSum.toFixed(2));
-          }
-        } else if(nums.length === 1 && nums[0] > 0){
-          result.total = Number(nums[0].toFixed(2));
+      }
+      if(!(result.total > 0) && nums.length >= 2){
+        var lastNum = nums[nums.length - 1];
+        var prevSum = nums.slice(0, -1).reduce(function(a,b){ return a + b; }, 0);
+        var allSum = prevSum + lastNum;
+        if(lastNum > 0 && Math.abs(lastNum - prevSum) <= 0.15){
+          result.total = Number(lastNum.toFixed(2));
+        } else if(nums.length === 9 && allSum > 0){
+          result.total = Number(allSum.toFixed(2));
+        } else if(nums.length >= 10 && lastNum > 0 && lastNum >= prevSum * 0.9){
+          result.total = Number(lastNum.toFixed(2));
+        } else if(dtIdx >= 0 && allSum > 0){
+          result.total = Number(allSum.toFixed(2));
         }
+      } else if(!(result.total > 0) && dtIdx >= 0 && nums.length === 1 && nums[0] > 0){
+        result.total = Number(nums[0].toFixed(2));
       }
     }
     return result;
@@ -1151,10 +1176,18 @@
       statusEl.innerHTML = '✅ <strong>Διαβάστηκε QR απόδειξης!</strong> Ποσό: <strong>' + fmt(qrData.total) + '</strong>' + (qrData.date ? ' · Ημ/νία: ' + esc(qrData.date) : '') + (qrData.afm ? ' · ΑΦΜ: ' + esc(qrData.afm) : '');
       return true;
     }
-    if(qrData.isAadeUrl){
-      statusEl.innerHTML = 'ℹ️ Εντοπίστηκε <strong>myDATA / AADE QR</strong> (το link της ΑΑΔΕ δεν περιέχει το ποσό μέσα στο QR — μόνο κωδικό επαλήθευσης). Πάτα <strong>📷 Φωτό (OCR)</strong> για αυτόματη ανάγνωση του ποσού' + (qrData.url ? ' ή <a href="' + esc(qrData.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Άνοιγμα ΑΑΔΕ ↗</a>' : '') + '.';
-      return false;
-    }
+    // NEVER fail silently! Show clearly what was inside the QR + 1-tap OCR photo button
+    var shortRaw = qrData.raw.length > 72 ? (qrData.raw.slice(0, 72) + '…') : qrData.raw;
+    var label = qrData.isAadeUrl ? 'myDATA / Πάροχος ΑΑΔΕ QR' : 'QR απόδειξης';
+    statusEl.innerHTML =
+      'ℹ️ Διαβάστηκε <strong>' + label + '</strong>, αλλά αυτός ο τύπος QR περιέχει <strong>μόνο link επαλήθευσης</strong> (όχι το ποσό μέσα στον κώδικα).' +
+      '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+        '<button type="button" class="mini" id="qrFallbackOcrBtn">📷 Φωτό Απόδειξης (OCR)</button>' +
+        (qrData.url ? '<a href="' + esc(qrData.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;font-size:12px">Άνοιγμα Απόδειξης ↗</a>' : '') +
+      '</div>' +
+      '<div style="margin-top:4px;font-size:11px;opacity:.75;word-break:break-all">Περιεχόμενο QR: ' + esc(shortRaw) + '</div>';
+    var fbBtn = document.getElementById('qrFallbackOcrBtn');
+    if(fbBtn) fbBtn.onclick = function(){ document.getElementById('receiptFileInput').click(); };
     return false;
   }
   function loadJsQrScript(){
@@ -1246,7 +1279,17 @@
       document.getElementById('receiptFileInput').click();
       return;
     }
-    var useNative = ('BarcodeDetector' in window);
+    var useNative = false;
+    if('BarcodeDetector' in window){
+      try{
+        if(typeof window.BarcodeDetector.getSupportedFormats === 'function'){
+          var fmts = await window.BarcodeDetector.getSupportedFormats();
+          useNative = Array.isArray(fmts) && fmts.indexOf('qr_code') !== -1;
+        } else {
+          useNative = true;
+        }
+      }catch(e){ useNative = false; }
+    }
     var jsQR = null;
     if(!useNative){
       statusEl.textContent = '⏳ Προετοιμασία QR scanner...';
@@ -1259,7 +1302,7 @@
     try{
       var wrap = document.getElementById('qrCamWrap');
       var video = document.getElementById('qrCamVideo');
-      qrCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      qrCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       video.srcObject = qrCamStream;
       await video.play();
       wrap.style.display = 'block';
@@ -2088,7 +2131,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.7 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.8 (συνδέσου στο Cloud)', false);
     }
   });
 
