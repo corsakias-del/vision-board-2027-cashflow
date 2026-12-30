@@ -153,7 +153,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.8</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.9</small>
     </div>
   </div>
   <nav id="tabs">
@@ -197,7 +197,9 @@
         <div id="personalFields" style="min-width:0">
           <div class="scan-bar">
             <input type="file" id="receiptFileInput" accept="image/*" capture="environment" style="display:none" />
+            <input type="file" id="receiptPdfInput" accept=".pdf,application/pdf" style="display:none" />
             <button type="button" class="scan-btn" id="scanQrBtn">📲 QR Απόδειξης</button>
+            <button type="button" class="scan-btn" id="scanPdfBtn">📄 PDF Απόδειξης</button>
             <button type="button" class="scan-btn" id="scanReceiptBtn">📷 Φωτό (OCR)</button>
             <button type="button" class="mini" id="manualReceiptBtn" style="padding:10px 12px" title="Καταχώρηση αναλυτικών ειδών χειροκίνητα">🧾 + Είδη</button>
           </div>
@@ -409,7 +411,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.8</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.9</div>
     </div>
 
     <div class="card no-print">
@@ -524,7 +526,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.8</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.9</strong></span>
   <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -780,15 +782,34 @@
   function parseGreekReceiptText(rawText){
     var lines = String(rawText||'').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l.length >= 2; });
     var store = '';
-    for(var i=0; i<Math.min(6, lines.length); i++){
-      var ln = lines[i];
-      if(/αφμ|α\.?φ\.?μ|τηλ|διευθ|οδος|τ\.?κ|αρ\.? ?παρ|ημ\/?ν|date|ειδος|αποδειξ|ταμειακ/i.test(ln)) continue;
-      if(/^[\d\s\/.:,-]+$/.test(ln)) continue;
-      if(ln.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώΆΈΉΊΌΎΏ]/g,'').length >= 3){ store = ln; break; }
+    // 1. Check explicit AADE / myDATA / e-receipt issuer labels first
+    for(var s0=0; s0<Math.min(25, lines.length); s0++){
+      var sm = lines[s0].match(/^(?:επωνυμ[ιί]α(?:\s+εκδ[οό]τη)?|εκδ[οό]της|κατ[αά]στημα|προμηθευτ[ηή]ς)\s*[:\-]?\s*(.*)$/i);
+      if(sm){
+        var cand = (sm[1] || '').trim();
+        if(!cand && s0 + 1 < lines.length) cand = lines[s0 + 1].trim();
+        if(cand && cand.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώΆΈΉΊΌΎΏ]/g,'').length >= 3 && !/αφμ|α\.?φ\.?μ/i.test(cand)){
+          store = cand;
+          break;
+        }
+      }
     }
-    var storeType = detectStoreType(store + ' ' + lines.slice(0,8).join(' '));
+    if(!store){
+      for(var i=0; i<Math.min(10, lines.length); i++){
+        var ln = lines[i];
+        if(/αφμ|α\.?φ\.?μ|τηλ|διευθ|οδος|τ\.?κ|αρ\.? ?παρ|ημ\/?ν|date|ειδος|αποδειξ|ταμειακ|mydata|ααδε|aade|https?:\/\/|σελ[ιί]δα|ελληνικ[ηή]\s+δημοκρατ|τιμολ[οό]γιο|παραστατικ|προεπισκ/i.test(ln)) continue;
+        if(/^[\d\s\/.:,-]+$/.test(ln)) continue;
+        if(ln.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώΆΈΉΊΌΎΏ]/g,'').length >= 3){ store = ln; break; }
+      }
+    }
+    var storeType = detectStoreType(store + ' ' + lines.slice(0,14).join(' '));
     var date = todayStr;
     for(var d=0; d<lines.length; d++){
+      var dmIso = lines[d].match(/(20[2-3]\d)[\/.\-](0[1-9]|1[0-2])[\/.\-](0[1-9]|[12]\d|3[01])/);
+      if(dmIso){
+        date = dmIso[1] + '-' + dmIso[2] + '-' + dmIso[3];
+        break;
+      }
       var dm = lines[d].match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
       if(dm){
         var dd = Number(dm[1]), mm = Number(dm[2]), yy = Number(dm[3]);
@@ -802,10 +823,10 @@
     var total = 0;
     var payTotal = 0;
     var items = [];
-    var strongTotalRe = /(συνολ|πληρωτ|τελικ|total|συν\.?\s*αξ|γεν\.?\s*συν)/i;
+    var strongTotalRe = /(συνολ|πληρωτ|τελικ|total|συν\.?\s*αξ|γεν\.?\s*συν|μεικτ|μικτ[ηή]\s*αξ|αξ[ιί]α\s*παραστατ)/i;
     var payLineRe = /(μετρητ|καρτα|χρεωστικ|πιστωτ|visa|mastercard|ευρω|eur\b|πληρωμ)/i;
-    var skipItemRegex = /(αφμ|φπα|vat|ρεστα|change|καρτα|μετρητ|αξια|συνολ|πληρωτ|τελικ|total|υπολοιπ|εκπτωσ|αρ\.|τηλ|ημ|ωρα|ταμειακ|mark|uid|qr|ηλεκτρον|κωδ\.|πληρωμ|ευχαριστ|ειδ\.?\s*φπα|συντελ)/i;
-    var numTokenRe = /(\d{1,4}\s*[.,]\s*\d{2})/g;
+    var skipItemRegex = /(αφμ|φπα|vat|ρεστα|change|καρτα|μετρητ|αξια|συνολ|πληρωτ|τελικ|total|υπολοιπ|εκπτωσ|αρ\.|τηλ|ημ|ωρα|ταμειακ|mark|uid|qr|ηλεκτρον|κωδ\.|πληρωμ|ευχαριστ|ειδ\.?\s*φπα|συντελ|καθαρ|μεικτ|μικτ|https?:\/\/)/i;
+    var numTokenRe = /(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,4}\s*[.,]\s*\d{2})/g;
 
     for(var li=0; li<lines.length; li++){
       var ln = lines[li];
@@ -1176,19 +1197,300 @@
       statusEl.innerHTML = '✅ <strong>Διαβάστηκε QR απόδειξης!</strong> Ποσό: <strong>' + fmt(qrData.total) + '</strong>' + (qrData.date ? ' · Ημ/νία: ' + esc(qrData.date) : '') + (qrData.afm ? ' · ΑΦΜ: ' + esc(qrData.afm) : '');
       return true;
     }
-    // NEVER fail silently! Show clearly what was inside the QR + 1-tap OCR photo button
+    // NEVER fail silently! Show clearly what was inside the QR + 1-tap PDF & OCR buttons
     var shortRaw = qrData.raw.length > 72 ? (qrData.raw.slice(0, 72) + '…') : qrData.raw;
     var label = qrData.isAadeUrl ? 'myDATA / Πάροχος ΑΑΔΕ QR' : 'QR απόδειξης';
     statusEl.innerHTML =
-      'ℹ️ Διαβάστηκε <strong>' + label + '</strong>, αλλά αυτός ο τύπος QR περιέχει <strong>μόνο link επαλήθευσης</strong> (όχι το ποσό μέσα στον κώδικα).' +
+      'ℹ️ Διαβάστηκε <strong>' + label + '</strong> (περιέχει link επαλήθευσης — άνοιξε την απόδειξη, αποθήκευσέ τη ως <strong>PDF</strong> και κάνε εισαγωγή εδώ!).' +
       '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-        '<button type="button" class="mini" id="qrFallbackOcrBtn">📷 Φωτό Απόδειξης (OCR)</button>' +
-        (qrData.url ? '<a href="' + esc(qrData.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;font-size:12px">Άνοιγμα Απόδειξης ↗</a>' : '') +
+        (qrData.url ? '<a href="' + esc(qrData.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;font-size:12.5px">🔗 Άνοιγμα Απόδειξης ↗</a>' : '') +
+        '<button type="button" class="mini" id="qrFallbackPdfBtn">📄 Εισαγωγή PDF</button>' +
+        '<button type="button" class="mini" id="qrFallbackOcrBtn">📷 Φωτό (OCR)</button>' +
       '</div>' +
       '<div style="margin-top:4px;font-size:11px;opacity:.75;word-break:break-all">Περιεχόμενο QR: ' + esc(shortRaw) + '</div>';
+    var pdfBtn = document.getElementById('qrFallbackPdfBtn');
+    if(pdfBtn) pdfBtn.onclick = function(){ document.getElementById('receiptPdfInput').click(); };
     var fbBtn = document.getElementById('qrFallbackOcrBtn');
     if(fbBtn) fbBtn.onclick = function(){ document.getElementById('receiptFileInput').click(); };
     return false;
+  }
+
+  /* ---------------- Receipt PDF Extractor (100% Offline CMap + pdf.js + OCR fallback) ---------------- */
+  function pdfBytesToLatin1(u8){
+    var out = '';
+    for(var i=0; i<u8.length; i+=32768){
+      out += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i+32768, u8.length)));
+    }
+    return out;
+  }
+  async function pdfInflateBytes(u8){
+    if(typeof DecompressionStream !== 'undefined' && typeof Blob !== 'undefined'){
+      var fmts = ['deflate', 'deflate-raw'];
+      for(var fi=0; fi<fmts.length; fi++){
+        try{
+          var stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream(fmts[fi]));
+          var ab = await new Response(stream).arrayBuffer();
+          if(ab && ab.byteLength > 0) return new Uint8Array(ab);
+        }catch(e){}
+      }
+    }
+    if(typeof require === 'function'){
+      try{
+        var zlib = require('zlib');
+        try{ return new Uint8Array(zlib.inflateSync(u8)); }catch(e){}
+        try{ return new Uint8Array(zlib.inflateRawSync(u8)); }catch(e){}
+      }catch(e){}
+    }
+    return null;
+  }
+  function pdfHexToUtf16(hex){
+    var out = '';
+    for(var i=0; i+3<hex.length; i+=4) out += String.fromCharCode(parseInt(hex.slice(i,i+4), 16));
+    return out;
+  }
+  function pdfParseCMap(text){
+    var map = new Map();
+    var codeLen = 1;
+    var cs = /begincodespacerange([\s\S]*?)endcodespacerange/.exec(text);
+    if(cs){
+      var hm = /<([0-9A-Fa-f]+)>/.exec(cs[1]);
+      if(hm) codeLen = Math.max(1, Math.floor(hm[1].length / 2));
+    }
+    var bm, pm, lm;
+    var bfcharRe = /beginbfchar([\s\S]*?)endbfchar/g;
+    while((bm = bfcharRe.exec(text)) !== null){
+      var pairRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+      while((pm = pairRe.exec(bm[1])) !== null) map.set(parseInt(pm[1], 16), pdfHexToUtf16(pm[2]));
+    }
+    var bfrangeRe = /beginbfrange([\s\S]*?)endbfrange/g;
+    while((bm = bfrangeRe.exec(text)) !== null){
+      var lineRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([^\]]+)\])/g;
+      while((lm = lineRe.exec(bm[1])) !== null){
+        var a = parseInt(lm[1], 16), b = parseInt(lm[2], 16);
+        if(lm[3]){
+          var base = parseInt(lm[3], 16);
+          for(var c=a; c<=b; c++) map.set(c, String.fromCharCode(base++));
+        } else if(lm[4]){
+          var arr = lm[4].match(/<([0-9A-Fa-f]+)>/g) || [];
+          for(var j=0; j<arr.length && a+j<=b; j++) map.set(a+j, pdfHexToUtf16(arr[j].slice(1,-1)));
+        }
+      }
+    }
+    return { codeLen: codeLen, map: map };
+  }
+  function pdfDecodeHex(hex, cmap){
+    var clean = hex.replace(/\s+/g, '');
+    var step = cmap ? cmap.codeLen * 2 : 2;
+    var out = '';
+    for(var i=0; i+step<=clean.length; i+=step){
+      var code = parseInt(clean.slice(i, i+step), 16);
+      out += (cmap && cmap.map.has(code)) ? cmap.map.get(code) : String.fromCharCode(code);
+    }
+    return out;
+  }
+  function pdfDecodeLit(str, cmap){
+    var bytes = [];
+    for(var i=0; i<str.length; i++){
+      if(str[i] === '\\'){
+        var n = str[++i];
+        if(n==='n') bytes.push(10); else if(n==='r') bytes.push(13); else if(n==='t') bytes.push(9);
+        else if(n>='0' && n<='7'){
+          var oct = n;
+          if(str[i+1]>='0' && str[i+1]<='7') oct += str[++i];
+          if(str[i+1]>='0' && str[i+1]<='7') oct += str[++i];
+          bytes.push(parseInt(oct, 8));
+        } else if(n!==undefined) bytes.push(n.charCodeAt(0) & 0xff);
+      } else bytes.push(str.charCodeAt(i) & 0xff);
+    }
+    if(!cmap) return bytes.map(function(b){ return String.fromCharCode(b); }).join('');
+    var out = '', step = cmap.codeLen;
+    for(var j=0; j+step<=bytes.length; j+=step){
+      var code = 0;
+      for(var k=0; k<step; k++) code = (code << 8) | bytes[j+k];
+      out += cmap.map.has(code) ? cmap.map.get(code) : String.fromCharCode(code);
+    }
+    return out;
+  }
+  async function extractPdfTextOffline(arrayBuffer){
+    var u8 = new Uint8Array(arrayBuffer);
+    var raw = pdfBytesToLatin1(u8);
+    var objs = {};
+    var objRe = /(\d+)\s+(\d+)\s+obj\b/g, m;
+    while((m = objRe.exec(raw)) !== null){
+      var s = m.index + m[0].length, e = raw.indexOf('endobj', s);
+      if(e > 0) objs[m[1]] = { body: raw.slice(s, e), start: s };
+    }
+    async function getStream(id){
+      var o = objs[id]; if(!o) return null;
+      var sm = /stream(\r\n|\n|\r)/.exec(o.body); if(!sm) return null;
+      var stStart = o.start + sm.index + sm[0].length;
+      var endIdx = o.body.indexOf('endstream', sm.index); if(endIdx < 0) return null;
+      var stEnd = o.start + endIdx;
+      while(stEnd > stStart && (u8[stEnd-1]===10 || u8[stEnd-1]===13)) stEnd--;
+      var sl = u8.subarray(stStart, stEnd);
+      if(/\/FlateDecode\b/.test(o.body.slice(0, sm.index))) return await pdfInflateBytes(sl);
+      return sl;
+    }
+    var fontCmaps = {};
+    var objIds = Object.keys(objs);
+    for(var oi=0; oi<objIds.length; oi++){
+      var id = objIds[oi], o = objs[id];
+      var tu = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(o.body);
+      if(tu){
+        var sb = await getStream(tu[1]);
+        if(sb) fontCmaps[id] = pdfParseCMap(pdfBytesToLatin1(sb));
+      }
+    }
+    var aliasMap = {};
+    for(var oi2=0; oi2<objIds.length; oi2++){
+      var fm = /\/Font\s*<<([\s\S]*?)>>/.exec(objs[objIds[oi2]].body);
+      if(fm){
+        var refRe = /\/([A-Za-z0-9_+-]+)\s+(\d+)\s+0\s+R/g, rm;
+        while((rm = refRe.exec(fm[1])) !== null){
+          if(fontCmaps[rm[2]]) aliasMap[rm[1]] = fontCmaps[rm[2]];
+        }
+      }
+    }
+    var streams = [];
+    for(var oi3=0; oi3<objIds.length; oi3++){
+      var ob = objs[objIds[oi3]].body;
+      if(!/\/Type\s*\/Page\b/.test(ob) || /\/Type\s*\/Pages\b/.test(ob)) continue;
+      var single = /\/Contents\s+(\d+)\s+0\s+R/.exec(ob);
+      if(single) streams.push([single[1]]);
+      else {
+        var arr = /\/Contents\s*\[([^\]]+)\]/.exec(ob);
+        if(arr){
+          var ids = [], r2 = /(\d+)\s+0\s+R/g, rm2;
+          while((rm2 = r2.exec(arr[1])) !== null) ids.push(rm2[1]);
+          if(ids.length) streams.push(ids);
+        }
+      }
+    }
+    var allLines = [];
+    function parseStreamText(content){
+      var items = [], curFont = null, tx = 0, ty = 0;
+      var btRe = /BT([\s\S]*?)ET/g, bt;
+      while((bt = btRe.exec(content)) !== null){
+        tx = 0; ty = 0;
+        var tokRe = /\/([A-Za-z0-9_+-]+)\s+[\d.-]+\s+Tf|([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+Tm|([\d.-]+)\s+([\d.-]+)\s+T[dD]|\[([^\]]*)\]\s*TJ|<([0-9A-Fa-f\s]+)>\s*Tj|\(((?:\\.|[^\\()])*)\)\s*Tj/g, tk;
+        while((tk = tokRe.exec(bt[1])) !== null){
+          if(tk[1]) curFont = aliasMap[tk[1]] || null;
+          else if(tk[6] !== undefined){ tx = parseFloat(tk[6]); ty = parseFloat(tk[7]); }
+          else if(tk[8] !== undefined){ tx += parseFloat(tk[8]); ty += parseFloat(tk[9]); }
+          else if(tk[10] !== undefined){
+            var s = '', arrRe = /<([0-9A-Fa-f\s]+)>|\(((?:\\.|[^\\()])*)\)/g, am;
+            while((am = arrRe.exec(tk[10])) !== null){
+              if(am[1]) s += pdfDecodeHex(am[1], curFont);
+              else if(am[2] !== undefined) s += pdfDecodeLit(am[2], curFont);
+            }
+            if(s.trim()) items.push({ x: tx, y: ty, text: s });
+          } else if(tk[11]){
+            var sh = pdfDecodeHex(tk[11], curFont);
+            if(sh.trim()) items.push({ x: tx, y: ty, text: sh });
+          } else if(tk[12] !== undefined){
+            var sl2 = pdfDecodeLit(tk[12], curFont);
+            if(sl2.trim()) items.push({ x: tx, y: ty, text: sl2 });
+          }
+        }
+      }
+      var rows = [];
+      items.forEach(function(it){
+        var row = rows.find(function(r){ return Math.abs(r.y - it.y) <= 4; });
+        if(!row){ row = { y: it.y, items: [] }; rows.push(row); }
+        row.items.push(it);
+      });
+      // Detect Skia/Chrome inverted Y vs standard PDF bottom-up Y
+      var looksFlipped = /Skia\/PDF|Chrome|Chromium/i.test(raw);
+      rows.sort(function(a,b){ return looksFlipped ? (a.y - b.y) : (b.y - a.y); });
+      rows.forEach(function(r){
+        r.items.sort(function(a,b){ return a.x - b.x; });
+        var line = '';
+        if(r.items.length){
+          line = r.items[0].text;
+          var prevEnd = r.items[0].x + Math.max(5.8, r.items[0].text.length * 5.6);
+          for(var ri=1; ri<r.items.length; ri++){
+            var cur = r.items[ri];
+            var gap = cur.x - prevEnd;
+            line += (gap > 4.5 ? ' ' : '') + cur.text;
+            prevEnd = Math.max(prevEnd, cur.x + Math.max(5.8, cur.text.length * 5.6));
+          }
+        }
+        line = line.replace(/\s+/g, ' ').trim();
+        if(line) allLines.push(line);
+      });
+    }
+    if(streams.length){
+      for(var si=0; si<streams.length; si++){
+        var comb = '';
+        for(var cj=0; cj<streams[si].length; cj++){
+          var b = await getStream(streams[si][cj]);
+          if(b) comb += '\n' + pdfBytesToLatin1(b);
+        }
+        if(comb) parseStreamText(comb);
+      }
+    } else {
+      for(var oi4=0; oi4<objIds.length; oi4++){
+        var b2 = await getStream(objIds[oi4]);
+        if(!b2) continue;
+        var t2 = pdfBytesToLatin1(b2);
+        if(t2.indexOf('BT') !== -1 && (t2.indexOf('Tj') !== -1 || t2.indexOf('TJ') !== -1)) parseStreamText(t2);
+      }
+    }
+    return allLines.join('\n');
+  }
+
+  function loadPdfJsScript(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function(resolve, reject){
+      var sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = function(){
+        if(window.pdfjsLib){
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        } else reject(new Error('pdf.js missing'));
+      };
+      sc.onerror = function(){ reject(new Error('Αδυναμία φόρτωσης PDF.js')); };
+      document.head.appendChild(sc);
+    });
+  }
+  async function extractPdfViaPdfJs(arrayBuffer, statusEl){
+    var pdfjsLib = await loadPdfJsScript();
+    var doc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+    var maxPages = Math.min(doc.numPages, 4);
+    var allLines = [];
+    for(var p=1; p<=maxPages; p++){
+      var page = await doc.getPage(p);
+      var tc = await page.getTextContent();
+      var rows = [];
+      (tc.items || []).forEach(function(it){
+        var str = String(it.str || '').trim();
+        if(!str) return;
+        var y = (it.transform && it.transform.length >= 6) ? it.transform[5] : 0;
+        var x = (it.transform && it.transform.length >= 5) ? it.transform[4] : 0;
+        var row = rows.find(function(r){ return Math.abs(r.y - y) <= 4; });
+        if(!row){ row = { y: y, items: [] }; rows.push(row); }
+        row.items.push({ x: x, text: str });
+      });
+      rows.sort(function(a,b){ return b.y - a.y; });
+      rows.forEach(function(r){
+        r.items.sort(function(a,b){ return a.x - b.x; });
+        allLines.push(r.items.map(function(i){ return i.text; }).join(' ').replace(/\s+/g,' ').trim());
+      });
+    }
+    var txt = allLines.join('\n').trim();
+    if(txt.length >= 15) return { text: txt, method: 'pdfjs_text' };
+
+    // Scanned image PDF fallback -> render page 1 to canvas & run Tesseract OCR
+    if(statusEl) statusEl.textContent = '⏳ Σκαναρισμένο PDF — ανάγνωση εικόνας (OCR)...';
+    var page1 = await doc.getPage(1);
+    var vp = page1.getViewport({ scale: 2.0 });
+    var canvas = document.createElement('canvas');
+    canvas.width = vp.width; canvas.height = vp.height;
+    await page1.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    var T = await loadTesseractScript();
+    var ocrRes = await T.recognize(canvas.toDataURL('image/png'), 'ell+eng');
+    return { text: (ocrRes && ocrRes.data && ocrRes.data.text) || '', method: 'pdfjs_ocr' };
   }
   function loadJsQrScript(){
     if(window.jsQR) return Promise.resolve(window.jsQR);
@@ -1342,6 +1644,65 @@
       stopQrCamera();
       statusEl.textContent = '⚠️ Δεν δόθηκε πρόσβαση στην κάμερα — δοκίμασε «📷 Φωτό (OCR)».';
     }
+  };
+
+  document.getElementById('scanPdfBtn').onclick = function(){
+    stopQrCamera();
+    document.getElementById('receiptPdfInput').click();
+  };
+  document.getElementById('receiptPdfInput').onchange = async function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    var statusEl = document.getElementById('receiptScanStatus');
+    statusEl.textContent = '⏳ Ανάγνωση PDF απόδειξης «' + file.name + '»...';
+    try{
+      var ab = await file.arrayBuffer();
+      var raw = '';
+      var parsed = null;
+      // Stage 1: Instant 100% Offline Greek PDF decoder
+      try{
+        raw = await extractPdfTextOffline(ab);
+        if(raw && raw.trim().length >= 15) parsed = parseGreekReceiptText(raw);
+      }catch(e){}
+
+      // Stage 2: Automatic pdf.js fallback (Chrome/Safari Save-as-PDF, complex fonts, or scanned PDF -> OCR)
+      if((!parsed || !(parsed.total > 0)) && navigator.onLine !== false){
+        statusEl.textContent = '⏳ Βαθιά ανάγνωση PDF (PDF.js)...';
+        try{
+          var pjs = await extractPdfViaPdfJs(ab.slice(0), statusEl);
+          if(pjs && pjs.text && pjs.text.trim().length >= 10){
+            var p2 = parseGreekReceiptText(pjs.text);
+            if(!parsed || (p2.total > 0) || pjs.text.length > (raw || '').length){
+              raw = pjs.text;
+              parsed = p2;
+            }
+          }
+        }catch(e2){}
+      }
+
+      if(!parsed) parsed = parseGreekReceiptText(raw || '');
+      activeReceiptDraft = {
+        store: parsed.store,
+        storeType: parsed.storeType,
+        items: parsed.items,
+        rawText: raw || ''
+      };
+      if(parsed.date) document.getElementById('qDate').value = parsed.date;
+      if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
+      if(parsed.store && parsed.store !== 'Απόδειξη' && !document.getElementById('qNote').value.trim()){
+        document.getElementById('qNote').value = parsed.store;
+      }
+      if(parsed.storeType && parsed.storeType !== 'Λοιπά καταστήματα' && parsed.suggestedCat && getAllCategories().indexOf(parsed.suggestedCat) !== -1){
+        setActivePersonalCat(parsed.suggestedCat);
+      }
+      renderReceiptPreview();
+      statusEl.innerHTML = parsed.total > 0
+        ? '✅ <strong>Διαβάστηκε PDF απόδειξης!</strong> Ποσό: <strong>' + fmt(parsed.total) + '</strong>' + (parsed.store && parsed.store !== 'Απόδειξη' ? ' · ' + esc(parsed.store) : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — έλεγξε &amp; πάτησε Αποθήκευση.'
+        : '⚠️ Διαβάστηκε το PDF αλλά δεν εντοπίστηκε καθαρά το Σύνολο — συμπλήρωσε το ποσό ή άνοιξε «Προβολή κειμένου απόδειξης».';
+    }catch(err){
+      statusEl.textContent = '⚠️ Σφάλμα ανάγνωσης PDF: ' + (err && err.message ? err.message : 'δοκίμασε ξανά ή «📷 Φωτό (OCR)».');
+    }
+    ev.target.value = '';
   };
 
   document.getElementById('scanReceiptBtn').onclick = function(){
@@ -2131,7 +2492,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.8 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.9 (συνδέσου στο Cloud)', false);
     }
   });
 
