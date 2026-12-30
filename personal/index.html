@@ -153,7 +153,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.12</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.13</small>
     </div>
   </div>
   <nav id="tabs">
@@ -413,7 +413,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.12</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.13</div>
     </div>
 
     <div class="card no-print">
@@ -528,7 +528,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.12</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.13</strong></span>
   <span>Τελευταία ενημέρωση: <strong>30/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -954,34 +954,58 @@
   if(!Array.isArray(state.items)) state.items = [];
   if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
   if(!Array.isArray(state.categories) || !state.categories.length) state.categories = DEFAULT_CATS.slice();
+  function isSupermarketAlias(name){
+    var n = stripGrAccents(name).replace(/\s+/g, '');
+    return n === 'σουπερμαρκετ' || n === 'supermarket' || n === 's/m' || n === 'σουπερμαρκετσ';
+  }
   function isProtectedCategory(cat){
     var n = normText(cat);
     if(!n) return false;
+    if(isSupermarketAlias(cat) && cat !== 'Σούπερ μάρκετ') return false;
     if(DEFAULT_CATS.some(function(c){ return normText(c) === n; })) return true;
     var locked = Array.isArray(state && state.lockedCategories) ? state.lockedCategories : [];
     return locked.some(function(c){ return normText(c) === n; });
   }
   function ensureCoreCategories(){
     var changed = false;
-    // 1. Ensure Σούπερ μάρκετ exists and is ALWAYS 1st (index 0)
-    var smIdx = state.categories.findIndex(function(c){ return normText(c) === 'σούπερ μάρκετ' || normText(c) === 'super market'; });
+    var nowTs = Date.now();
+    // 0. Deduplicate any extra "Super market" / "Σουπερ μαρκετ" variant without icon -> merge into canonical 'Σούπερ μάρκετ'
+    var hadDupSm = state.categories.some(function(c){ return isSupermarketAlias(c) && c !== 'Σούπερ μάρκετ'; });
+    if(hadDupSm){
+      state.categories = state.categories.filter(function(c){ return !(isSupermarketAlias(c) && c !== 'Σούπερ μάρκετ'); });
+      changed = true;
+    }
+    if(Array.isArray(state.lockedCategories)){
+      var prevLen = state.lockedCategories.length;
+      state.lockedCategories = state.lockedCategories.filter(function(c){ return !(isSupermarketAlias(c) && c !== 'Σούπερ μάρκετ'); });
+      if(state.lockedCategories.length !== prevLen) changed = true;
+    }
+    (state.items || []).forEach(function(it){
+      if(it && it.category && isSupermarketAlias(it.category) && it.category !== 'Σούπερ μάρκετ'){
+        it.category = 'Σούπερ μάρκετ';
+        it.updatedAt = nowTs;
+        changed = true;
+      }
+    });
+    // 1. Ensure canonical 'Σούπερ μάρκετ' (🛒) exists and is ALWAYS 1st (index 0)
+    var smIdx = state.categories.indexOf('Σούπερ μάρκετ');
     if(smIdx === -1){
       state.categories.unshift('Σούπερ μάρκετ');
       changed = true;
     } else if(smIdx > 0){
-      var smName = state.categories.splice(smIdx, 1)[0];
-      state.categories.unshift(smName);
+      state.categories.splice(smIdx, 1);
+      state.categories.unshift('Σούπερ μάρκετ');
       changed = true;
     }
     // 2. Ensure Κρεοπωλείο exists right after Σούπερ μάρκετ (index 1)
-    var krIdx = state.categories.findIndex(function(c){ return /κρεοπωλ|κρεωπωλ/.test(normText(c)); });
+    var krIdx = state.categories.findIndex(function(c){ return /κρεοπωλ|κρεωπωλ/.test(stripGrAccents(c)); });
     if(krIdx === -1){
       state.categories.splice(1, 0, 'Κρεοπωλείο');
       changed = true;
     }
     // 3. Ensure all core DEFAULT_CATS exist & snapshot all currently existing categories as locked (undeletable!)
     DEFAULT_CATS.forEach(function(dc){
-      if(!state.categories.some(function(c){ return normText(c) === normText(dc); })){
+      if(!state.categories.some(function(c){ return stripGrAccents(c) === stripGrAccents(dc); })){
         state.categories.push(dc);
         changed = true;
       }
@@ -998,7 +1022,8 @@
       });
     }
     if(!state.v110CatsAdded){ state.v110CatsAdded = true; changed = true; }
-    if(changed){ state.categoriesUpdatedAt = Date.now(); }
+    if(!state.v113SmDeduped){ state.v113SmDeduped = true; changed = true; }
+    if(changed){ state.categoriesUpdatedAt = nowTs; }
   }
   ensureCoreCategories();
   if(typeof state.categoriesUpdatedAt !== 'number') state.categoriesUpdatedAt = 0;
@@ -1060,7 +1085,7 @@
         if(!lm || (Number(rm && rm.updatedAt)||0) > (Number(lm.updatedAt)||0)) state.yearMeta[y] = rm;
       });
     }
-    var hadV110Remote = !!(remote && remote.v110CatsAdded);
+    var hadV113Remote = !!(remote && remote.v113SmDeduped);
     if(Array.isArray(remote.lockedCategories) && remote.lockedCategories.length){
       state.lockedCategories = Array.from(new Set((state.lockedCategories || []).concat(remote.lockedCategories)));
     }
@@ -1073,7 +1098,7 @@
     }
     var prevOrder = state.categories.join('|');
     ensureCoreCategories();
-    if(!hadV110Remote || state.categories.join('|') !== prevOrder){
+    if(!hadV113Remote || state.categories.join('|') !== prevOrder){
       save();
       return;
     }
@@ -2528,6 +2553,7 @@
         lockedCategories: s.lockedCategories || [],
         categoriesUpdatedAt: Number(s.categoriesUpdatedAt) || 0,
         v110CatsAdded: !!s.v110CatsAdded,
+        v113SmDeduped: !!s.v113SmDeduped,
         deletedIds: s.deletedIds || [],
         yearMeta: s.yearMeta || {},
         updatedAt: Date.now()
@@ -2629,7 +2655,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.12 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.13 (συνδέσου στο Cloud)', false);
     }
   });
 
