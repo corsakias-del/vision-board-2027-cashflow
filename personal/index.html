@@ -153,7 +153,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.11</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.12</small>
     </div>
   </div>
   <nav id="tabs">
@@ -310,15 +310,16 @@
     </div>
 
     <div class="grid" id="analysisKpis" style="margin-bottom:12px"></div>
+    <div id="analysisAuditBox" style="margin-bottom:12px"></div>
 
     <div class="grid-2" style="margin-bottom:12px">
       <div class="card" style="margin:0">
-        <h3>Ανά Κατηγορία Αγαθών</h3>
-        <div id="analysisGoodsDonut"></div>
+        <h3>Ανά Κατηγορία Εξόδων</h3>
+        <div id="analysisExpCatDonut"></div>
         <div class="table-wrap" style="margin-top:8px">
           <table>
-            <thead><tr><th class="rn">#</th><th>Κατηγορία Αγαθών</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
-            <tbody id="analysisGoodsBody"></tbody>
+            <thead><tr><th class="rn">#</th><th>Κατηγορία Εξόδων</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
+            <tbody id="analysisExpCatBody"></tbody>
           </table>
         </div>
       </div>
@@ -327,17 +328,18 @@
           <h3>Ανά Τύπο Καταστήματος</h3>
           <div class="table-wrap" style="margin-top:6px">
             <table>
-              <thead><tr><th class="rn">#</th><th>Τύπος Καταστήματος</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th></tr></thead>
+              <thead><tr><th class="rn">#</th><th>Τύπος Καταστήματος</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
               <tbody id="analysisStoreBody"></tbody>
             </table>
           </div>
         </div>
         <div class="card" style="margin:0">
-          <h3>Ανά Κατηγορία Εξόδων</h3>
+          <h3>Ανά Κατηγορία Αγαθών</h3>
+          <div id="analysisGoodsDonut"></div>
           <div class="table-wrap" style="margin-top:6px">
             <table>
-              <thead><tr><th class="rn">#</th><th>Κατηγορία Εξόδων</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th></tr></thead>
-              <tbody id="analysisExpCatBody"></tbody>
+              <thead><tr><th class="rn">#</th><th>Κατηγορία Αγαθών</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
+              <tbody id="analysisGoodsBody"></tbody>
             </table>
           </div>
         </div>
@@ -411,7 +413,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.11</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.12</div>
     </div>
 
     <div class="card no-print">
@@ -526,7 +528,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.11</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.12</strong></span>
   <span>Τελευταία ενημέρωση: <strong>30/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -591,6 +593,9 @@
     'Ένδυση / Υπόδηση',
     'Οικιακός Εξοπλισμός',
     'Υπηρεσίες / ΔΕΚΟ',
+    'Σπίτι / Ενοίκιο',
+    'Εκπαίδευση / Δραστηριότητες',
+    'Όχημα / Συνεργείο',
     'Λοιπά καταστήματα'
   ];
   var STORE_TO_EXP_CAT = {
@@ -601,20 +606,23 @@
     'Καφέ / Εστίαση':'Καφές / Έξοδοι',
     'Ένδυση / Υπόδηση':'Ένδυση',
     'Οικιακός Εξοπλισμός':'Εξοπλισμός σπιτιού',
-    'Υπηρεσίες / ΔΕΚΟ':'Λογαριασμοί σπιτιού'
+    'Υπηρεσίες / ΔΕΚΟ':'Λογαριασμοί σπιτιού',
+    'Σπίτι / Ενοίκιο':'Ενοίκιο / Δόσεις',
+    'Εκπαίδευση / Δραστηριότητες':'Φροντιστήρια / Δραστηριότητες',
+    'Όχημα / Συνεργείο':'Ιδιωτικό όχημα'
   };
   var EXP_CAT_TO_DEFAULTS = {
     'Σούπερ μάρκετ':{ storeType:'Σούπερ μάρκετ', goodsCat:'Τρόφιμα & Ποτά' },
     'Κρεοπωλείο':{ storeType:'Κρεοπωλείο', goodsCat:'Τρόφιμα & Ποτά' },
     'Λογαριασμοί σπιτιού':{ storeType:'Υπηρεσίες / ΔΕΚΟ', goodsCat:'Λογαριασμοί & Σπίτι' },
-    'Ενοίκιο / Δόσεις':{ storeType:'Υπηρεσίες / ΔΕΚΟ', goodsCat:'Λογαριασμοί & Σπίτι' },
+    'Ενοίκιο / Δόσεις':{ storeType:'Σπίτι / Ενοίκιο', goodsCat:'Λογαριασμοί & Σπίτι' },
     'Κάρτες':{ storeType:'Λοιπά καταστήματα', goodsCat:'Λοιπά αγαθά' },
     'Καύσιμα':{ storeType:'Πρατήριο / Καύσιμα', goodsCat:'Καύσιμα & Όχημα' },
-    'Φροντιστήρια / Δραστηριότητες':{ storeType:'Υπηρεσίες / ΔΕΚΟ', goodsCat:'Εκπαίδευση & Δραστηριότητες' },
+    'Φροντιστήρια / Δραστηριότητες':{ storeType:'Εκπαίδευση / Δραστηριότητες', goodsCat:'Εκπαίδευση & Δραστηριότητες' },
     'Εξοπλισμός σπιτιού':{ storeType:'Οικιακός Εξοπλισμός', goodsCat:'Τεχνολογία & Εξοπλισμός' },
     'Καφές / Έξοδοι':{ storeType:'Καφέ / Εστίαση', goodsCat:'Καφέ / Εστίαση' },
     'Υγεία':{ storeType:'Φαρμακείο / Υγεία', goodsCat:'Υγεία & Φαρμακείο' },
-    'Ιδιωτικό όχημα':{ storeType:'Πρατήριο / Καύσιμα', goodsCat:'Καύσιμα & Όχημα' },
+    'Ιδιωτικό όχημα':{ storeType:'Όχημα / Συνεργείο', goodsCat:'Καύσιμα & Όχημα' },
     'Ένδυση':{ storeType:'Ένδυση / Υπόδηση', goodsCat:'Ένδυση & Υπόδηση' },
     'Ταξίδια':{ storeType:'Λοιπά καταστήματα', goodsCat:'Λοιπά αγαθά' },
     'Απρόοπτα':{ storeType:'Λοιπά καταστήματα', goodsCat:'Λοιπά αγαθά' }
@@ -845,6 +853,7 @@
     var items = [];
     // Accent-stripped regexes so BOTH uppercase "ΣΥΝΟΛΟ" and accented lowercase "Σύνολο / Πληρωτέο / Κάρτα / Φ.Π.Α." always match!
     var strongTotalRe = /(συνολ|πληρωτε|τελικ|total|συν\.?\s*αξ|γεν\.?\s*συν|μεικτ|μικτη\s*αξ|αξια\s*παραστατ|ποσο\s*πληρωμ|πληρωτεο)/;
+    var nonEuroTotalSkipRe = /(ποσοτητ|ειδων|τεμαχ|ποντ|point|βαρ|κιλ|\bkg\b|εκπτωσ|φ\.?π\.?α|καθαρη\s*αξ|υποσυνολ)/;
     var subTotalSkipRe = /(υποσυνολ|καθαρη\s*αξ|προ\s*φ\.?π\.?α|αξια\s*φ\.?π\.?α|φ\.?π\.?α\s*\d)/;
     var payLineRe = /(μετρητ|καρτα|χρεωστικ|πιστωτ|visa|mastercard|maestro|\bpos\b|ευρω|\beur\b|πληρωμ|εξοφλησ|iris)/;
     var skipItemRegex = /(α\.?φ\.?μ|φ\.?π\.?α|\bvat\b|ρεστα|change|καρτα|μετρητ|αξια|συνολ|υποσυνολ|πληρωτ|τελικ|total|υπολοιπ|εκπτωσ|αρ\.|τηλ|ημ\/?ν|ωρα|ταμειακ|mark|uid|\bqr\b|ηλεκτρον|κωδ\.|πληρωμ|ευχαριστ|συντελ|καθαρ|μεικτ|μικτ|ποσο|ευρω|\beur\b|https?:\/\/)/;
@@ -856,7 +865,10 @@
       var lnNorm = stripGrAccents(ln);
       var matches = ln.match(numTokenRe) || [];
       var lastVal = matches.length ? parseReceiptNum(matches[matches.length - 1]) : NaN;
-      // Ignore VAT/Net subtotals when hunting for the final gross total
+      // Ignore VAT/Net/Points/Quantity subtotals when hunting for the final gross Euro total
+      if(nonEuroTotalSkipRe.test(lnNorm) && !/πληρωτε|τελικ\w*\s*(?:ποσ|συν|αξ)|μεικτ/.test(lnNorm)){
+        continue;
+      }
       if(subTotalSkipRe.test(lnNorm) && !/συνολικ|τελικ|πληρωτε|μεικτ/.test(lnNorm)){
         continue;
       }
@@ -942,16 +954,48 @@
   if(!Array.isArray(state.items)) state.items = [];
   if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
   if(!Array.isArray(state.categories) || !state.categories.length) state.categories = DEFAULT_CATS.slice();
+  function isProtectedCategory(cat){
+    var n = normText(cat);
+    if(!n) return false;
+    if(DEFAULT_CATS.some(function(c){ return normText(c) === n; })) return true;
+    var locked = Array.isArray(state && state.lockedCategories) ? state.lockedCategories : [];
+    return locked.some(function(c){ return normText(c) === n; });
+  }
   function ensureCoreCategories(){
     var changed = false;
-    if(!state.categories.some(function(c){ return normText(c) === 'σούπερ μάρκετ' || normText(c) === 'super market'; })){
+    // 1. Ensure Σούπερ μάρκετ exists and is ALWAYS 1st (index 0)
+    var smIdx = state.categories.findIndex(function(c){ return normText(c) === 'σούπερ μάρκετ' || normText(c) === 'super market'; });
+    if(smIdx === -1){
       state.categories.unshift('Σούπερ μάρκετ');
       changed = true;
-    }
-    if(!state.v110CatsAdded && !state.categories.some(function(c){ return /κρεοπωλ|κρεωπωλ/.test(normText(c)); })){
-      var smIdx = state.categories.findIndex(function(c){ return normText(c) === 'σούπερ μάρκετ' || normText(c) === 'super market'; });
-      state.categories.splice(smIdx >= 0 ? smIdx + 1 : 1, 0, 'Κρεοπωλείο');
+    } else if(smIdx > 0){
+      var smName = state.categories.splice(smIdx, 1)[0];
+      state.categories.unshift(smName);
       changed = true;
+    }
+    // 2. Ensure Κρεοπωλείο exists right after Σούπερ μάρκετ (index 1)
+    var krIdx = state.categories.findIndex(function(c){ return /κρεοπωλ|κρεωπωλ/.test(normText(c)); });
+    if(krIdx === -1){
+      state.categories.splice(1, 0, 'Κρεοπωλείο');
+      changed = true;
+    }
+    // 3. Ensure all core DEFAULT_CATS exist & snapshot all currently existing categories as locked (undeletable!)
+    DEFAULT_CATS.forEach(function(dc){
+      if(!state.categories.some(function(c){ return normText(c) === normText(dc); })){
+        state.categories.push(dc);
+        changed = true;
+      }
+    });
+    if(!Array.isArray(state.lockedCategories) || !state.lockedCategories.length){
+      state.lockedCategories = Array.from(new Set(DEFAULT_CATS.concat(state.categories)));
+      changed = true;
+    } else {
+      DEFAULT_CATS.forEach(function(dc){
+        if(!state.lockedCategories.some(function(c){ return normText(c) === normText(dc); })){
+          state.lockedCategories.push(dc);
+          changed = true;
+        }
+      });
     }
     if(!state.v110CatsAdded){ state.v110CatsAdded = true; changed = true; }
     if(changed){ state.categoriesUpdatedAt = Date.now(); }
@@ -1017,6 +1061,9 @@
       });
     }
     var hadV110Remote = !!(remote && remote.v110CatsAdded);
+    if(Array.isArray(remote.lockedCategories) && remote.lockedCategories.length){
+      state.lockedCategories = Array.from(new Set((state.lockedCategories || []).concat(remote.lockedCategories)));
+    }
     if(Array.isArray(remote.categories) && remote.categories.length){
       var remCatTs = Number(remote.categoriesUpdatedAt) || 0;
       if(!state.pendingSync || remCatTs >= (state.categoriesUpdatedAt || 0)){
@@ -1024,9 +1071,9 @@
         if(remCatTs) state.categoriesUpdatedAt = remCatTs;
       }
     }
-    if(!hadV110Remote){
-      state.v110CatsAdded = false;
-      ensureCoreCategories();
+    var prevOrder = state.categories.join('|');
+    ensureCoreCategories();
+    if(!hadV110Remote || state.categories.join('|') !== prevOrder){
       save();
       return;
     }
@@ -1725,10 +1772,10 @@
       var ab = await file.arrayBuffer();
       var raw = '';
       var parsed = null;
-      // Stage 1: Instant 100% Offline Greek PDF decoder
+      // Stage 1: Instant 100% Offline Greek PDF decoder (STRICT ΣΥΝΟΛΟ ONLY — NEVER sum items!)
       try{
         raw = await extractPdfTextOffline(ab);
-        if(raw && raw.trim().length >= 15) parsed = parseGreekReceiptText(raw);
+        if(raw && raw.trim().length >= 15) parsed = parseGreekReceiptText(raw, { strictTotalOnly: true });
       }catch(e){}
 
       // Stage 2: Automatic pdf.js fallback (Chrome/Safari Save-as-PDF, complex fonts, or scanned PDF -> OCR)
@@ -1737,7 +1784,7 @@
         try{
           var pjs = await extractPdfViaPdfJs(ab.slice(0), statusEl);
           if(pjs && pjs.text && pjs.text.trim().length >= 10){
-            var p2 = parseGreekReceiptText(pjs.text);
+            var p2 = parseGreekReceiptText(pjs.text, { strictTotalOnly: true });
             if(!parsed || (p2.total > 0) || pjs.text.length > (raw || '').length){
               raw = pjs.text;
               parsed = p2;
@@ -1746,26 +1793,19 @@
         }catch(e2){}
       }
 
-      if(!parsed) parsed = parseGreekReceiptText(raw || '');
-      activeReceiptDraft = {
-        store: parsed.store,
-        storeType: parsed.storeType,
-        items: parsed.items,
-        rawText: raw || ''
-      };
+      if(!parsed) parsed = parseGreekReceiptText(raw || '', { strictTotalOnly: true });
+      // Keep ONLY the ΣΥΝΟΛΟ amount (+ payment method & date) — NEVER sum individual items or open items box!
+      activeReceiptDraft = null;
+      renderReceiptPreview();
       if(parsed.date) document.getElementById('qDate').value = parsed.date;
       if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
       if(parsed.paymentMethod) setActiveMethod(parsed.paymentMethod);
-      if(parsed.store && parsed.store !== 'Απόδειξη' && !document.getElementById('qNote').value.trim()){
-        document.getElementById('qNote').value = parsed.store;
-      }
-      if(parsed.storeType && parsed.storeType !== 'Λοιπά καταστήματα' && parsed.suggestedCat && getAllCategories().indexOf(parsed.suggestedCat) !== -1){
-        setActivePersonalCat(parsed.suggestedCat);
-      }
-      renderReceiptPreview();
-      statusEl.innerHTML = parsed.total > 0
-        ? '✅ <strong>Διαβάστηκε PDF απόδειξης!</strong> Ποσό: <strong>' + fmt(parsed.total) + '</strong>' + (parsed.paymentMethod ? ' · ' + esc(parsed.paymentMethod) : '') + (parsed.store && parsed.store !== 'Απόδειξη' ? ' · ' + esc(parsed.store) : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — έλεγξε &amp; πάτησε Αποθήκευση.'
-        : '⚠️ Διαβάστηκε το PDF αλλά δεν εντοπίστηκε καθαρά το Σύνολο — συμπλήρωσε το ποσό ή άνοιξε «Προβολή κειμένου απόδειξης».';
+      var pdfRawToggle = (raw || '').trim()
+        ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:11px;opacity:.8">Προβολή κειμένου PDF</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:120px;overflow:auto;background:var(--panel);padding:6px;border-radius:6px;margin:4px 0 0">' + esc(raw) + '</pre></details>'
+        : '';
+      statusEl.innerHTML = (parsed.total > 0
+        ? '✅ <strong>PDF ΣΥΝΟΛΟ: ' + fmt(parsed.total) + '</strong>' + (parsed.paymentMethod ? ' · Τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>' : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — επίλεξε κατηγορία &amp; πάτησε Αποθήκευση.'
+        : '⚠️ Δεν εντοπίστηκε καθαρά η γραμμή <strong>ΣΥΝΟΛΟ</strong> στο PDF' + (parsed.paymentMethod ? ' (τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>)' : '') + ' — συμπλήρωσε το ποσό χειροκίνητα.') + pdfRawToggle;
     }catch(err){
       statusEl.textContent = '⚠️ Σφάλμα ανάγνωσης PDF: ' + (err && err.message ? err.message : 'δοκίμασε ξανά ή «📷 Φωτό (OCR)».');
     }
@@ -1970,6 +2010,10 @@
       flash('bycatToast', 'Η κατηγορία μετονομάστηκε σε «' + trimmed + '».');
     } else if(act === 'del-cat'){
       var delC = btn.getAttribute('data-cat');
+      if(isProtectedCategory(delC)){
+        flash('bycatToast', '🔒 Η βασική κατηγορία «' + delC + '» είναι προστατευμένη και δεν μπορεί να διαγραφεί.');
+        return;
+      }
       var cnt = state.items.filter(function(it){ return it.category === delC; }).length;
       if(cnt > 0){
         if(!window.confirm('Η κατηγορία «' + delC + '» έχει ' + cnt + ' καταχωρήσεις. Να μεταφερθούν στην «Απρόοπτα» και να αφαιρεθεί η κατηγορία;')) return;
@@ -2119,14 +2163,15 @@
               return '<tr><td class="rn">'+(i+1)+'</td><td style="white-space:nowrap">'+esc(x.date)+'</td><td><span class="badge">'+esc(x.method||'—')+'</span>'+(x.entryType==='lump'?' <span class="badge teal">συγκ.</span>':'')+(x.addedBy?' <span class="badge">'+esc(x.addedBy)+'</span>':'')+(x.note?' <span class="sub">'+esc(x.note)+'</span>':'')+'</td><td class="num bad"><strong>'+fmt(x.amount)+'</strong></td><td style="width:52px"><div class="actions-cell"><button type="button" class="ghost" title="Επεξεργασία" data-act="edit" data-id="'+esc(x.id)+'">✏️</button><button type="button" class="ghost danger" title="Διαγραφή" data-act="del" data-id="'+esc(x.id)+'">×</button></div></td></tr>';
             }).join('') + '</tbody></table></div>'
           : '<div class="sub" style="margin-top:6px">Χωρίς καταχωρήσεις σε αυτή την περίοδο.</div>';
+        var isLocked = isProtectedCategory(cat);
         return '<div class="card" style="padding:12px 14px">'+
           '<div class="row" style="justify-content:space-between">'+
-            '<div class="row"><strong>'+esc(catLabel(cat))+'</strong> <span class="badge">'+rows.length+'</span></div>'+
+            '<div class="row"><strong>'+esc(catLabel(cat))+'</strong> <span class="badge">'+rows.length+'</span>'+(isLocked?' <span title="Προστατευμένη βασική κατηγορία" style="font-size:11px;opacity:.65">🔒</span>':'')+'</div>'+
             '<div class="row">'+
               '<strong class="bad" style="font-variant-numeric:tabular-nums">'+fmt(sum)+'</strong>'+
               '<button type="button" class="mini" title="Προσθήκη εξόδου εδώ" data-act="quick-cat" data-cat="'+esc(cat)+'">+</button>'+
               '<button type="button" class="ghost" title="Μετονομασία κατηγορίας" data-act="ren-cat" data-cat="'+esc(cat)+'">✏️</button>'+
-              '<button type="button" class="ghost danger" title="Διαγραφή κατηγορίας" data-act="del-cat" data-cat="'+esc(cat)+'">×</button>'+
+              (isLocked ? '' : '<button type="button" class="ghost danger" title="Διαγραφή κατηγορίας" data-act="del-cat" data-cat="'+esc(cat)+'">×</button>')+
             '</div>'+
           '</div>'+
           rowsHtml +
@@ -2236,18 +2281,23 @@
 
     var goodsMap = {}, storeMap = {}, expCatAnMap = {};
     var anReceipts = [], anTotalSum = 0, manualCount = 0;
+    var auditIssues = [];
+    var knownCatsSet = new Set(getAllCategories().map(normText));
     anBase.forEach(function(x){
       var hasRc = !!(x.receipt && typeof x.receipt === 'object');
       var amt = Number(x.amount)||0;
       var stType, storeName, rowMatchQ = false;
+      var expDef = EXP_CAT_TO_DEFAULTS[x.category || ''];
+      if(!x.category || !knownCatsSet.has(normText(x.category))){
+        auditIssues.push({ id: x.id, date: x.date, amt: amt, reason: 'Χωρίς έγκυρη κατηγορία εξόδου («' + (x.category || 'κενό') + '»)' });
+      }
       if(hasRc){
-        stType = x.receipt.storeType || 'Λοιπά καταστήματα';
+        stType = x.receipt.storeType || (expDef ? expDef.storeType : 'Λοιπά καταστήματα');
         storeName = x.receipt.store || x.note || 'Απόδειξη';
-        // Guard against old v1.6 receipts misclassified as ΔΕΚΟ (e.g. from "νερό" in a cafe receipt)
-        var expDefRc = EXP_CAT_TO_DEFAULTS[x.category || ''];
-        if(stType === 'Υπηρεσίες / ΔΕΚΟ' && expDefRc && expDefRc.storeType !== 'Υπηρεσίες / ΔΕΚΟ' && expDefRc.storeType !== 'Λοιπά καταστήματα'){
-          if(!/δεη|dey|ευδαπ|δευα|υδρευσ|cosmote|vodafone|nova|wind|φυσικο αεριο/i.test(normText(storeName))){
-            stType = expDefRc.storeType;
+        // Always keep storeType aligned with explicit non-generic category unless it's clearly a utility bill
+        if(expDef && expDef.storeType !== 'Λοιπά καταστήματα' && stType !== expDef.storeType){
+          if(stType === 'Υπηρεσίες / ΔΕΚΟ' && !/δεη|dey|ευδαπ|δευα|υδρευσ|cosmote|vodafone|nova|wind|φυσικο αεριο/i.test(normText(storeName))){
+            stType = expDef.storeType;
           }
         }
         var rItems = Array.isArray(x.receipt.items) ? x.receipt.items : [];
@@ -2256,21 +2306,23 @@
         rowMatchQ = true;
         anReceipts.push(x);
         var itemsSum = rItems.reduce(function(s,ri){ return s + (Number(ri.amount)||0); }, 0);
-        if(rItems.length){
+        if(rItems.length && itemsSum > 0 && Math.abs(itemsSum - amt) <= Math.max(0.5, amt * 0.25)){
           rItems.forEach(function(ri){
             var gc = ri.goodsCat || 'Λοιπά αγαθά';
             var v = Number(ri.amount)||0;
             if(!goodsMap[gc]) goodsMap[gc] = { count:0, sum:0 };
             goodsMap[gc].count++; goodsMap[gc].sum += v;
           });
-          // Keep reconciliation exact if receipt total differs slightly from extracted line items
           var diffRc = amt - itemsSum;
           if(Math.abs(diffRc) > 0.01){
-            var dCat = 'Λοιπά αγαθά';
+            var dCat = (expDef && expDef.goodsCat) || 'Λοιπά αγαθά';
             if(!goodsMap[dCat]) goodsMap[dCat] = { count:0, sum:0 };
             goodsMap[dCat].sum += diffRc;
           }
         } else {
+          if(rItems.length && Math.abs(itemsSum - amt) > Math.max(0.5, amt * 0.25)){
+            auditIssues.push({ id: x.id, date: x.date, amt: amt, reason: 'Απόδειξη «' + storeName + '»: άθροισμα ειδών (' + fmt(itemsSum) + ') ≠ ποσό (' + fmt(amt) + ')' });
+          }
           var clFallback = classifyManualExpense(x);
           if(!goodsMap[clFallback.goodsCat]) goodsMap[clFallback.goodsCat] = { count:0, sum:0 };
           goodsMap[clFallback.goodsCat].count++; goodsMap[clFallback.goodsCat].sum += amt;
@@ -2300,10 +2352,36 @@
     var anKpisEl = document.getElementById('analysisKpis');
     if(anKpisEl){
       anKpisEl.innerHTML =
-        '<div class="card" style="margin:0"><div class="sub">Σύνολο Αναλυμένων</div><div class="kpi accent">'+fmt(anTotalSum)+'</div></div>'+
-        '<div class="card" style="margin:0"><div class="sub">🧾 Αποδείξεις</div><div class="kpi info">'+anReceipts.length+'</div></div>'+
-        '<div class="card" style="margin:0"><div class="sub">✍️ Χειροκίνητα</div><div class="kpi">'+manualCount+'</div></div>'+
+        '<div class="card" style="margin:0"><div class="sub">Σύνολο Εξόδων</div><div class="kpi accent">'+fmt(anTotalSum)+'</div></div>'+
+        '<div class="card" style="margin:0"><div class="sub">Κατηγορίες Εξόδων</div><div class="kpi info">'+Object.keys(expCatAnMap).length+'</div></div>'+
+        '<div class="card" style="margin:0"><div class="sub">🧾 Αποδείξεις</div><div class="kpi">'+anReceipts.length+'</div></div>'+
         '<div class="card" style="margin:0"><div class="sub">Τύποι Καταστημάτων</div><div class="kpi ok">'+Object.keys(storeMap).length+'</div></div>';
+    }
+
+    var sumExpCat = Object.keys(expCatAnMap).reduce(function(s,k){ return s + expCatAnMap[k].sum; }, 0);
+    var sumStore = Object.keys(storeMap).reduce(function(s,k){ return s + storeMap[k].sum; }, 0);
+    var sumGoods = Object.keys(goodsMap).reduce(function(s,k){ return s + Math.max(0, goodsMap[k].sum); }, 0);
+    var maxDiff = Math.max(Math.abs(anTotalSum - sumExpCat), Math.abs(anTotalSum - sumStore), Math.abs(anTotalSum - sumGoods));
+    var auditBox = document.getElementById('analysisAuditBox');
+    if(auditBox){
+      if(maxDiff <= 0.02 && auditIssues.length === 0){
+        auditBox.innerHTML = '<div class="callout" style="margin:0">✅ <strong>Έλεγχος Κατηγοριών &amp; Εξόδων:</strong> Πλήρης συμφωνία — Κατηγορίες Εξόδων (<strong>'+fmt(sumExpCat)+'</strong>) = Τύποι Καταστημάτων (<strong>'+fmt(sumStore)+'</strong>) = Αγαθά (<strong>'+fmt(sumGoods)+'</strong>).</div>';
+      } else {
+        var issHtml = auditIssues.slice(0, 6).map(function(is){
+          return '<div class="row" style="justify-content:space-between;margin-top:6px;font-size:12px"><span>• '+esc(is.date||'—')+': '+esc(is.reason)+'</span><button type="button" class="mini" data-act="edit" data-id="'+esc(is.id)+'">✏️ Έλεγχος</button></div>';
+        }).join('');
+        auditBox.innerHTML = '<div class="callout warn" style="margin:0">⚠️ <strong>Έλεγχος Κατηγοριών &amp; Εξόδων:</strong> '+(auditIssues.length ? ('Βρέθηκαν '+auditIssues.length+' εγγραφές για έλεγχο.') : ('Μικρή διαφορά στρογγυλοποίησης ('+fmt(maxDiff)+').'))+issHtml+'</div>';
+      }
+    }
+
+    var ecArr = Object.keys(expCatAnMap).map(function(k){ return { label:catLabel(k), rawLabel:k, count:expCatAnMap[k].count, value:expCatAnMap[k].sum }; }).sort(function(a,b){ return b.value - a.value; });
+    renderModernDonut('analysisExpCatDonut', ecArr);
+    var ecBody = document.getElementById('analysisExpCatBody');
+    if(ecBody){
+      ecBody.innerHTML = ecArr.length ? ecArr.map(function(r, i){
+        var p = anTotalSum > 0 ? (r.value/anTotalSum)*100 : 0;
+        return '<tr><td class="rn">'+(i+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.value)+'</td><td class="num sub">'+p.toFixed(1).replace('.',',')+'%</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="sub">Δεν υπάρχουν έξοδα στην επιλεγμένη περίοδο.</td></tr>';
     }
     var gArr = Object.keys(goodsMap).filter(function(k){ return goodsMap[k].sum > 0; }).map(function(k){ return { label:k, count:goodsMap[k].count, value:goodsMap[k].sum }; }).sort(function(a,b){ return b.value - a.value; });
     renderModernDonut('analysisGoodsDonut', gArr);
@@ -2318,15 +2396,9 @@
     var sBody = document.getElementById('analysisStoreBody');
     if(sBody){
       sBody.innerHTML = sArr.length ? sArr.map(function(r, i){
-        return '<tr><td class="rn">'+(i+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.value)+'</td></tr>';
-      }).join('') : '<tr><td colspan="4" class="sub">—</td></tr>';
-    }
-    var ecArr = Object.keys(expCatAnMap).map(function(k){ return { label:k, count:expCatAnMap[k].count, value:expCatAnMap[k].sum }; }).sort(function(a,b){ return b.value - a.value; });
-    var ecBody = document.getElementById('analysisExpCatBody');
-    if(ecBody){
-      ecBody.innerHTML = ecArr.length ? ecArr.map(function(r, i){
-        return '<tr><td class="rn">'+(i+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.value)+'</td></tr>';
-      }).join('') : '<tr><td colspan="4" class="sub">—</td></tr>';
+        var p = anTotalSum > 0 ? (r.value/anTotalSum)*100 : 0;
+        return '<tr><td class="rn">'+(i+1)+'</td><td><strong>'+esc(r.label)+'</strong></td><td class="num">'+r.count+'</td><td class="num bad">'+fmt(r.value)+'</td><td class="num sub">'+p.toFixed(1).replace('.',',')+'%</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="sub">—</td></tr>';
     }
     var rcCountEl = document.getElementById('receiptArchiveCount');
     if(rcCountEl) rcCountEl.textContent = anReceipts.length + ' ' + (anReceipts.length===1?'απόδειξη':'αποδείξεις');
@@ -2453,6 +2525,7 @@
       await setDoc(sharedPersRef(), {
         items: s.items || [],
         categories: s.categories || [],
+        lockedCategories: s.lockedCategories || [],
         categoriesUpdatedAt: Number(s.categoriesUpdatedAt) || 0,
         v110CatsAdded: !!s.v110CatsAdded,
         deletedIds: s.deletedIds || [],
@@ -2556,7 +2629,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.11 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.12 (συνδέσου στο Cloud)', false);
     }
   });
 
