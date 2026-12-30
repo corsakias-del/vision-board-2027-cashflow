@@ -153,7 +153,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.10</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.11</small>
     </div>
   </div>
   <nav id="tabs">
@@ -411,7 +411,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.10</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.11</div>
     </div>
 
     <div class="card no-print">
@@ -526,7 +526,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.10</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.11</strong></span>
   <span>Τελευταία ενημέρωση: <strong>30/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -785,9 +785,12 @@
     }
     return result;
   }
+  function stripGrAccents(s){
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
+  }
   function detectPaymentMethod(rawText){
-    var low = normText(rawText).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if(/\biris\b|\bιρις\b/.test(low)) return 'IRIS';
+    var low = stripGrAccents(rawText);
+    if(/\biris\b|\bιρισ\b/.test(low)) return 'IRIS';
     if(/καρτ|χρεωστικ|πιστωτ|visa|mastercard|maestro|amex|diners|\bpos\b|eft[\s\/-]?pos|contactless|apple pay|google pay|\bcard\b/.test(low)) return 'Κάρτα';
     if(/καταθεσ|μεταφορ|iban|εμβασμ/.test(low)) return 'Κατάθεση';
     if(/μετρητ|\bcash\b|ρεστα|\bchange\b/.test(low)) return 'Μετρητά';
@@ -804,7 +807,7 @@
       if(sm){
         var cand = (sm[1] || '').trim();
         if(!cand && s0 + 1 < lines.length) cand = lines[s0 + 1].trim();
-        if(cand && cand.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώΆΈΉΊΌΎΏ]/g,'').length >= 3 && !/αφμ|α\.?φ\.?μ/i.test(cand)){
+        if(cand && cand.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώΆΈΉΊΌΎΏ]/g,'').length >= 3 && !/α\.?φ\.?μ/i.test(stripGrAccents(cand))){
           store = cand;
           break;
         }
@@ -812,10 +815,11 @@
     }
     if(!store){
       for(var i=0; i<Math.min(10, lines.length); i++){
-        var ln = lines[i];
-        if(/αφμ|α\.?φ\.?μ|τηλ|διευθ|οδος|τ\.?κ|αρ\.? ?παρ|ημ\/?ν|date|ειδος|αποδειξ|ταμειακ|mydata|ααδε|aade|https?:\/\/|σελ[ιί]δα|ελληνικ[ηή]\s+δημοκρατ|τιμολ[οό]γιο|παραστατικ|προεπισκ/i.test(ln)) continue;
-        if(/^[\d\s\/.:,-]+$/.test(ln)) continue;
-        if(ln.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώΆΈΉΊΌΎΏ]/g,'').length >= 3){ store = ln; break; }
+        var ln0 = lines[i];
+        var ln0Norm = stripGrAccents(ln0);
+        if(/α\.?φ\.?μ|τηλ|διευθ|οδοσ|τ\.?κ|αρ\.? ?παρ|ημ\/?ν|date|ειδοσ|αποδειξ|ταμειακ|mydata|ααδε|aade|https?:\/\/|σελιδα|ελληνικη\s+δημοκρατ|τιμολογιο|παραστατικ|προεπισκ/.test(ln0Norm)) continue;
+        if(/^[\d\s\/.:,-]+$/.test(ln0)) continue;
+        if(ln0.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώΆΈΉΊΌΎΏ]/g,'').length >= 3){ store = ln0; break; }
       }
     }
     var storeType = detectStoreType(store + ' ' + lines.slice(0,14).join(' '));
@@ -839,17 +843,26 @@
     var total = 0;
     var payTotal = 0;
     var items = [];
-    var strongTotalRe = /(συνολ|πληρωτ|τελικ|total|συν\.?\s*αξ|γεν\.?\s*συν|μεικτ|μικτ[ηή]\s*αξ|αξ[ιί]α\s*παραστατ)/i;
-    var payLineRe = /(μετρητ|καρτα|χρεωστικ|πιστωτ|visa|mastercard|ευρω|eur\b|πληρωμ)/i;
-    var skipItemRegex = /(αφμ|φπα|vat|ρεστα|change|καρτα|μετρητ|αξια|συνολ|πληρωτ|τελικ|total|υπολοιπ|εκπτωσ|αρ\.|τηλ|ημ|ωρα|ταμειακ|mark|uid|qr|ηλεκτρον|κωδ\.|πληρωμ|ευχαριστ|ειδ\.?\s*φπα|συντελ|καθαρ|μεικτ|μικτ|https?:\/\/)/i;
+    // Accent-stripped regexes so BOTH uppercase "ΣΥΝΟΛΟ" and accented lowercase "Σύνολο / Πληρωτέο / Κάρτα / Φ.Π.Α." always match!
+    var strongTotalRe = /(συνολ|πληρωτε|τελικ|total|συν\.?\s*αξ|γεν\.?\s*συν|μεικτ|μικτη\s*αξ|αξια\s*παραστατ|ποσο\s*πληρωμ|πληρωτεο)/;
+    var subTotalSkipRe = /(υποσυνολ|καθαρη\s*αξ|προ\s*φ\.?π\.?α|αξια\s*φ\.?π\.?α|φ\.?π\.?α\s*\d)/;
+    var payLineRe = /(μετρητ|καρτα|χρεωστικ|πιστωτ|visa|mastercard|maestro|\bpos\b|ευρω|\beur\b|πληρωμ|εξοφλησ|iris)/;
+    var skipItemRegex = /(α\.?φ\.?μ|φ\.?π\.?α|\bvat\b|ρεστα|change|καρτα|μετρητ|αξια|συνολ|υποσυνολ|πληρωτ|τελικ|total|υπολοιπ|εκπτωσ|αρ\.|τηλ|ημ\/?ν|ωρα|ταμειακ|mark|uid|\bqr\b|ηλεκτρον|κωδ\.|πληρωμ|ευχαριστ|συντελ|καθαρ|μεικτ|μικτ|ποσο|ευρω|\beur\b|https?:\/\/)/;
     var numTokenRe = /(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,4}\s*[.,]\s*\d{2})/g;
+    var seenTotalLine = false;
 
     for(var li=0; li<lines.length; li++){
       var ln = lines[li];
+      var lnNorm = stripGrAccents(ln);
       var matches = ln.match(numTokenRe) || [];
       var lastVal = matches.length ? parseReceiptNum(matches[matches.length - 1]) : NaN;
-      // Handle thermal receipts where "ΣΥΝΟΛΟ" is on line i and the amount "12,50" is on line i+1!
-      if(strongTotalRe.test(ln)){
+      // Ignore VAT/Net subtotals when hunting for the final gross total
+      if(subTotalSkipRe.test(lnNorm) && !/συνολικ|τελικ|πληρωτε|μεικτ/.test(lnNorm)){
+        continue;
+      }
+      // Handle receipts where "Σύνολο / ΣΥΝΟΛΟ" is on line i (same-line OR amount on line i+1)
+      if(strongTotalRe.test(lnNorm) && !/υποσυνολ/.test(lnNorm)){
+        seenTotalLine = true;
         if(isFinite(lastVal) && lastVal > 0 && lastVal < 50000){
           if(lastVal > total) total = lastVal;
           continue;
@@ -859,32 +872,46 @@
           if(nextM && nextM.length){
             var nv2 = parseReceiptNum(nextM[nextM.length - 1]);
             if(isFinite(nv2) && nv2 > 0 && nv2 < 50000 && nv2 > total) total = nv2;
+            li++; // Consume the next line so it is NEVER re-parsed as an item!
           }
         }
         continue;
       }
-      if(payLineRe.test(ln) && !/ρεστα|change/i.test(ln)){
+      if(payLineRe.test(lnNorm) && !/ρεστα|change/.test(lnNorm)){
         if(isFinite(lastVal) && lastVal > 0 && lastVal < 50000 && lastVal > payTotal) payTotal = lastVal;
         continue;
       }
-      if(strictTotalOnly) continue;
-      var pm = ln.match(/(\d{1,4}\s*[.,]\s*\d{2})\s*(?:€|eur|[a-eα-ε%])?\s*$/i);
+      // Never collect product items in strict OCR mode OR after the ΣΥΝΟΛΟ line!
+      if(strictTotalOnly || seenTotalLine) continue;
+      var pm = ln.match(/(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,4}\s*[.,]\s*\d{2})\s*(?:€|eur|[a-eα-ε%])?\s*$/i);
       if(!pm) continue;
       var val = parseReceiptNum(pm[1]);
       if(!isFinite(val) || val <= 0 || val > 50000) continue;
-      if(skipItemRegex.test(ln)) continue;
+      if(skipItemRegex.test(lnNorm)) continue;
       var desc = ln.slice(0, pm.index).replace(/[\s\t]+$/,'').replace(/\d+\s*[xX\*]\s*\d+[.,]\d{2}/,'').replace(/\s+/g,' ').trim();
       if(desc.length < 2 || desc.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώ]/g,'').length < 2) continue;
       items.push({ desc: desc, goodsCat: classifyGoodsCategory(desc, 'Λοιπά αγαθά'), amount: Number(val.toFixed(2)) });
     }
     if(total <= 0 && payTotal > 0) total = payTotal;
+    // Extra safety guard: if a total-like line ever slipped into items[], strip it so items never double-count!
+    if(total > 0 && items.length >= 2){
+      var sumAllItems = items.reduce(function(s,it){ return s + it.amount; }, 0);
+      if(sumAllItems > total * 1.4){
+        items = items.filter(function(it){
+          var matchesTot = Math.abs(it.amount - total) <= 0.02;
+          var otherSum = sumAllItems - it.amount;
+          return !(matchesTot && Math.abs(otherSum - total) <= 0.25);
+        });
+      }
+    }
     if(!strictTotalOnly && total <= 0 && items.length){
       total = Number(items.reduce(function(s,it){ return s + it.amount; }, 0).toFixed(2));
     }
     if(!strictTotalOnly && total <= 0){
       var maxVal = 0;
       lines.forEach(function(ln){
-        if(/φπα|αφμ|τηλ|mark|uid|ρεστα/i.test(ln)) return;
+        var lnN = stripGrAccents(ln);
+        if(/φ\.?π\.?α|α\.?φ\.?μ|τηλ|mark|uid|ρεστα/.test(lnN)) return;
         var ms = ln.match(numTokenRe);
         if(!ms) return;
         ms.forEach(function(tok){
@@ -2529,7 +2556,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.10 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.11 (συνδέσου στο Cloud)', false);
     }
   });
 
