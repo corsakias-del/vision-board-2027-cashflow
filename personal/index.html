@@ -153,7 +153,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.9</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.10</small>
     </div>
   </div>
   <nav id="tabs">
@@ -411,7 +411,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.9</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.10</div>
     </div>
 
     <div class="card no-print">
@@ -526,8 +526,8 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.9</strong></span>
-  <span>Τελευταία ενημέρωση: <strong>27/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.10</strong></span>
+  <span>Τελευταία ενημέρωση: <strong>30/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
@@ -535,6 +535,7 @@
 (function(){
   var DEFAULT_CATS = [
     'Σούπερ μάρκετ',
+    'Κρεοπωλείο',
     'Λογαριασμοί σπιτιού',
     'Ενοίκιο / Δόσεις',
     'Κάρτες',
@@ -550,6 +551,7 @@
   ];
   var CAT_ICONS = {
     'Σούπερ μάρκετ':'🛒',
+    'Κρεοπωλείο':'🥩',
     'Λογαριασμοί σπιτιού':'🏠',
     'Ενοίκιο / Δόσεις':'🔑',
     'Κάρτες':'💳',
@@ -582,6 +584,7 @@
   ];
   var STORE_TYPES = [
     'Σούπερ μάρκετ',
+    'Κρεοπωλείο',
     'Πρατήριο / Καύσιμα',
     'Φαρμακείο / Υγεία',
     'Καφέ / Εστίαση',
@@ -592,6 +595,7 @@
   ];
   var STORE_TO_EXP_CAT = {
     'Σούπερ μάρκετ':'Σούπερ μάρκετ',
+    'Κρεοπωλείο':'Κρεοπωλείο',
     'Πρατήριο / Καύσιμα':'Καύσιμα',
     'Φαρμακείο / Υγεία':'Υγεία',
     'Καφέ / Εστίαση':'Καφές / Έξοδοι',
@@ -601,6 +605,7 @@
   };
   var EXP_CAT_TO_DEFAULTS = {
     'Σούπερ μάρκετ':{ storeType:'Σούπερ μάρκετ', goodsCat:'Τρόφιμα & Ποτά' },
+    'Κρεοπωλείο':{ storeType:'Κρεοπωλείο', goodsCat:'Τρόφιμα & Ποτά' },
     'Λογαριασμοί σπιτιού':{ storeType:'Υπηρεσίες / ΔΕΚΟ', goodsCat:'Λογαριασμοί & Σπίτι' },
     'Ενοίκιο / Δόσεις':{ storeType:'Υπηρεσίες / ΔΕΚΟ', goodsCat:'Λογαριασμοί & Σπίτι' },
     'Κάρτες':{ storeType:'Λοιπά καταστήματα', goodsCat:'Λοιπά αγαθά' },
@@ -617,7 +622,8 @@
 
   function detectStoreType(text){
     var low = normText(text);
-    if(/σκλαβεν|βασιλοπουλ|αβ\b|lidl|my ?market|μυ ?μαρκετ|μασουτ|γαλαξι|κρητικ|syn\.?ka|συνκα|ανδρικο|market ?in|μινι ?μαρκετ|mini ?market|super ?market|παντοπωλ|κρεοπωλ|μαναβ|φουρν|αρτοποι/.test(low)) return 'Σούπερ μάρκετ';
+    if(/κρεοπωλ|κρεωπωλ|κρεατ|χασαπ|butcher/.test(low)) return 'Κρεοπωλείο';
+    if(/σκλαβεν|βασιλοπουλ|αβ\b|lidl|my ?market|μυ ?μαρκετ|μασουτ|γαλαξι|κρητικ|syn\.?ka|συνκα|ανδρικο|market ?in|μινι ?μαρκετ|mini ?market|super ?market|παντοπωλ|μαναβ|φουρν|αρτοποι/.test(low)) return 'Σούπερ μάρκετ';
     if(/shell|bp\b|εκο|eko|avin|revoil|elin|ελιν|βενζιν|πρατηρ|καυσιμ|diesel|unleaded|lpg|αιγαιο/.test(low)) return 'Πρατήριο / Καύσιμα';
     if(/φαρμακ|pharm|depon|algofren|βιταμ|ιατρ|διαγνωστ|κλινικ|οδοντ/.test(low)) return 'Φαρμακείο / Υγεία';
     if(/καφε|coffee|espresso|freddo|cappuccino|starbucks|everest|γρηγορ|veneti|βενετ|ταβερν|εστιατ|πιτσ|σουβλ|ψητοπ|μπαρ|bar\b|pizza|burger|delivery/.test(low)) return 'Καφέ / Εστίαση';
@@ -779,7 +785,17 @@
     }
     return result;
   }
-  function parseGreekReceiptText(rawText){
+  function detectPaymentMethod(rawText){
+    var low = normText(rawText).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if(/\biris\b|\bιρις\b/.test(low)) return 'IRIS';
+    if(/καρτ|χρεωστικ|πιστωτ|visa|mastercard|maestro|amex|diners|\bpos\b|eft[\s\/-]?pos|contactless|apple pay|google pay|\bcard\b/.test(low)) return 'Κάρτα';
+    if(/καταθεσ|μεταφορ|iban|εμβασμ/.test(low)) return 'Κατάθεση';
+    if(/μετρητ|\bcash\b|ρεστα|\bchange\b/.test(low)) return 'Μετρητά';
+    return '';
+  }
+  function parseGreekReceiptText(rawText, opts){
+    var strictTotalOnly = !!(opts && opts.strictTotalOnly);
+    var paymentMethod = detectPaymentMethod(rawText);
     var lines = String(rawText||'').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l.length >= 2; });
     var store = '';
     // 1. Check explicit AADE / myDATA / e-receipt issuer labels first
@@ -851,6 +867,7 @@
         if(isFinite(lastVal) && lastVal > 0 && lastVal < 50000 && lastVal > payTotal) payTotal = lastVal;
         continue;
       }
+      if(strictTotalOnly) continue;
       var pm = ln.match(/(\d{1,4}\s*[.,]\s*\d{2})\s*(?:€|eur|[a-eα-ε%])?\s*$/i);
       if(!pm) continue;
       var val = parseReceiptNum(pm[1]);
@@ -861,10 +878,10 @@
       items.push({ desc: desc, goodsCat: classifyGoodsCategory(desc, 'Λοιπά αγαθά'), amount: Number(val.toFixed(2)) });
     }
     if(total <= 0 && payTotal > 0) total = payTotal;
-    if(total <= 0 && items.length){
+    if(!strictTotalOnly && total <= 0 && items.length){
       total = Number(items.reduce(function(s,it){ return s + it.amount; }, 0).toFixed(2));
     }
-    if(total <= 0){
+    if(!strictTotalOnly && total <= 0){
       var maxVal = 0;
       lines.forEach(function(ln){
         if(/φπα|αφμ|τηλ|mark|uid|ρεστα/i.test(ln)) return;
@@ -878,7 +895,7 @@
       total = maxVal;
     }
     var suggestedCat = STORE_TO_EXP_CAT[storeType] || 'Απρόοπτα';
-    return { store: store || 'Απόδειξη', storeType: storeType, date: date, total: Number((total||0).toFixed(2)), suggestedCat: suggestedCat, items: items, rawText: rawText };
+    return { store: store || 'Απόδειξη', storeType: storeType, date: date, total: Number((total||0).toFixed(2)), paymentMethod: paymentMethod, suggestedCat: suggestedCat, items: strictTotalOnly ? [] : items, rawText: rawText };
   }
 
   var pad2 = function(n){ return (n<10?'0':'')+n; };
@@ -898,6 +915,21 @@
   if(!Array.isArray(state.items)) state.items = [];
   if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
   if(!Array.isArray(state.categories) || !state.categories.length) state.categories = DEFAULT_CATS.slice();
+  function ensureCoreCategories(){
+    var changed = false;
+    if(!state.categories.some(function(c){ return normText(c) === 'σούπερ μάρκετ' || normText(c) === 'super market'; })){
+      state.categories.unshift('Σούπερ μάρκετ');
+      changed = true;
+    }
+    if(!state.v110CatsAdded && !state.categories.some(function(c){ return /κρεοπωλ|κρεωπωλ/.test(normText(c)); })){
+      var smIdx = state.categories.findIndex(function(c){ return normText(c) === 'σούπερ μάρκετ' || normText(c) === 'super market'; });
+      state.categories.splice(smIdx >= 0 ? smIdx + 1 : 1, 0, 'Κρεοπωλείο');
+      changed = true;
+    }
+    if(!state.v110CatsAdded){ state.v110CatsAdded = true; changed = true; }
+    if(changed){ state.categoriesUpdatedAt = Date.now(); }
+  }
+  ensureCoreCategories();
   if(typeof state.categoriesUpdatedAt !== 'number') state.categoriesUpdatedAt = 0;
   if(!state.yearMeta || typeof state.yearMeta !== 'object') state.yearMeta = {};
   if(typeof state.pendingSync !== 'boolean') state.pendingSync = false;
@@ -957,12 +989,19 @@
         if(!lm || (Number(rm && rm.updatedAt)||0) > (Number(lm.updatedAt)||0)) state.yearMeta[y] = rm;
       });
     }
+    var hadV110Remote = !!(remote && remote.v110CatsAdded);
     if(Array.isArray(remote.categories) && remote.categories.length){
       var remCatTs = Number(remote.categoriesUpdatedAt) || 0;
       if(!state.pendingSync || remCatTs >= (state.categoriesUpdatedAt || 0)){
         state.categories = remote.categories.slice();
         if(remCatTs) state.categoriesUpdatedAt = remCatTs;
       }
+    }
+    if(!hadV110Remote){
+      state.v110CatsAdded = false;
+      ensureCoreCategories();
+      save();
+      return;
     }
     save({ skipPush: true });
   };
@@ -1689,6 +1728,7 @@
       };
       if(parsed.date) document.getElementById('qDate').value = parsed.date;
       if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
+      if(parsed.paymentMethod) setActiveMethod(parsed.paymentMethod);
       if(parsed.store && parsed.store !== 'Απόδειξη' && !document.getElementById('qNote').value.trim()){
         document.getElementById('qNote').value = parsed.store;
       }
@@ -1697,7 +1737,7 @@
       }
       renderReceiptPreview();
       statusEl.innerHTML = parsed.total > 0
-        ? '✅ <strong>Διαβάστηκε PDF απόδειξης!</strong> Ποσό: <strong>' + fmt(parsed.total) + '</strong>' + (parsed.store && parsed.store !== 'Απόδειξη' ? ' · ' + esc(parsed.store) : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — έλεγξε &amp; πάτησε Αποθήκευση.'
+        ? '✅ <strong>Διαβάστηκε PDF απόδειξης!</strong> Ποσό: <strong>' + fmt(parsed.total) + '</strong>' + (parsed.paymentMethod ? ' · ' + esc(parsed.paymentMethod) : '') + (parsed.store && parsed.store !== 'Απόδειξη' ? ' · ' + esc(parsed.store) : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — έλεγξε &amp; πάτησε Αποθήκευση.'
         : '⚠️ Διαβάστηκε το PDF αλλά δεν εντοπίστηκε καθαρά το Σύνολο — συμπλήρωσε το ποσό ή άνοιξε «Προβολή κειμένου απόδειξης».';
     }catch(err){
       statusEl.textContent = '⚠️ Σφάλμα ανάγνωσης PDF: ' + (err && err.message ? err.message : 'δοκίμασε ξανά ή «📷 Φωτό (OCR)».');
@@ -1746,22 +1786,18 @@
         }
       });
       var raw = (res && res.data && res.data.text) || '';
-      var parsed = parseGreekReceiptText(raw);
-      activeReceiptDraft = {
-        store: parsed.store,
-        storeType: parsed.storeType,
-        items: parsed.items,
-        rawText: raw
-      };
-      if(qrParsed && qrParsed.date) parsed.date = qrParsed.date;
-      if(parsed.date) document.getElementById('qDate').value = parsed.date;
-      if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
-      if(parsed.store && !document.getElementById('qNote').value.trim()) document.getElementById('qNote').value = parsed.store;
-      if(parsed.storeType && parsed.storeType !== 'Λοιπά καταστήματα' && parsed.suggestedCat && getAllCategories().indexOf(parsed.suggestedCat) !== -1) setActivePersonalCat(parsed.suggestedCat);
+      // OCR mode: keep ONLY the ΣΥΝΟΛΟ amount and Payment Method (no noisy items or store guesses)
+      var parsed = parseGreekReceiptText(raw, { strictTotalOnly: true });
+      activeReceiptDraft = null;
       renderReceiptPreview();
-      statusEl.innerHTML = parsed.total > 0
-        ? '✅ Έγινε σάρωση! Ποσό: <strong>' + fmt(parsed.total) + '</strong> — έλεγξε τα στοιχεία και πάτησε Αποθήκευση.'
-        : '⚠️ Διαβάστηκε το κείμενο αλλά δεν εντοπίστηκε καθαρά το Σύνολο — συμπλήρωσε το ποσό ή πάτησε «Προβολή κειμένου (OCR)».' + (qrParsed && qrParsed.url ? ' (<a href="' + esc(qrParsed.url) + '" target="_blank" rel="noopener" style="color:var(--accent)">Άνοιγμα ΑΑΔΕ ↗</a>)' : '');
+      if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
+      if(parsed.paymentMethod) setActiveMethod(parsed.paymentMethod);
+      var rawToggle = raw.trim()
+        ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:11px;opacity:.8">Προβολή κειμένου OCR</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:120px;overflow:auto;background:var(--panel);padding:6px;border-radius:6px;margin:4px 0 0">' + esc(raw) + '</pre></details>'
+        : '';
+      statusEl.innerHTML = (parsed.total > 0
+        ? '✅ <strong>OCR ΣΥΝΟΛΟ: ' + fmt(parsed.total) + '</strong>' + (parsed.paymentMethod ? ' · Τρόπος πληρωμής: <strong>' + esc(parsed.paymentMethod) + '</strong>' : '') + ' — επίλεξε κατηγορία &amp; πάτησε Αποθήκευση.'
+        : '⚠️ Δεν εντοπίστηκε καθαρά το <strong>ΣΥΝΟΛΟ</strong> από το OCR' + (parsed.paymentMethod ? ' (εντοπίστηκε τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>)' : '') + ' — συμπλήρωσε το ποσό χειροκίνητα.' + (qrParsed && qrParsed.url ? ' (<a href="' + esc(qrParsed.url) + '" target="_blank" rel="noopener" style="color:var(--accent)">Άνοιγμα ΑΑΔΕ ↗</a>)' : '')) + rawToggle;
     }catch(err){
       statusEl.textContent = '⚠️ Σφάλμα ανάγνωσης: ' + (err && err.message ? err.message : 'δοκίμασε ξανά με πιο καθαρή φωτογραφία ή πάτησε «🧾 + Είδη».');
     }
@@ -2391,6 +2427,7 @@
         items: s.items || [],
         categories: s.categories || [],
         categoriesUpdatedAt: Number(s.categoriesUpdatedAt) || 0,
+        v110CatsAdded: !!s.v110CatsAdded,
         deletedIds: s.deletedIds || [],
         yearMeta: s.yearMeta || {},
         updatedAt: Date.now()
@@ -2492,7 +2529,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.9 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.10 (συνδέσου στο Cloud)', false);
     }
   });
 
