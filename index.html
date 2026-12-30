@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#f97316" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="TN Ταμείο" />
+  <meta name="apple-mobile-web-app-title" content="ΝΤ Ταμείο" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f97316'/%3E%3Ctext x='32' y='42' font-family='system-ui,Arial,sans-serif' font-size='28' font-weight='800' text-anchor='middle' fill='%23111'%3E%CE%9D%CE%A4%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23f97316'/%3E%3Ctext x='90' y='118' font-family='system-ui,Arial,sans-serif' font-size='80' font-weight='800' text-anchor='middle' fill='%23111'%3E%CE%9D%CE%A4%3C/text%3E%3C/svg%3E" />
-  <title>TN // Έλεγχος Ταμείου &amp; Έργων</title>
+  <title>ΝΤ // Έλεγχος Ταμείου &amp; Έργων — Νεκτάριος Τομπούδης</title>
   <style>
     :root{
       --bg:#121316;--panel:#1b1d22;--panel-2:#23262d;
@@ -970,7 +970,7 @@
   function renderAppMeta(){
     var fEl = document.getElementById('appFooter');
     if(fEl){
-      fEl.innerHTML = '<span><strong>TN // Έλεγχος Ταμείου &amp; Έργων</strong> · Έκδοση <strong>'+esc(APP_INFO.version)+'</strong></span><span>Τελευταία ενημέρωση: <strong>'+esc(APP_INFO.updated)+'</strong></span>';
+      fEl.innerHTML = '<span><strong>ΝΤ // Έλεγχος Ταμείου &amp; Έργων</strong> · Νεκτάριος Τομπούδης · Έκδοση <strong>'+esc(APP_INFO.version)+'</strong></span><span>Τελευταία ενημέρωση: <strong>'+esc(APP_INFO.updated)+'</strong></span>';
     }
     var pvEl = document.getElementById('printVersionLabel');
     if(pvEl) pvEl.textContent = 'Έκδοση ' + APP_INFO.version + ' (' + APP_INFO.updated + ')';
@@ -4128,7 +4128,7 @@
 
     area.innerHTML =
       '<div class="p-head">'+
-        '<div><h1>TN // Κατάσταση Πληρωμών Έργου</h1><div style="font-size:13px;margin-top:3px">Έργο / Πελάτης: <strong>'+esc(activePrintProject)+'</strong></div></div>'+
+        '<div><h1>ΝΤ // Κατάσταση Πληρωμών Έργου</h1><div style="font-size:13px;margin-top:3px">Νεκτάριος Τομπούδης • Έργο / Πελάτης: <strong>'+esc(activePrintProject)+'</strong></div></div>'+
         '<div style="text-align:right;font-size:10.5px;color:#4b5563">Ημερομηνία: '+esc(todayStr)+'<br>'+(includeVat?'Περιλαμβάνει ένδειξη ΦΠΑ':'Χωρίς ένδειξη ΦΠΑ')+'</div>'+
       '</div>'+
       kpiHtml +
