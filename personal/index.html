@@ -153,7 +153,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.13</small>
+      <small id="syncStatus">Τοπική λειτουργία v1.14</small>
     </div>
   </div>
   <nav id="tabs">
@@ -253,6 +253,23 @@
             </div>
             <input type="hidden" id="qBizCat" value="expense" />
           </label>
+          <div id="bizExpCatWrap" style="margin-top:10px">
+            <label>Είδος Επαγγελματικού Εξόδου <span class="sub">(έρχεται έτοιμο στη Γρήγορη για 1-Κλικ OK)</span>
+              <div class="pill-grid" id="bizExpCatPills">
+                <button type="button" class="pill biz-pill active" data-bexp="Καύσιμα">⛽ Καύσιμα</button>
+                <button type="button" class="pill biz-pill" data-bexp="ΕΦΚΑ">🧾 ΕΦΚΑ</button>
+                <button type="button" class="pill biz-pill" data-bexp="Λογιστής">👨‍💼 Λογιστής</button>
+                <button type="button" class="pill biz-pill" data-bexp="Εφορία (εκτίμηση)">🏛️ Εφορία</button>
+                <button type="button" class="pill biz-pill" data-bexp="ΦΠΑ πληρωμή">📄 ΦΠΑ</button>
+                <button type="button" class="pill biz-pill" data-bexp="Εργαλεία / εξοπλισμός">🔧 Εργαλεία</button>
+                <button type="button" class="pill biz-pill" data-bexp="Σέρβις οχήματος">🛠️ Σέρβις</button>
+                <button type="button" class="pill biz-pill" data-bexp="Κινητό">📱 Κινητό</button>
+                <button type="button" class="pill biz-pill" data-bexp="POS">💳 POS</button>
+                <button type="button" class="pill biz-pill" data-bexp="Λοιπά έξοδα">📋 Λοιπά</button>
+              </div>
+              <input type="hidden" id="qBizExpCat" value="Καύσιμα" />
+            </label>
+          </div>
           <label style="margin-top:10px">Περιγραφή / Πελάτης / Σημείωση
             <input type="text" id="qBizNote" placeholder="π.χ. Καύσιμα, προκαταβολή πελάτη, τιμολόγιο..." />
           </label>
@@ -413,7 +430,7 @@
         <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
         <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
       </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.13</div>
+      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.14</div>
     </div>
 
     <div class="card no-print">
@@ -528,7 +545,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.13</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.14</strong></span>
   <span>Τελευταία ενημέρωση: <strong>30/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -1196,9 +1213,21 @@
   document.getElementById('bizCatPills').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-bcat]');
     if(!b) return;
-    document.getElementById('qBizCat').value = b.getAttribute('data-bcat');
+    var val = b.getAttribute('data-bcat');
+    document.getElementById('qBizCat').value = val;
     document.querySelectorAll('#bizCatPills .pill').forEach(function(x){ x.classList.toggle('active', x === b); });
+    var expWrap = document.getElementById('bizExpCatWrap');
+    if(expWrap) expWrap.style.display = (val === 'expense') ? 'block' : 'none';
   });
+  var bizExpPillsEl = document.getElementById('bizExpCatPills');
+  if(bizExpPillsEl){
+    bizExpPillsEl.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-bexp]');
+      if(!b) return;
+      document.getElementById('qBizExpCat').value = b.getAttribute('data-bexp');
+      bizExpPillsEl.querySelectorAll('.pill').forEach(function(x){ x.classList.toggle('active', x === b); });
+    });
+  }
 
   function setScope(sc){
     activeScope = sc;
@@ -1905,15 +1934,18 @@
 
     if(activeScope === 'business'){
       var bCat = document.getElementById('qBizCat').value || 'expense';
+      var bExpCat = (bCat === 'expense' && document.getElementById('qBizExpCat')) ? (document.getElementById('qBizExpCat').value || 'Λοιπά έξοδα') : '';
       var bNote = document.getElementById('qBizNote').value.trim();
       var draft = {
         id: newId(),
         updatedAt: Date.now(),
+        sourceApp: 'personal_wallet',
         date: date,
         category: bCat,
+        expCategory: bExpCat,
         amount: amt,
-        note: bNote,
-        dedupKey: ['quick', date, normText(bCat), amt.toFixed(2), normText(bNote)].join('|')
+        note: bNote || bExpCat,
+        dedupKey: ['quick', date, normText(bCat), amt.toFixed(2), normText(bNote || bExpCat)].join('|')
       };
       if(typeof window.__pushBizQuickDraft === 'function'){
         var ok = await window.__pushBizQuickDraft(draft);
@@ -1921,7 +1953,7 @@
           document.getElementById('qAmount').value = '';
           document.getElementById('qBizNote').value = '';
           document.getElementById('qDate').value = todayStr;
-          flash('quickToast', '⚡ Στάλθηκε στο Vision Board (' + BIZ_CAT_LABELS[bCat] + ' · ' + fmt(amt) + ')!');
+          flash('quickToast', '⚡ Στάλθηκε στο Vision Board (' + (bExpCat || BIZ_CAT_LABELS[bCat]) + ' · ' + fmt(amt) + ')!');
         } else {
           flash('quickToast', 'Συνδέσου πρώτα στο Cloud (καρτέλα Cloud & Backup) για αποστολή στην επιχείρηση.');
         }
@@ -2149,7 +2181,8 @@
     if(bpCard) bpCard.style.display = window.__isBizOwner ? 'block' : 'none';
     document.getElementById('bizPendingLabel').textContent = bizDrafts.length + (bizDrafts.length===1?' πρόχειρο':' πρόχειρα');
     document.getElementById('bizDraftsBody').innerHTML = bizDrafts.length ? bizDrafts.map(function(d, i){
-      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(d.date||'—')+'</td><td><span class="badge biz">'+esc(BIZ_CAT_LABELS[d.category]||d.category)+'</span></td><td>'+esc(d.note||'—')+'</td><td class="num"><strong>'+fmt(d.amount)+'</strong></td><td><button type="button" class="ghost danger" data-act="del-biz" data-id="'+esc(d.id)+'">×</button></td></tr>';
+      var tagHtml = '<span class="badge biz">'+esc(BIZ_CAT_LABELS[d.category]||d.category)+'</span>' + (d.expCategory ? ' <span class="badge" style="margin-left:3px">🏷️ '+esc(d.expCategory)+'</span>' : '');
+      return '<tr><td class="rn">'+(i+1)+'</td><td>'+esc(d.date||'—')+'</td><td>'+tagHtml+'</td><td>'+esc(d.note||'—')+'</td><td class="num"><strong>'+fmt(d.amount)+'</strong></td><td><button type="button" class="ghost danger" data-act="del-biz" data-id="'+esc(d.id)+'">×</button></td></tr>';
     }).join('') : '<tr><td colspan="6" class="sub">Δεν υπάρχουν εκκρεμή επαγγελματικά πρόχειρα.</td></tr>';
 
     syncCategoryUI();
@@ -2655,7 +2688,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.13 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v1.14 (συνδέσου στο Cloud)', false);
     }
   });
 

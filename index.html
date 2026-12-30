@@ -19,7 +19,8 @@
       --ok:#22c55e;--warn:#eab308;--bad:#ef4444;--info:#38bdf8;
     }
     *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;-webkit-tap-highlight-color:transparent}
+    html{width:100%;max-width:100%;overflow-x:clip}
+    body{margin:0;width:100%;max-width:100%;overflow-x:clip;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;-webkit-tap-highlight-color:transparent}
     header{position:sticky;top:0;z-index:20;background:rgba(18,19,22,.96);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
     .brand{display:flex;align-items:center;gap:10px;min-width:0}
     .logo{width:38px;height:38px;flex:0 0 38px;border-radius:8px;background:var(--accent);color:#111;font-weight:800;display:grid;place-items:center}
@@ -69,12 +70,24 @@
     button.active{border-color:var(--accent);color:var(--accent);background:rgba(249,115,22,.12)}
     button.link-btn{background:transparent;border:none;padding:0;color:var(--accent);font-weight:700;text-align:left}
     button.link-btn:hover{text-decoration:underline;border:none}
-    main{max-width:1280px;margin:0 auto;padding:16px}
-    .tab-section{display:none;gap:14px}
-    .tab-section.active{display:grid}
-    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-    .grid-2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-    .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+    main{max-width:1280px;width:100%;margin:0 auto;padding:16px;min-width:0}
+    .tab-section{display:none;gap:14px;min-width:0;max-width:100%}
+    .tab-section.active{display:grid;grid-template-columns:minmax(0,1fr)}
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));min-width:0;max-width:100%}
+    .grid-2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));min-width:0;max-width:100%}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;max-width:100%}
+    @media (max-width:640px){
+      header{padding:8px 10px}
+      .brand h1{white-space:normal;font-size:14.5px}
+      main{padding:10px}
+      .card{padding:11px}
+      .grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+      .grid-2,.form-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+      .chart-wrap svg{min-width:0 !important}
+      .sec-block,.grand-box{padding:10px;min-width:0;max-width:100%}
+      .filter-bar input[type="search"],.filter-bar input[type="text"],.filter-bar select{min-width:0;max-width:100%;width:100%}
+      .kpi{font-size:19px}
+    }
     .card.goal-met{border-color:var(--ok);box-shadow:0 0 0 1px rgba(34,197,94,.25) inset}
     .card h2,.card h3{margin:0 0 10px;font-size:15px}
     .kpi{font-size:22px;font-weight:800;color:var(--accent)}
@@ -283,7 +296,7 @@
     <div class="logo">TN</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v15.6 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v15.8 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -300,6 +313,9 @@
     <span class="nav-sep" aria-hidden="true"></span>
     <button type="button" data-tab="fixed" onclick="showTab('fixed',this)">Πάγια</button>
     <button type="button" data-tab="cloud" onclick="showTab('cloud',this)">Cloud</button>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <a href="../imerologio-ergou/index.html" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">📒 Ημερολόγιο</a>
+    <a href="https://corsakias-del.github.io/tn-suite/" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.18);">🏠 Suite</a>
   </nav>
 </header>
 
@@ -637,7 +653,7 @@
     </div>
     <form id="expenseForm" class="form-grid">
       <label>Ημερομηνία <input type="date" id="expDate" required /></label>
-      <label>Κατηγορία (Πάγια &amp; λοιπά)<select id="expenseCategorySelect"></select></label>
+      <label>Κατηγορία (Πάγια &amp; λοιπά)<select id="expenseCategorySelect"></select><span id="expFixedHint" class="hint" style="margin-top:3px;min-height:14px"></span></label>
       <label>Έργο (προαιρετικό) <input type="text" id="expProject" list="projectDatalist" /></label>
       <label>Ποσό (€) <input type="number" step="0.01" id="expAmount" required /></label>
       <label>Αφορά (προαιρετικό) <input type="text" id="expForPeriod" placeholder="π.χ. 2026-12 ή 2026" /></label>
@@ -648,6 +664,7 @@
     <h3 style="margin-top:18px">Παρακολούθηση Σταθερών Ετήσιων Παγίων (<span class="yrTxt"></span>)</h3>
     <p class="sub" style="margin-top:-6px">Εξαιρούνται τα μεταβλητά έξοδα (Καύσιμα, Σέρβις, Εργαλεία, Εφορία) και η κατηγορία «ΦΠΑ πληρωμή». Για <strong>Λογιστή</strong>, <strong>ΕΦΚΑ</strong>, <strong>ΚΤΕΟ</strong> &amp; <strong>Ελαστικά</strong> κάθε πληρωμή καλύπτει πρώτα τυχόν υπόλοιπο προηγούμενων ετών (FIFO) και το υπόλοιπο πιστώνεται στην τρέχουσα.</p>
     <div class="table-wrap"><table><thead><tr><th>Σταθερό Πάγιο</th><th>Ετήσιος Στόχος</th><th>Πληρώθηκαν</th><th>Απομένουν</th><th>Κατάσταση</th></tr></thead><tbody id="fixedTrackerBody"></tbody></table></div>
+    <div id="varFixedTrackerBox" style="margin-top:12px"></div>
     <div id="taxSummaryCard" style="margin-top:14px"></div>
     <h3 style="margin-top:18px">Ιστορικό Εξόδων</h3>
     <div class="filter-bar">
@@ -2443,7 +2460,7 @@
           : ' <button type="button" class="pay-popup-btn no-print" title="Προβολή πληρωμών έργου (ημερομηνία &amp; ποσό)" data-show-pay-popup="'+esc(r.name)+'">'+(payCount>0?payCount+' πληρ.':'Πληρ.')+'</button>';
         var nameHtml = isPrint
           ? '<strong>'+esc(r.name)+'</strong>'
-          : '<button type="button" class="link-btn" data-jump-project="'+esc(r.name)+'">'+esc(r.name)+'</button>'+payBtn+' <button type="button" class="ghost no-print" title="Επεξεργασία πελάτη / έργου σε όλες τις καρτέλες" style="padding:0 3px;font-size:11px;vertical-align:middle" data-rename-project="'+esc(r.name)+'" data-rename-client="'+esc(r.client||'')+'" data-rename-proj="'+esc(r.projectOnly||'')+'">✏️</button>';
+          : '<button type="button" class="link-btn" data-jump-project="'+esc(r.name)+'">'+esc(r.name)+'</button>'+payBtn+' <button type="button" class="ghost no-print" title="Επεξεργασία πελάτη / έργου σε όλες τις καρτέλες" style="padding:0 3px;font-size:11px;vertical-align:middle" data-rename-project="'+esc(r.name)+'" data-rename-client="'+esc(r.client||'')+'" data-rename-proj="'+esc(r.projectOnly||'')+'">✏️</button> <button type="button" class="ghost no-print" title="Διαγραφή έργου &amp; όλων των εγγραφών του" style="padding:0 3px;font-size:11px;vertical-align:middle;color:#fb7185" data-delete-project="'+esc(r.name)+'">🗑️</button>';
         var statusBadge = (r.hasPrevYear ? ' <button type="button" class="pay-popup-btn no-print" title="Προβολή συνολικής εικόνας έργου σε όλα τα έτη" data-cross-year="'+esc(r.name)+'">Από '+esc(r.prevYearEarliest||'προηγ. έτος')+'</button>' : '') +
           (r.hasPrevYear && isPrint ? ' <span class="badge">Από '+esc(r.prevYearEarliest||'προηγ. έτος')+'</span>' : '') +
           (r.isPaidOff ? ' <span class="badge ok">Εξοφλήθηκε</span>' : (r.hasOpenAdvance && r.hasFinal ? ' <span class="badge warn">Σε εξέλιξη</span>' : ''));
@@ -3159,6 +3176,26 @@
         ftBody.appendChild(tr);
       });
 
+      // Variable fixed budget vs actuals (Καύσιμα, Σέρβις οχήματος, Εργαλεία / εξοπλισμός)
+      var varBox = document.getElementById('varFixedTrackerBox');
+      if(varBox){
+        var varFixedRows = state.fixed.filter(function(f){ return isVariableFixed(f.name) && !isTaxCategory(f.name); });
+        if(varFixedRows.length){
+          varBox.innerHTML = '<div class="card" style="background:var(--panel-2);padding:10px 12px">'+
+            '<div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0;font-size:13.5px">📊 Εκτίμηση vs Πραγματικά — Μεταβλητά Πάγια ('+esc(selectedYear)+')</h3><span class="sub">Προϋπολογισμός έναντι καταχωρημένων εξόδων</span></div>'+
+            '<div class="table-wrap"><table class="compact-tbl"><thead><tr><th>Μεταβλητό Πάγιο</th><th class="num">Ετήσια Εκτίμηση</th><th class="num">Πραγματικά</th><th class="num">Υπόλοιπο / Υπέρβαση</th></tr></thead><tbody>'+
+            varFixedRows.map(function(f){
+              var est = yearlyFixed(f, selectedYear);
+              var act = expByCatYear[f.name] || 0;
+              var diff = est - act;
+              return '<tr><td><strong>'+esc(f.name)+'</strong></td><td class="num">'+fmt(est)+'</td><td class="num">'+fmt(act)+'</td><td class="num '+(diff>=0?'ok':'bad')+'">'+(diff>=0?'+'+fmt(diff):fmt(diff))+'</td></tr>';
+            }).join('')+
+            '</tbody></table></div></div>';
+        } else {
+          varBox.innerHTML = '';
+        }
+      }
+
       // Tax / Advance Withholding 3% summary card (Εφορία) — withholding of Y-1 applies to tax of Y!
       var taxCardEl = document.getElementById('taxSummaryCard');
       if(taxCardEl){
@@ -3486,12 +3523,52 @@
   }
 
   function consumeActiveQuickDraft(targetType){
-    if(!activeQuickDraftId || activeQuickDraftTarget !== targetType) return false;
+    if(!activeQuickDraftId || activeQuickDraftTarget !== targetType) return null;
     var idToRemove = activeQuickDraftId;
+    var found = (state.quickItems||[]).find(function(q){ return String(q.id) === String(idToRemove); }) || null;
     clearActiveQuickDraftBanner();
     recordDeleted(idToRemove);
     state.quickItems = (state.quickItems||[]).filter(function(q){ return String(q.id) !== String(idToRemove); });
-    return true;
+    return found || true;
+  }
+
+  function daysDiffQuick(d1, d2){
+    if(!d1 || !d2) return 999;
+    var t1 = Date.parse(String(d1).slice(0,10) + 'T12:00:00Z');
+    var t2 = Date.parse(String(d2).slice(0,10) + 'T12:00:00Z');
+    if(isNaN(t1) || isNaN(t2)) return 999;
+    return Math.abs(t1 - t2) / 86400000;
+  }
+
+  function findQuickDuplicateWarning(q, allQuick){
+    var amt = Number(q.amount) || 0;
+    if(!(amt > 0)) return '';
+    // 1. Check against OTHER quick drafts (e.g. both Πορτοφόλι and Ημερολόγιο sent the same amount on same/adjacent day!)
+    var dupQuick = (allQuick || []).find(function(other){
+      if(!other || String(other.id) === String(q.id)) return false;
+      return Math.abs((Number(other.amount)||0) - amt) < 0.01 && daysDiffQuick(other.date, q.date) <= 1;
+    });
+    if(dupQuick){
+      var srcLbl = dupQuick.sourceApp === 'imerologio_ergou' ? 'Ημερολόγιο' : (dupQuick.sourceApp === 'mytimologio' ? 'myTimologio' : 'άλλο Πρόχειρο / Πορτοφόλι');
+      return 'Πιθανή διπλοεγγραφή με ' + srcLbl + ' (' + esc(dupQuick.date || '') + ', ' + fmt(dupQuick.amount) + ') — έλεγξε πριν οριστικοποιήσεις ή πάτα × για διαγραφή.';
+    }
+    // 2. Check against already finalized payments / expenses / helper / materials
+    var checks = [
+      { arr: state.payments, lbl: 'Πληρωμές/Έσοδα', field: 'amount' },
+      { arr: state.expenses, lbl: 'Έξοδα', field: 'amount' },
+      { arr: state.helper, lbl: 'Βοηθός', field: 'amount' },
+      { arr: state.materials, lbl: 'Υλικά', field: 'cost' }
+    ];
+    for(var i=0; i<checks.length; i++){
+      var c = checks[i];
+      var hit = (c.arr || []).find(function(r){
+        return r && Math.abs((Number(r[c.field])||0) - amt) < 0.01 && daysDiffQuick(r.date, q.date) <= 1;
+      });
+      if(hit){
+        return 'Υπάρχει ήδη καταχωρημένο ποσό ' + fmt(amt) + ' στις ' + esc(hit.date||'') + ' (' + c.lbl + (hit.project ? ': ' + esc(hit.project) : '') + ') — επιβεβαίωσε ότι δεν είναι διπλό!';
+      }
+    }
+    return '';
   }
 
   function renderQuickInbox(){
@@ -3525,9 +3602,72 @@
       listBox.innerHTML = '<div class="sub" style="padding:10px 4px">Καθαρό! Δεν υπάρχουν εκκρεμείς πρόχειρες καταχωρήσεις.</div>';
       return;
     }
+    function guessExpenseCatFromNote(note, explicitCat){
+      var allFixed = (state.fixed || []).map(function(f){ return f.name; });
+      if(explicitCat){
+        var exHit = allFixed.find(function(n){ return normText(n) === normText(explicitCat); });
+        if(exHit) return exHit;
+        return explicitCat;
+      }
+      var low = normText(note).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if(!low) return '';
+      var rules = [
+        { re: /καυσιμ|βενζιν|πετρελ|diesel|πρατηρ|shell|eko|bp\b|avin|revoil|ελιν/, key: 'καυσιμ' },
+        { re: /εφκα|efka/, key: 'εφκα' },
+        { re: /λογιστ/, key: 'λογιστ' },
+        { re: /εφορι|φοροσ|ενφια/, key: 'εφορι' },
+        { re: /σερβισ|service|συνεργ/, key: 'σερβισ' },
+        { re: /εργαλει|εξοπλισμ/, key: 'εργαλει' },
+        { re: /ασφαλει/, key: 'ασφαλει' },
+        { re: /κινητ|cosmote|vodafone|nova/, key: 'κινητ' },
+        { re: /\bpos\b|viva|epos/, key: 'pos' },
+        { re: /τελη|κυκλοφορ/, key: 'τελη' },
+        { re: /κτεο/, key: 'κτεο' },
+        { re: /ελαστικ|λαστιχ/, key: 'ελαστικ' },
+        { re: /εετεμ/, key: 'εετεμ' },
+        { re: /φπα/, exact: 'ΦΠΑ πληρωμή' }
+      ];
+      for(var i=0; i<rules.length; i++){
+        if(rules[i].re.test(low)){
+          if(rules[i].exact) return rules[i].exact;
+          var found = allFixed.find(function(n){ return normText(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(rules[i].key) !== -1; });
+          if(found) return found;
+        }
+      }
+      return '';
+    }
+    function updateExpenseFixedHint(){
+      var sel = document.getElementById('expenseCategorySelect');
+      var hint = document.getElementById('expFixedHint');
+      if(!sel || !hint) return;
+      var cat = sel.value || '';
+      var yr = (document.getElementById('expDate') && document.getElementById('expDate').value || todayStr).slice(0, 4);
+      var fObj = (state.fixed || []).find(function(f){ return f.name === cat; });
+      if(!fObj){ hint.innerHTML = ''; return; }
+      var target = yearlyFixed(fObj, yr);
+      var paid = (state.expenses || []).filter(function(e){ return e.category === cat && (e.date||'').slice(0,4) === yr; }).reduce(function(s,e){ return s + (Number(e.amount)||0); }, 0);
+      if(isVariableFixed(cat)){
+        hint.innerHTML = '📊 Μεταβλητό πάγιο ('+yr+'): καταχωρημένα <strong>'+fmt(paid)+'</strong> από εκτίμηση '+fmt(target);
+      } else {
+        var rem = Math.max(0, target - paid);
+        hint.innerHTML = rem > 0.01
+          ? '✓ Καλύπτει Σταθερό Πάγιο ('+yr+'): απομένουν <strong>'+fmt(rem)+'</strong> από '+fmt(target)
+          : '✅ Σταθερό Πάγιο ('+yr+'): ήδη καλυμμένο ('+fmt(paid)+' / '+fmt(target)+')';
+      }
+    }
+    window.__updateExpenseFixedHint = updateExpenseFixedHint;
+
     listBox.innerHTML = items.map(function(q){
       var meta = QUICK_CAT_META[q.category] || QUICK_CAT_META.expense;
-      return '<div class="quick-draft-card">'+
+      var dupMsg = findQuickDuplicateWarning(q, items);
+      var detectedExpCat = q.category === 'expense' ? guessExpenseCatFromNote(q.note, q.expCategory) : '';
+      var srcBadge = q.sourceApp === 'imerologio_ergou'
+        ? '<span class="badge" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.35)">📒 Ημερολόγιο</span>'
+        : (q.sourceApp === 'mytimologio' ? '<span class="badge" style="background:rgba(139,92,246,0.18);color:#c4b5fd">🔧 myTimologio</span>' : (q.sourceApp === 'personal_wallet' ? '<span class="badge" style="background:rgba(20,184,166,0.2);color:#5eead4">👛 Πορτοφόλι</span>' : ''));
+      var catBadge = detectedExpCat
+        ? '<span class="badge ok" style="background:rgba(34,197,94,0.16)">🏷️ '+esc(detectedExpCat)+'</span>'
+        : '';
+      return '<div class="quick-draft-card"'+(dupMsg?' style="border-color:#f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,0.35)"':'')+'>'+
         '<div class="quick-draft-top">'+
           '<div class="row">'+
             '<select class="mini" data-qchange-cat="'+esc(q.id)+'" aria-label="Αλλαγή κατηγορίας">'+
@@ -3537,17 +3677,42 @@
               '<option value="material"'+(q.category==='material'?' selected':'')+'>📦 Υλικά</option>'+
             '</select>'+
             '<span class="sub">'+esc(q.date||'—')+'</span>'+
-            '<span class="badge warn">Απαιτεί οριστικοποίηση</span>'+
+            srcBadge+catBadge+
+            (dupMsg ? '<span class="badge" style="background:rgba(244,63,94,0.22);color:#fda4af;border-color:rgba(244,63,94,0.45)">⚠️ Πιθανό Διπλό</span>' : '<span class="badge warn">Απαιτεί οριστικοποίηση</span>')+
           '</div>'+
           '<div class="quick-draft-amt">'+fmt(q.amount)+'</div>'+
         '</div>'+
+        (dupMsg ? '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.45);color:#fde68a;font-size:12px;line-height:1.4"><strong>⚠️ Έλεγχος Διπλοεγγραφής:</strong> '+dupMsg+'</div>' : '')+
         (q.note ? '<div class="quick-draft-note">'+esc(q.note)+'</div>' : '')+
         '<div class="quick-draft-actions">'+
-          '<button type="button" class="finalize" data-finalize-quick="'+esc(q.id)+'">✓ Επεξεργασία &amp; Οριστικοποίηση (OK) → '+esc(meta.label.replace(/^[^\s]+\s/,''))+'</button>'+
+          (detectedExpCat && !dupMsg ? '<button type="button" class="finalize" data-instant-quick="'+esc(q.id)+'" data-instant-cat="'+esc(detectedExpCat)+'">⚡ 1-Κλικ OK → '+esc(detectedExpCat)+'</button>' : '')+
+          '<button type="button" class="'+(detectedExpCat && !dupMsg ? 'mini' : 'finalize')+'" style="'+(detectedExpCat && !dupMsg ? 'min-height:42px;padding:0 12px' : '')+'" data-finalize-quick="'+esc(q.id)+'">'+(detectedExpCat && !dupMsg ? '✏️ Επεξεργασία' : ('✓ Επεξεργασία &amp; Οριστικοποίηση (OK) → '+esc(meta.label.replace(/^[^\s]+\s/,''))))+'</button>'+
           '<button type="button" class="ghost danger" style="min-height:42px;padding:0 12px" title="Διαγραφή πρόχειρου" data-action="del" data-type="quickItems" data-id="'+esc(q.id)+'">×</button>'+
         '</div>'+
       '</div>';
     }).join('');
+  }
+
+  function instantFinalizeExpenseDraft(id, targetCat){
+    var draft = (state.quickItems||[]).find(function(q){ return String(q.id) === String(id); });
+    if(!draft) return;
+    var data = {
+      id: newId(),
+      date: draft.date || todayStr,
+      category: targetCat || draft.expCategory || 'Λοιπά έξοδα',
+      project: draft.project || '',
+      amount: Number(draft.amount) || 0,
+      forPeriod: '',
+      note: draft.note || '',
+      updatedAt: Date.now()
+    };
+    if(draft.tnSyncRef) data.tnSyncRef = draft.tnSyncRef;
+    data.dedupKey = makeRecordDedupKey('expenses', data);
+    state.expenses.unshift(data);
+    state.quickItems = (state.quickItems || []).filter(function(q){ return String(q.id) !== String(id); });
+    if(state.deletedIds.indexOf(String(id)) === -1) state.deletedIds.push(String(id));
+    save();
+    flash('quickToast', '✓ Καταχωρήθηκε στα Έξοδα (' + data.category + ' · ' + fmt(data.amount) + ')!');
   }
 
   function startFinalizeQuickDraft(id){
@@ -3570,8 +3735,13 @@
     if(cat === 'income'){
       document.getElementById('payDate').value = draft.date || todayStr;
       document.getElementById('payAmount').value = draft.amount != null ? draft.amount : '';
-      document.getElementById('payProject').value = draft.note || '';
-      payWithholdingChecked = false;
+      if(draft.client && document.getElementById('payClient')) document.getElementById('payClient').value = draft.client;
+      document.getElementById('payProject').value = draft.project || draft.note || '';
+      if(draft.vat && document.getElementById('payVat')) document.getElementById('payVat').value = draft.vat;
+      if(draft.payKind && document.getElementById('payKind')) document.getElementById('payKind').value = draft.payKind;
+      if(draft.payMethod && document.getElementById('payMethod')) document.getElementById('payMethod').value = draft.payMethod;
+      if(draft.quoteTotal && document.getElementById('payQuote')) document.getElementById('payQuote').value = draft.quoteTotal;
+      payWithholdingChecked = Boolean(draft.withholding3);
       updateWithholdingPrompt();
       updatePayProjectHelper({ forceFill: true });
       showTab('payments');
@@ -3580,12 +3750,29 @@
       populateExpenseCategories();
       document.getElementById('expDate').value = draft.date || todayStr;
       document.getElementById('expAmount').value = draft.amount != null ? draft.amount : '';
+      if(draft.project && document.getElementById('expProject')) document.getElementById('expProject').value = draft.project;
+      var selExp = document.getElementById('expenseCategorySelect');
+      if(selExp){
+        var targetExpCat = draft.expCategory || '';
+        if(!targetExpCat && draft.note){
+          var lowN = normText(draft.note).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          var matchOpt = Array.from(selExp.options).find(function(o){
+            var ol = normText(o.value).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            return ol && ol.length >= 3 && lowN.indexOf(ol.split(' ')[0]) !== -1;
+          });
+          if(matchOpt) targetExpCat = matchOpt.value;
+        }
+        if(targetExpCat && Array.from(selExp.options).some(function(o){ return o.value === targetExpCat; })) selExp.value = targetExpCat;
+      }
       document.getElementById('expNote').value = draft.note || '';
+      if(typeof window.__updateExpenseFixedHint === 'function') window.__updateExpenseFixedHint();
       showTab('expenses');
       document.getElementById('expenseForm').scrollIntoView({ behavior:'smooth', block:'center' });
     } else if(cat === 'helper'){
       document.getElementById('helpDate').value = draft.date || todayStr;
       document.getElementById('helpAmount').value = draft.amount != null ? draft.amount : '';
+      if(draft.helperName && document.getElementById('helpName')) document.getElementById('helpName').value = draft.helperName;
+      if(draft.project && document.getElementById('helpProject')) document.getElementById('helpProject').value = draft.project;
       document.getElementById('helpNote').value = draft.note || '';
       showTab('helper');
       document.getElementById('helperForm').scrollIntoView({ behavior:'smooth', block:'center' });
@@ -4024,6 +4211,11 @@
       showTab('quick');
       return;
     }
+    var instQ = ev.target.closest('[data-instant-quick]');
+    if(instQ){
+      instantFinalizeExpenseDraft(instQ.getAttribute('data-instant-quick'), instQ.getAttribute('data-instant-cat'));
+      return;
+    }
     var finQ = ev.target.closest('[data-finalize-quick]');
     if(finQ){
       startFinalizeQuickDraft(finQ.getAttribute('data-finalize-quick'));
@@ -4059,6 +4251,38 @@
     var popBtn = ev.target.closest('[data-show-pay-popup]');
     if(popBtn){
       openProjectPaymentsModal(popBtn.getAttribute('data-show-pay-popup'));
+      return;
+    }
+    var delProjBtn = ev.target.closest('[data-delete-project]');
+    if(delProjBtn){
+      var oldDispDel = String(delProjBtn.getAttribute('data-delete-project')||'').trim();
+      var oldKeyDel = normText(oldDispDel);
+      if(!oldKeyDel) return;
+      var keysDel = ['payments','expenses','helper','materials','projectExtras'];
+      var matchCountDel = 0;
+      keysDel.forEach(function(k){
+        (state[k]||[]).forEach(function(r){
+          var hit = (k === 'projectExtras')
+            ? (normText(r && r.project) === oldKeyDel)
+            : (getCanonicalProjKey(r) === oldKeyDel || (!String(r && r.client||'').trim() && normText(r && r.project) === oldKeyDel));
+          if(hit) matchCountDel++;
+        });
+      });
+      if(!matchCountDel){
+        alert('Δεν βρέθηκαν εγγραφές για το έργο «' + oldDispDel + '».');
+        return;
+      }
+      if(!window.confirm('Σίγουρα θέλεις να διαγράψεις ΟΡΙΣΤΙΚΑ το έργο «' + oldDispDel + '» (' + matchCountDel + ' ' + (matchCountDel===1?'εγγραφή':'εγγραφές') + ' από όλες τις καρτέλες);')) return;
+      keysDel.forEach(function(k){
+        state[k] = (state[k]||[]).filter(function(r){
+          var hit = (k === 'projectExtras')
+            ? (normText(r && r.project) === oldKeyDel)
+            : (getCanonicalProjKey(r) === oldKeyDel || (!String(r && r.client||'').trim() && normText(r && r.project) === oldKeyDel));
+          if(hit){ recordDeleted(r.id); return false; }
+          return true;
+        });
+      });
+      save();
       return;
     }
     var renBtn = ev.target.closest('[data-rename-project]');
@@ -4337,10 +4561,13 @@
     payWithholdingChecked = false;
     syncPayKindDefault();
     var finalizedQ = consumeActiveQuickDraft('income');
+    if(finalizedQ && finalizedQ.tnSyncRef) data.tnSyncRef = finalizedQ.tnSyncRef;
     save();
     flash('payToast', (finalizedQ ? 'Οριστικοποιήθηκε από Γρήγορη: ' : 'Καταχωρήθηκε πληρωμή/έσοδο ') + fmt(data.amount));
   };
 
+  var expCatSelEl = document.getElementById('expenseCategorySelect');
+  if(expCatSelEl) expCatSelEl.addEventListener('change', function(){ if(typeof window.__updateExpenseFixedHint === 'function') window.__updateExpenseFixedHint(); });
   document.getElementById('expenseForm').onsubmit = function(e){
     e.preventDefault();
     var data = {
@@ -4371,6 +4598,7 @@
     document.getElementById('expForPeriod').value = '';
     document.getElementById('expNote').value = '';
     var finalizedQ = consumeActiveQuickDraft('expense');
+    if(finalizedQ && finalizedQ.tnSyncRef) data.tnSyncRef = finalizedQ.tnSyncRef;
     save();
     flash('expToast', (finalizedQ ? 'Οριστικοποιήθηκε από Γρήγορη: ' : 'Καταχωρήθηκε έξοδο ') + fmt(data.amount));
   };
@@ -4407,6 +4635,7 @@
     document.getElementById('helpForPeriod').value = '';
     document.getElementById('helpNote').value = '';
     var finalizedQ = consumeActiveQuickDraft('helper');
+    if(finalizedQ && finalizedQ.tnSyncRef) data.tnSyncRef = finalizedQ.tnSyncRef;
     save();
     flash('helpToast', (finalizedQ ? 'Οριστικοποιήθηκε από Γρήγορη: ' : 'Καταχωρήθηκε ημερομίσθιο βοηθού ') + fmt(data.amount));
   };
@@ -4931,6 +5160,60 @@
   var st = window.__getCashflowState ? window.__getCashflowState() : null;
   var savedCfg = ((st && st.firebaseConfig) || document.getElementById('firebaseConfigInput').value || '').trim();
   if(savedCfg) window.__initFirebaseSync(savedCfg);
+</script>
+<!-- TN Suite Non-Intrusive Cross-App Duplicate Alert (checks Ημερολόγιο Έργου) -->
+<script>
+  (function () {
+    var cInp = document.getElementById('payClient');
+    var pInp = document.getElementById('payProject');
+    if (!cInp || !pInp) return;
+    var warnEl = document.createElement('div');
+    warnEl.id = 'tnImerDupWarn';
+    warnEl.style.cssText = 'display:none;margin-top:6px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);color:#fde68a;font-size:12px;line-height:1.4;';
+    var anchor = pInp.closest('label') || pInp.parentElement;
+    if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(warnEl, anchor.nextSibling);
+
+    function normG(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').replace(/\s+/g, ' ').trim();
+    }
+    function checkImerDup() {
+      var qc = normG(cInp.value);
+      var qp = normG(pInp.value);
+      if (qc.length < 3 && qp.length < 3) { warnEl.style.display = 'none'; return; }
+      try {
+        var raw = localStorage.getItem('imerologio_ergou_state_v1');
+        var imer = raw ? JSON.parse(raw) : null;
+        var projs = (imer && Array.isArray(imer.projects)) ? imer.projects : [];
+        var hits = projs.filter(function (pr) {
+          var pn = normG(pr.name);
+          var pe = normG(pr.employer);
+          var pl = normG(pr.location);
+          var hay = pn + ' ' + pe + ' ' + pl;
+          if (qp.length >= 3 && (hay.includes(qp) || (pn.length >= 3 && qp.includes(pn)))) return true;
+          if (qc.length >= 3 && (hay.includes(qc) || (pe.length >= 3 && qc.includes(pe)))) return true;
+          return false;
+        }).slice(0, 4);
+        if (!hits.length) { warnEl.style.display = 'none'; return; }
+        warnEl.innerHTML = '<strong>📒 Υπάρχει ήδη στο Ημερολόγιο Έργου:</strong> ' +
+          hits.map(function (h) {
+            var lbl = (h.employer ? h.employer + ' — ' : '') + h.name;
+            return '<button type="button" data-use-imer-c="' + String(h.employer || '').replace(/"/g, '&quot;') + '" data-use-imer-p="' + String(h.name || '').replace(/"/g, '&quot;') + '" style="margin:3px 4px 0 0;padding:2px 7px;border-radius:6px;border:1px solid rgba(251,191,36,0.5);background:rgba(251,191,36,0.18);color:#fef3c7;cursor:pointer;font-size:11px;font-weight:700;">' + lbl.replace(/</g, '&lt;') + '</button>';
+          }).join('');
+        warnEl.style.display = 'block';
+      } catch (e) { warnEl.style.display = 'none'; }
+    }
+    warnEl.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-use-imer-p]');
+      if (!b) return;
+      var ec = b.getAttribute('data-use-imer-c') || '';
+      var ep = b.getAttribute('data-use-imer-p') || '';
+      if (ec) cInp.value = ec;
+      if (ep) pInp.value = ep;
+      warnEl.style.display = 'none';
+    });
+    cInp.addEventListener('input', checkImerDup);
+    pInp.addEventListener('input', checkImerDup);
+  })();
 </script>
 </body>
 </html>

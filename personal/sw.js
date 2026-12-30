@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tn-personal-v15';
+const CACHE_NAME = 'tn-personal-v16';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
