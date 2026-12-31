@@ -194,7 +194,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v2.3</small>
+      <small id="syncStatus">Τοπική λειτουργία v2.4</small>
     </div>
   </div>
   <nav id="tabs">
@@ -494,7 +494,7 @@
           <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
           <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
         </div>
-        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.3</div>
+        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.4</div>
       </div>
 
       <div class="card no-print">
@@ -620,7 +620,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.3</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.4</strong></span>
   <span>Τελευταία ενημέρωση: <strong>31/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -3084,21 +3084,35 @@
     try{
       var dRef = doc(fbDb, 'cashflowUsers', currentUser.uid, 'state', 'suite_debts');
       var snap = await getDoc(dRef);
-      var remote = (snap.exists() && snap.data() && snap.data().data) ? snap.data().data : { supplierDebts: [], manualReceivables: [], deletedAtMap: {}, deletedIds: [] };
-      if(!Array.isArray(remote.supplierDebts)) remote.supplierDebts = [];
+      var raw = snap.exists() ? (snap.data() || {}) : {};
+      // Match shared/tn-sync.js top-level schema (and preserve any legacy nested raw.data items)
+      var legacy = (raw.data && typeof raw.data === 'object') ? raw.data : {};
+      var supList = Array.isArray(raw.supplierDebts) ? raw.supplierDebts.slice()
+        : (Array.isArray(legacy.supplierDebts) ? legacy.supplierDebts.slice() : []);
+      var recList = Array.isArray(raw.manualReceivables) ? raw.manualReceivables.slice()
+        : (Array.isArray(legacy.manualReceivables) ? legacy.manualReceivables.slice() : []);
+      var delMap = Object.assign({}, legacy.deletedAtMap || {}, raw.deletedAtMap || {});
       var normSup = String(newSupRec.supplier || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').trim();
-      var idx = remote.supplierDebts.findIndex(function(x){
+      var idx = supList.findIndex(function(x){
         return x && String(x.supplier || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').trim() === normSup;
       });
       if(idx >= 0){
-        if(!remote.supplierDebts[idx].invoiceDate || (newSupRec.invoiceDate || '') >= remote.supplierDebts[idx].invoiceDate){
-          remote.supplierDebts[idx] = Object.assign({}, remote.supplierDebts[idx], newSupRec);
+        if(!supList[idx].invoiceDate || (newSupRec.invoiceDate || '') >= supList[idx].invoiceDate){
+          supList[idx] = Object.assign({}, supList[idx], newSupRec);
         }
       } else {
-        remote.supplierDebts.unshift(newSupRec);
+        supList.unshift(newSupRec);
       }
-      remote.updatedAt = new Date().toISOString();
-      await setDoc(dRef, { appKey: 'debts', updatedAt: remote.updatedAt, data: JSON.parse(JSON.stringify(remote)) }, { merge: true });
+      if(newSupRec.id && delMap[newSupRec.id]) delete delMap[newSupRec.id];
+      var nowIso = new Date().toISOString();
+      await setDoc(dRef, JSON.parse(JSON.stringify({
+        supplierDebts: supList,
+        manualReceivables: recList,
+        deletedAtMap: delMap,
+        deletedIds: Object.keys(delMap),
+        updatedAt: nowIso,
+        _suiteSyncedAt: Date.now()
+      })), { merge: true });
       return true;
     }catch(e){
       console.warn('Suite debts cloud sync error:', e);
@@ -3149,7 +3163,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v2.3 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v2.4 (συνδέσου στο Cloud)', false);
     }
   });
 
