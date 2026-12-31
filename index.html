@@ -324,13 +324,14 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v15.9 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.0 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
     <button type="button" data-tab="quick" class="nav-quick" onclick="showTab('quick',this)">⚡ Γρήγορη <span class="nav-count" id="quickPendingBadge" style="display:none">0</span></button>
     <span class="nav-sep" aria-hidden="true"></span>
     <button type="button" data-tab="dash" class="active" onclick="showTab('dash',this)">Σύνοψη</button>
+    <button type="button" data-tab="combined" onclick="showTab('combined',this)">🏦 Συνολικά</button>
     <button type="button" data-tab="openprojects" onclick="showTab('openprojects',this)">Ανοιχτά Έργα</button>
     <button type="button" data-tab="byproject" onclick="showTab('byproject',this)">Ανά Έργο</button>
     <span class="nav-sep" aria-hidden="true"></span>
@@ -341,9 +342,10 @@
     <span class="nav-sep" aria-hidden="true"></span>
     <button type="button" data-tab="fixed" onclick="showTab('fixed',this)">Πάγια</button>
     <button type="button" data-tab="cloud" onclick="showTab('cloud',this)">Cloud</button>
+    <button type="button" data-tab="info" onclick="showTab('info',this)">ℹ️ Info</button>
     <span class="nav-sep" aria-hidden="true"></span>
-    <a href="https://corsakias-del.github.io/tn-suite/imerologio-ergou/" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">📒 Ημερολόγιο</a>
-    <a href="https://corsakias-del.github.io/tn-suite/" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.18);">🏠 Suite</a>
+    <a href="../imerologio-ergou/index.html" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">📒 Ημερολόγιο</a>
+    <a href="../index.html" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.18);">🏠 Suite</a>
   </nav>
 </header>
 
@@ -414,10 +416,12 @@
     <div class="card no-print">
       <div class="row" style="justify-content:space-between">
         <strong>Επισκόπηση Μήνα &amp; Έτους</strong>
-        <div class="row">
-          <label style="flex-direction:row;align-items:center;gap:6px">
-            Μήνας: <input type="month" id="monthFilter" />
-          </label>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <div class="row" style="gap:4px">
+            <button type="button" id="prevMonthBtn" class="ghost" style="padding:6px 10px;border:1px solid var(--line);font-weight:800" title="Προηγούμενος μήνας">◀</button>
+            <input type="month" id="monthFilter" aria-label="Επιλογή μήνα" />
+            <button type="button" id="nextMonthBtn" class="ghost" style="padding:6px 10px;border:1px solid var(--line);font-weight:800" title="Επόμενος μήνας">▶</button>
+          </div>
           <button type="button" id="printSummaryBtn" title="Εκτύπωση ή αποθήκευση PDF της ετήσιας σύνοψης">🖨️ Εκτύπωση Σύνοψης</button>
         </div>
       </div>
@@ -550,6 +554,40 @@
       <div class="card">
         <h3>Ετήσια Επισκόπηση Εξόδων &amp; Βοηθού (<span class="yrTxt"></span>)</h3>
         <div class="table-wrap"><table><thead><tr><th>Κατηγορία</th><th>Περιγραφή Προέλευσης</th><th>Σύνολο (€)</th></tr></thead><tbody id="annualExpenseBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="card" id="yearCompareCard">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0">📊 Σύγκριση Ετών (Επιχείρηση)</h3>
+        <div class="row no-print" style="gap:6px;flex-wrap:wrap">
+          <select id="yoyYearA" style="width:auto;padding:5px 8px;font-size:12px" aria-label="Έτος Α"></select>
+          <span class="sub" style="margin:0">vs</span>
+          <select id="yoyYearB" style="width:auto;padding:5px 8px;font-size:12px" aria-label="Έτος Β"></select>
+          <select id="yoyScope" style="width:auto;padding:5px 8px;font-size:12px" aria-label="Περίοδος σύγκρισης">
+            <option value="full">Όλο το έτος (12 μήνες)</option>
+            <option value="ytd">Ίδια περίοδος (Ιαν–επιλεγμ. μήνας)</option>
+          </select>
+          <select id="yoyMetric" style="width:auto;padding:5px 8px;font-size:12px" aria-label="Μέτρηση γραφήματος">
+            <option value="income">Γράφημα: Έσοδα</option>
+            <option value="out">Γράφημα: Εκροές</option>
+            <option value="net">Γράφημα: Καθαρή Διαφορά</option>
+            <option value="personal">Γράφημα: Προσωπικό Όφελος</option>
+          </select>
+        </div>
+      </div>
+      <div id="yoySummaryTableWrap" class="table-wrap" style="margin-bottom:10px"></div>
+      <div class="chart-wrap" id="yoyChartWrap"></div>
+      <div class="legend" id="yoyLegend"></div>
+    </div>
+
+    <div class="card no-print" id="combinedSummaryTeaser" style="border-color:rgba(56,189,248,0.35);background:linear-gradient(135deg,rgba(14,165,233,0.08),rgba(16,185,129,0.06))">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <strong style="font-size:14px">🏦 Συνολικά Οικονομικά (Επιχείρηση + Προσωπικό Πορτοφόλι)</strong>
+          <div class="sub" id="combinedTeaserText" style="margin-top:3px">Φόρτωση συνδυαστικής εικόνας…</div>
+        </div>
+        <button type="button" class="primary" onclick="showTab('combined')">Άνοιγμα Ανάλυσης →</button>
       </div>
     </div>
 
@@ -992,23 +1030,161 @@
     </form>
   </div>
 </div>
+  <!-- ΣΥΝΟΛΙΚΑ ΟΙΚΟΝΟΜΙΚΑ (ΕΠΙΧΕΙΡΗΣΗ + ΠΡΟΣΩΠΙΚΟ ΠΟΡΤΟΦΟΛΙ — READ-ONLY) -->
+  <section id="tab-combined" class="tab-section">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div>
+          <h2 style="margin:0;font-size:18px">🏦 Συνολικά Οικονομικά (<span class="yrTxt"></span>) — Επιχείρηση + Προσωπικό</h2>
+          <div class="sub" style="margin-top:3px">Συνδυαστική read-only ανάλυση από Vision Board &amp; «Το Πορτοφόλι μου». <strong>Τα νούμερα της επιχείρησης παραμένουν ανέπαφα.</strong></div>
+        </div>
+        <div class="row no-print" style="gap:6px">
+          <a href="./personal/index.html" style="text-decoration:none;display:inline-flex;align-items:center;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35)">👛 Άνοιγμα Πορτοφολιού</a>
+          <button type="button" class="ghost" style="border:1px solid var(--line)" onclick="showTab('info')">ℹ️ Επεξήγηση Φορμουλών</button>
+        </div>
+      </div>
+      <div id="combinedPersStatus" class="sub" style="margin-top:8px"></div>
+    </div>
+
+    <!-- BLOCK 1: ΠΡΑΓΜΑΤΙΚΗ ΤΑΜΕΙΑΚΗ ΡΟΗ (CASH FLOW — 100% ΚΟΙΝΩΣ ΑΠΟΔΕΚΤΗ) -->
+    <div class="card" style="border-color:rgba(34,197,94,0.35)">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <div>
+          <h3 style="margin:0">💵 Πραγματική Ταμειακή Ροή Έτους (Cash Flow — Κύρια Εικόνα)</h3>
+          <div class="sub">Πραγματικές εισπράξεις μείον πραγματικές εκροές (Επιχείρηση + Προσωπικό − εκκρεμής ΦΠΑ).</div>
+        </div>
+        <label class="no-print" style="flex-direction:row;align-items:center;gap:6px">
+          <input type="checkbox" id="combDeductVat" checked />
+          Αφαίρεση εκκρεμούς ΦΠΑ
+        </label>
+      </div>
+      <div class="grid" id="combinedCashKpis"></div>
+      <div id="combinedCashBreakdown" style="margin-top:10px"></div>
+    </div>
+
+    <!-- BLOCK 2: ΕΛΕΓΧΟΣ ΚΟΥΜΠΑΡΑΔΩΝ (35/12/53) vs ΠΡΑΓΜΑΤΙΚΑ ΕΞΟΔΑ ΣΠΙΤΙΟΥ -->
+    <div class="card" style="border-color:rgba(56,189,248,0.35)">
+      <h3 style="margin:0 0 4px">🎯 Έλεγχος Κανόνα Κουμπαράδων (<span id="combRuleLabel">35% / 12% / 53%</span>) vs Πραγματικά Προσωπικά Έξοδα</h3>
+      <div class="sub" style="margin-bottom:10px">Δείχνει αν τα έξοδα του σπιτιού χωράνε μέσα στο «Προσωπικό Όφελος» που έβγαλε η επιχείρηση, και τι καθαρό αποθεματικό μένει για το <span id="combNextYrLbl"></span>.</div>
+      <div class="grid" id="combinedBucketKpis"></div>
+      <div id="combinedBucketCallout" style="margin-top:10px"></div>
+    </div>
+
+    <!-- BLOCK 3: ΜΗΝΙΑΙΑ ΕΙΚΟΝΑ ΕΠΙΧΕΙΡΗΣΗΣ vs ΠΡΟΣΩΠΙΚΩΝ ΕΞΟΔΩΝ -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <h3 style="margin:0">📅 Μηνιαία Πορεία: Επιχείρηση vs Προσωπικό (<span class="yrTxt"></span>)</h3>
+        <span class="sub">Καθαρή εικόνα κάθε μήνα (χωρίς αλλαγή στα επιχειρηματικά)</span>
+      </div>
+      <div class="table-wrap">
+        <table class="compact-tbl">
+          <thead>
+            <tr>
+              <th>Μήνας</th>
+              <th class="num">Είσπρ. Επιχ.</th>
+              <th class="num">Εκροές Επιχ.</th>
+              <th class="num">Προσωπ. Όφελος</th>
+              <th class="num">Προσωπ. Έσοδα</th>
+              <th class="num">Προσωπ. Έξοδα</th>
+              <th class="num">Καθαρό Ρευστό</th>
+            </tr>
+          </thead>
+          <tbody id="combinedMonthlyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- INFO / ΟΔΗΓΟΣ & ΦΟΡΜΟΥΛΕΣ -->
+  <section id="tab-info" class="tab-section">
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:18px">ℹ️ Info / Οδηγός &amp; Φόρμουλες Vision Board</h2>
+      <div class="sub">Συγκεντρωμένη τεκμηρίωση των υπολογισμών, κανόνων και συγχρονισμών της ΝΤ Web Suite. Εμπλουτίζεται κάθε φορά που συζητάμε και οριστικοποιούμε κάτι νέο.</div>
+    </div>
+
+    <div class="card" style="display:grid;gap:10px">
+      <details open style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel-2)">
+        <summary style="cursor:pointer;font-weight:800;font-size:14.5px;color:#38bdf8">1. Πώς δουλεύουν οι Φόρμουλες: Κουμπαράδες (35/12/53) vs Πραγματικό Cash Flow</summary>
+        <div style="margin-top:10px;line-height:1.6;font-size:13.5px;display:grid;gap:8px">
+          <div>
+            <strong>Α) Το σύστημα Κουμπαράδων (Profit First — 35% / 12% / 53%):</strong><br>
+            Για κάθε πληρωμή υπολογίζεται πρώτα η <strong>Βάση</strong>:<br>
+            <code>Βάση = Καθαρό (χωρίς ΦΠΑ) − Γνωστά Υλικά (καθαρά) − Παρακράτηση 3%</code>
+            <ul style="margin:6px 0 0 18px;padding:0;display:grid;gap:4px">
+              <li><strong>35% Πάγια:</strong> μπαίνει στην άκρη για ΕΦΚΑ, Εφορία, καύσιμα, λογιστή, ασφάλειες κ.λπ.</li>
+              <li><strong>12% Αποθεματικό Επιχείρησης:</strong> κεφάλαιο ασφαλείας της δουλειάς.</li>
+              <li><strong>53% Προσωπικό Όφελος:</strong>
+                σε <em>Εξόφληση</em> ή <em>Ημερομίσθιο</em> είναι <strong>100% άμεσα διαθέσιμο</strong>.
+                Σε <em>Έναντι / Προκαταβολή</em> (<strong>Τρόπος Β</strong>) το <strong>50%</strong> είναι άμεσα διαθέσιμο και το <strong>50% Δεσμευμένο</strong> μέχρι την εξόφληση του έργου.</li>
+            </ul>
+            <div class="sub" style="margin-top:6px">ℹ️ Ο κανόνας 35/12/53 <strong>δεν είναι λογιστικός νόμος</strong>, αλλά η διεθνώς γνωστή μέθοδος <em>Profit First</em> για αυτοαπασχολούμενους — προστατεύει από το να ξοδευτούν προκαταβολές, πάγια ή ΦΠΑ. Τα ποσοστά αλλάζουν ανά έτος από την καρτέλα <strong>Πάγια</strong>.</div>
+          </div>
+          <div style="border-top:1px solid var(--line);padding-top:8px">
+            <strong>Β) Η 100% κοινώς αποδεκτή λογιστική/ταμειακή φόρμουλα (Πραγματικό Cash Flow):</strong><br>
+            <code>Πραγματικό Καθαρό Πλεόνασμα = (Εισπράξεις Επιχείρησης − Πραγματικές Εκροές) + (Προσωπικά Έσοδα − Προσωπικά Έξοδα) − Εκκρεμής ΦΠΑ</code>
+            <div class="sub" style="margin-top:4px">Επειδή τα πραγματικά πάγια/έξοδα μιας χρονιάς μπορεί να είναι 28% ή 42% (όχι ακριβώς 35%), στην καρτέλα <strong>🏦 Συνολικά</strong> βλέπεις <strong>πρώτα το πραγματικό Cash Flow</strong> (τι πραγματικό μετρητό έμεινε) και δίπλα τον <strong>έλεγχο 35/12/53</strong> (αν τα έξοδα του σπιτιού χώρεσαν μέσα στο προσωπικό όφελος).</div>
+          </div>
+        </div>
+      </details>
+
+      <details style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel-2)">
+        <summary style="cursor:pointer;font-weight:800;font-size:14.5px;color:#34d399">2. Αποθεματικό Επιχείρησης &amp; Μεταφορά ΦΠΑ Τριμήνων</summary>
+        <div style="margin-top:10px;line-height:1.6;font-size:13.5px;display:grid;gap:6px">
+          <div><code>Σωρευτικό Αποθεματικό = Μεταφορά από προηγ. έτος + 12% αποθεματικό έτους + Μεταφορά θετικού ΦΠΑ τριμήνων</code></div>
+          <div>• Στις ημερομηνίες κλεισίματος τριμήνου (<strong>28/29-02, 31-05, 31-08, 30-11</strong>), αν έχει πληρωθεί ο ΦΠΑ («ΦΠΑ πληρωμή») και περισσεύει θετικό υπόλοιπο στον κουμπαρά ΦΠΑ, μεταφέρεται αυτόματα στο Αποθεματικό.</div>
+          <div>• Αν καταχωρήσεις <strong>Πραγματικό Αποθεματικό</strong> (καρτέλα <em>Πάγια</em> → καταμέτρηση τέλους έτους), αυτό γίνεται η ακριβής αφετηρία του επόμενου έτους.</div>
+          <div>• Ο <strong>Εκκρεμής ΦΠΑ τριμήνου</strong> και το <strong>Δεσμευμένο Τρόπου Β</strong> εμφανίζονται πάντα ξεχωριστά — δεν προσμετρώνται ως ελεύθερο αποθεματικό.</div>
+        </div>
+      </details>
+
+      <details style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel-2)">
+        <summary style="cursor:pointer;font-weight:800;font-size:14.5px;color:#fbbf24">3. Συνδυαστική Ανάλυση (🏦 Συνολικά) με «Το Πορτοφόλι μου»</summary>
+        <div style="margin-top:10px;line-height:1.6;font-size:13.5px;display:grid;gap:6px">
+          <div>• Η καρτέλα <strong>🏦 Συνολικά</strong> διαβάζει αυτόματα (read-only, Offline &amp; Cloud) τα προσωπικά έξοδα και προσωπικά έσοδα (επιδόματα, επιστροφές κ.λπ.) από <em>Το Πορτοφόλι μου</em>.</div>
+          <div>• <strong>Δεν αλλοιώνει</strong> κανένα νούμερο της επιχείρησης (η καρτέλα <em>Σύνοψη</em> μένει 100% Επιχείρηση).</div>
+          <div>• Δείχνει το πραγματικό καθαρό υπόλοιπο-αποθεματικό που περνάει στο επόμενο έτος συνδυάζοντας δουλειά + νοικοκυριό.</div>
+        </div>
+      </details>
+
+      <details style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel-2)">
+        <summary style="cursor:pointer;font-weight:800;font-size:14.5px;color:#c084fc">4. Αλλαγή Έτους (2026 → 2027), Παρακράτηση 3% &amp; Κλείσιμο Χρονιάς</summary>
+        <div style="margin-top:10px;line-height:1.6;font-size:13.5px;display:grid;gap:6px">
+          <div>• <strong>Vision Board:</strong> Μεταφέρει αυτόματα υπόλοιπο ΦΠΑ, Αποθεματικό &amp; κανόνα 35/12/53 στο νέο έτος. Οι <strong>παρακρατήσεις 3% του 2026</strong> περνάνε αυτόματα ως <strong>προπληρωμή φόρου στην Εφορία του 2027</strong>.</div>
+          <div>• <strong>Πορτοφόλι:</strong> Μεταφέρει το «Πραγματικό Υπόλοιπο» του 2026 ως «Αρχικό Υπόλοιπο 2027».</div>
+          <div>• <strong>Αποθήκη Έδρας:</strong> Την 1η Ιανουαρίου μηδενίζει αυτόματα μόνο τα περσινά counters εξαγωγών &amp; αρνητικά και μεταφέρει όλα τα <strong>θετικά υπόλοιπα</strong> ως «Υπόλοιπο έναρξης έτους 2027» (χωρίς διπλασιασμό ανάμεσα σε κινητό &amp; laptop).</div>
+          <div>• <strong>Υποχρεώσεις:</strong> Κάθε 1η του μήνα ανάβει αυτόματα ο ΕΦΚΑ και ανανεώνονται τα μηνιαία/τριμηνιαία checklists.</div>
+          <div>• <strong>Προτεινόμενη ρουτίνα 31/12:</strong> 1) Πάτα <em>Master Backup (.json)</em> από την Αρχική Σουίτας, 2) Καταχώρησε προαιρετικά Πραγματικό Αποθεματικό (VB → Πάγια) &amp; Πραγματικό Υπόλοιπο Πορτοφολιού.</div>
+        </div>
+      </details>
+
+      <details style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel-2)">
+        <summary style="cursor:pointer;font-weight:800;font-size:14.5px;color:#fb7185">5. Συγχρονισμός Προϋπολογισμού &amp; Κανόνες Σουίτας</summary>
+        <div style="margin-top:10px;line-height:1.6;font-size:13.5px;display:grid;gap:6px">
+          <div>• <strong>Προϋπολογισμός Ανοιχτού Έργου:</strong> Συγχρονίζεται αμφίδρομα (Ημερολόγιο ↔ Vision Board) πάντα <strong>με ερώτηση επιβεβαίωσης</strong>, ώστε να πιάνει σωστά και αυξήσεις και μειώσεις — χωρίς ποτέ να αγγίζει παλιά εξοφλημένα έργα.</div>
+          <div>• <strong>Ανεξάρτητες Οφειλές Έργου:</strong> Δεν προστίθενται στον προϋπολογισμό/υπόλοιπο του κύριου έργου — μόλις εξοφληθούν περνάνε στη <em>Γρήγορη</em> ως <strong>Πρόσθετα έσοδα</strong>.</div>
+          <div>• <strong>Τιμολόγια Προμηθευτών Υλικών (Αποθήκη):</strong> Τα <em>Επί Πιστώσει</em> ενημερώνουν μόνο το υπόλοιπο προμηθευτή στις <em>Υποχρεώσεις</em> (όχι τη Γρήγορη VB). Τα <em>Μετρητοίς / Κάρτα / Τράπεζα</em> στέλνονται στη Γρήγορη για επιβεβαίωση.</div>
+        </div>
+      </details>
+    </div>
+  </section>
+
 <footer class="app-footer" id="appFooter"></footer>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v16.2',
+    version: 'v17.0',
     updated: '31/12/2026',
     buildDate: '2026-12-31',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Ασφαλές 2-Way Cloud Merge προς Ημερολόγιο/Υποχρεώσεις (0 conflicts), άμεσο Cloud sync διαγραφών πληρωμής & βελτιωμένη Γρήγορη.',
+    notes: 'Έτοιμο για 2027! Σύγκριση Ετών (Όλο το έτος / YTD), νέα καρτέλα «🏦 Συνολικά Οικονομικά» (Επιχείρηση + Προσωπικό Πορτοφόλι), καρτέλα «ℹ️ Info / Οδηγός Φορμουλών», βελάκια μήνα ◀ ▶ & αμφίδρομο Sync προϋπολογισμού.',
     changelog: [
-      'Ασφαλές Cloud Merge (read-merge-write) όταν το VB ενημερώνει Ημερολόγιο, Υποχρεώσεις, Αποθήκη ή Προσφορές — μηδενικός κίνδυνος απώλειας αλλαγών από κινητό.',
-      'Άμεσο Cloud push στο Ημερολόγιο και κατά τη διαγραφή είσπραξης από το Vision Board.',
-      'Καρτέλα Γρήγορη: κρυφή φόρμα πίσω από κουμπί (+ Νέα Γρήγορη), κόκκινο κουμπί «🗑️ Διαγραφή» & έξυπνος έλεγχος διπλοεγγραφής.',
-      'Άμεσο Sync πληρωμών ενεργών έργων προς Ημερολόγιο & Υποχρεώσεις + αυτόματη μείωση υπολοίπων προμηθευτών από «Έναντι λογαριασμού».',
-      'Ανοιχτά Έργα: 2-χρωμη μπάρα εξόφλησης (0% / 50% / 100%) + καθολική μετονομασία έργων σε όλη τη Σουίτα.'
+      'Νέα καρτέλα «🏦 Συνολικά» (read-only): συνδυάζει Επιχείρηση + Προσωπικό Πορτοφόλι με Πραγματικό Cash Flow (κοινώς αποδεκτό) & έλεγχο Κουμπαράδων 35/12/53 → καθαρό αποθεματικό επόμενου έτους.',
+      'Νέα καρτέλα «ℹ️ Info»: πλήρης οδηγός φόρμουλων, αποθεματικού, αλλαγής έτους 2026→2027 & κανόνων συγχρονισμού.',
+      'Σύγκριση Ετών στη Σύνοψη: Όλο το έτος ή Ίδια περίοδος (YTD) + μηνιαίο συγκριτικό γράφημα (Έσοδα / Εκροές / Καθαρό / Προσωπικό Όφελος).',
+      'Βελάκια ◀ ▶ δίπλα στον Μήνα στη Σύνοψη για άμεση πλοήγηση (με αυτόματη αλλαγή έτους).',
+      'Αμφίδρομο Sync Προϋπολογισμού (Ημερολόγιο ↔ Vision Board) με επιβεβαίωση, μόνο για ανοιχτά έργα.'
     ]
   };
   window.__APP_INFO = APP_INFO;
@@ -1353,6 +1529,21 @@
   var monthInput = document.getElementById('monthFilter');
   monthInput.value = todayStr.slice(0,7);
   monthInput.onchange = function(){ render(); };
+  function shiftMonthFilter(delta){
+    var cur = (monthInput.value && /^\d{4}-\d{2}$/.test(monthInput.value)) ? monthInput.value : todayStr.slice(0,7);
+    var parts = cur.split('-');
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1 + delta, 1);
+    monthInput.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    render();
+  }
+  var prevMBtn = document.getElementById('prevMonthBtn');
+  var nextMBtn = document.getElementById('nextMonthBtn');
+  if(prevMBtn) prevMBtn.onclick = function(){ shiftMonthFilter(-1); };
+  if(nextMBtn) nextMBtn.onclick = function(){ shiftMonthFilter(1); };
+  ['yoyYearA','yoyYearB','yoyScope','yoyMetric','combDeductVat'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.onchange = function(){ render(); };
+  });
 
   var includeMatCb = document.getElementById('includeMaterialsInBalance');
   includeMatCb.checked = !!state.prefs.includeMaterialsInBalance;
@@ -3798,6 +3989,19 @@
       renderMonthlyChart(selectedYear, withMat);
       renderAnnualDonuts(selectedYear);
       renderByProject(selectedYear);
+      renderYearComparison(selectedYear, selectedMonth, withMat);
+      renderCombinedFinances(selectedYear, withMat, {
+        incYear: incYear,
+        outYear: outYear,
+        expYear: expYear,
+        helperYear: helperYear,
+        matYear: matYear,
+        vatCarryNet: vatCarryNet,
+        reserveCarry: reserveCarry,
+        reserveCarryPrev: reserveCarryPrev,
+        heldAll: heldAll,
+        yrPct: yrPct
+      });
 
       var totalCapital = vatCarryNet + reserveCarry;
       var remainingStable = Math.max(0, stableTargetTotal - stablePaidTotal);
@@ -5122,8 +5326,29 @@
           updatedAt: nowIso
         });
       }
-      if((!targetProj.budget || targetProj.budget <= 0) && Number(payItem.quoteTotal) > 0){
-        targetProj.budget = Number(payItem.quoteTotal);
+      if(Number(payItem.quoteTotal) > 0){
+        var newQ = Math.round(Number(payItem.quoteTotal) * 100) / 100;
+        var curB = Number(targetProj.budget) || 0;
+        if(curB <= 0){
+          targetProj.budget = newQ;
+        } else if(Math.abs(curB - newQ) >= 0.01 && payItem.kind !== 'final' && !payItem.released){
+          if(confirm('Ο προϋπολογισμός στο Ημερολόγιο για «' + targetProj.name + '» είναι ' + fmt(curB) + '.\n\nΝα ενημερωθεί σε ' + fmt(newQ) + ' παντού (Ημερολόγιο, ανοιχτές πληρωμές VB & Cloud);')){
+            if(!Array.isArray(targetProj.history)) targetProj.history = [];
+            targetProj.history.unshift({ at: nowIso, field: 'Προϋπολογισμός (από VB)', oldVal: curB + ' €', newVal: newQ + ' €', note: '' });
+            targetProj.budget = newQ;
+            // Also align all open/unreleased payments of this project in Vision Board so decreases are reflected cleanly!
+            var pKeyMatch = normText(String(payItem.project || targetProj.name || '').replace(/\s*\([^)]+\)\s*$/, ''));
+            (state.payments || []).forEach(function(rp){
+              if(!rp || rp.kind === 'final' || rp.released || !rp.project) return;
+              var rk = normText(String(rp.project).replace(/\s*\([^)]+\)\s*$/, ''));
+              if(rk && pKeyMatch && (rk === pKeyMatch || rk.indexOf(pKeyMatch) !== -1 || pKeyMatch.indexOf(rk) !== -1)){
+                rp.quoteTotal = newQ;
+                rp.updatedAt = Date.now();
+              }
+            });
+            save();
+          }
+        }
       }
       targetProj.updatedAt = nowIso;
       imer.updatedAt = nowIso;
@@ -5131,6 +5356,261 @@
       if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('imerologio_ergou', 'imerologio', imer);
     }catch(e){}
   }
+
+  /* ---------------- Year-over-Year Comparison (Σύγκριση Ετών — Όλο το έτος / YTD) ---------------- */
+  function computeYearMonthlyMetrics(yearStr, withMat){
+    var mInc = [], mOut = [], mExp = [], mHelp = [], mMat = [], mPers = [], mHeld = [];
+    for(var i=0;i<12;i++){ mInc[i]=0; mOut[i]=0; mExp[i]=0; mHelp[i]=0; mMat[i]=0; mPers[i]=0; mHeld[i]=0; }
+    (state.payments||[]).forEach(function(p){
+      if(!p || !p.date || p.date.slice(0,4) !== yearStr || isInfoOnlyPayment(p)) return;
+      var mi = Number(p.date.slice(5,7)) - 1;
+      if(mi < 0 || mi > 11) return;
+      var c = calcPayment(p);
+      mInc[mi] += c.cashReceived;
+      mPers[mi] += c.personalDirect;
+      mHeld[mi] += c.held;
+    });
+    (state.expenses||[]).forEach(function(e){
+      if(!e || !e.date || e.date.slice(0,4) !== yearStr) return;
+      var mi = Number(e.date.slice(5,7)) - 1;
+      if(mi >= 0 && mi <= 11) mExp[mi] += Number(e.amount)||0;
+    });
+    (state.helper||[]).forEach(function(h){
+      if(!h || !h.date || h.date.slice(0,4) !== yearStr) return;
+      var mi = Number(h.date.slice(5,7)) - 1;
+      if(mi >= 0 && mi <= 11) mHelp[mi] += Number(h.amount)||0;
+    });
+    (state.materials||[]).forEach(function(m){
+      if(!m || !m.date || m.date.slice(0,4) !== yearStr) return;
+      var mi = Number(m.date.slice(5,7)) - 1;
+      if(mi >= 0 && mi <= 11) mMat[mi] += Number(m.cost)||0;
+    });
+    for(var j=0;j<12;j++){
+      mOut[j] = mExp[j] + mHelp[j] + (withMat ? mMat[j] : 0);
+    }
+    return { mInc:mInc, mOut:mOut, mExp:mExp, mHelp:mHelp, mMat:mMat, mPers:mPers, mHeld:mHeld };
+  }
+
+  function renderYearComparison(selectedYear, selectedMonth, withMat){
+    var selA = document.getElementById('yoyYearA');
+    var selB = document.getElementById('yoyYearB');
+    var scopeEl = document.getElementById('yoyScope');
+    var metricEl = document.getElementById('yoyMetric');
+    var tblWrap = document.getElementById('yoySummaryTableWrap');
+    var chartWrap = document.getElementById('yoyChartWrap');
+    var legEl = document.getElementById('yoyLegend');
+    if(!selA || !selB || !tblWrap || !chartWrap) return;
+
+    var yrsMap = {};
+    yrsMap[selectedYear] = true;
+    yrsMap[String(Number(selectedYear) - 1)] = true;
+    yrsMap[String(todayObj.getFullYear())] = true;
+    (state.payments||[]).forEach(function(p){ if(p && p.date && p.date.length >= 4) yrsMap[p.date.slice(0,4)] = true; });
+    (state.expenses||[]).forEach(function(e){ if(e && e.date && e.date.length >= 4) yrsMap[e.date.slice(0,4)] = true; });
+    (state.helper||[]).forEach(function(h){ if(h && h.date && h.date.length >= 4) yrsMap[h.date.slice(0,4)] = true; });
+    (state.materials||[]).forEach(function(m){ if(m && m.date && m.date.length >= 4) yrsMap[m.date.slice(0,4)] = true; });
+    var yrs = Object.keys(yrsMap).filter(function(y){ return /^\d{4}$/.test(y); }).sort(function(a,b){ return Number(b) - Number(a); });
+
+    var prevA = selA.value, prevB = selB.value;
+    var optHtml = yrs.map(function(y){ return '<option value="'+esc(y)+'">'+esc(y)+'</option>'; }).join('');
+    selA.innerHTML = optHtml;
+    selB.innerHTML = optHtml;
+    selA.value = (prevA && yrs.indexOf(prevA) !== -1) ? prevA : selectedYear;
+    var defB = String(Number(selA.value) - 1);
+    selB.value = (prevB && yrs.indexOf(prevB) !== -1 && prevB !== selA.value) ? prevB : (yrs.indexOf(defB) !== -1 ? defB : (yrs[1] || yrs[0]));
+
+    var yA = selA.value, yB = selB.value;
+    var scope = (scopeEl && scopeEl.value === 'ytd') ? 'ytd' : 'full';
+    var metric = (metricEl && metricEl.value) || 'income';
+    var maxMonthIdx = (scope === 'ytd' && selectedMonth && selectedMonth.length >= 7) ? Math.min(12, Math.max(1, Number(selectedMonth.slice(5,7)))) : 12;
+
+    var dA = computeYearMonthlyMetrics(yA, withMat);
+    var dB = computeYearMonthlyMetrics(yB, withMat);
+    function sumSlice(arr){ var s=0; for(var i=0;i<maxMonthIdx;i++) s += arr[i]||0; return s; }
+
+    var rowsSpec = [
+      { label: 'Έσοδα (εισπράξεις)', a: sumSlice(dA.mInc), b: sumSlice(dB.mInc), higherBetter: true },
+      { label: 'Εκροές (' + (withMat ? 'Έξοδα+Βοηθός+Υλικά' : 'Έξοδα+Βοηθός') + ')', a: sumSlice(dA.mOut), b: sumSlice(dB.mOut), higherBetter: false },
+      { label: 'Καθαρή Διαφορά (Έσοδα − Εκροές)', a: sumSlice(dA.mInc) - sumSlice(dA.mOut), b: sumSlice(dB.mInc) - sumSlice(dB.mOut), higherBetter: true, bold: true },
+      { label: 'Προσωπικό Όφελος (53%)', a: sumSlice(dA.mPers), b: sumSlice(dB.mPers), higherBetter: true },
+      { label: 'Υλικά', a: sumSlice(dA.mMat), b: sumSlice(dB.mMat), higherBetter: false },
+      { label: 'Βοηθός', a: sumSlice(dA.mHelp), b: sumSlice(dB.mHelp), higherBetter: false },
+      { label: 'Λοιπά Έξοδα & Πάγια', a: sumSlice(dA.mExp), b: sumSlice(dB.mExp), higherBetter: false }
+    ];
+
+    var periodNote = scope === 'ytd' ? (' (Ιαν–' + MONTH_LABELS[maxMonthIdx - 1] + ')') : ' (12 μήνες)';
+    tblWrap.innerHTML = '<table class="compact-tbl"><thead><tr><th>Μέτρηση' + esc(periodNote) + '</th><th class="num">' + esc(yA) + '</th><th class="num">' + esc(yB) + '</th><th class="num">Διαφορά (€ / %)</th></tr></thead><tbody>' +
+      rowsSpec.map(function(r){
+        var diff = r.a - r.b;
+        var pct = Math.abs(r.b) > 0.01 ? ((diff / Math.abs(r.b)) * 100) : null;
+        var good = r.higherBetter ? (diff >= 0) : (diff <= 0);
+        var cls = Math.abs(diff) < 0.01 ? 'sub' : (good ? 'ok' : 'bad');
+        var arrow = Math.abs(diff) < 0.01 ? '•' : (diff > 0 ? '▲' : '▼');
+        var pctTxt = pct === null ? '' : (' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1).replace('.',',') + '%)');
+        return '<tr' + (r.bold ? ' style="background:rgba(56,189,248,0.08)"' : '') + '><td>' + (r.bold ? '<strong>'+esc(r.label)+'</strong>' : esc(r.label)) + '</td><td class="num"><strong>' + fmt(r.a) + '</strong></td><td class="num">' + fmt(r.b) + '</td><td class="num ' + cls + '"><strong>' + arrow + ' ' + (diff >= 0 ? '+' : '') + fmt(diff) + '</strong><span style="font-size:11px">' + pctTxt + '</span></td></tr>';
+      }).join('') +
+      '</tbody></table>';
+
+    // Responsive 12-month dual-bar SVG chart
+    function pickArr(d){
+      if(metric === 'out') return d.mOut;
+      if(metric === 'net') return d.mInc.map(function(v, i){ return v - d.mOut[i]; });
+      if(metric === 'personal') return d.mPers;
+      return d.mInc;
+    }
+    var arrA = pickArr(dA), arrB = pickArr(dB);
+    var maxAbs = 1;
+    for(var k=0;k<maxMonthIdx;k++){
+      maxAbs = Math.max(maxAbs, Math.abs(arrA[k]||0), Math.abs(arrB[k]||0));
+    }
+    var W = 680, H = 195, padL = 12, padR = 12, padT = 16, padB = 26;
+    var plotH = H - padT - padB;
+    var groupW = (W - padL - padR) / maxMonthIdx;
+    var barW = Math.max(6, Math.min(18, (groupW - 10) / 2));
+    var bars = '';
+    for(var m=0;m<maxMonthIdx;m++){
+      var gx = padL + m * groupW + groupW / 2;
+      var vA = Math.max(0, arrA[m]||0), vB = Math.max(0, arrB[m]||0);
+      var hA = (vA / maxAbs) * plotH;
+      var hB = (vB / maxAbs) * plotH;
+      bars += '<rect x="'+(gx - barW - 1.5).toFixed(1)+'" y="'+(padT + plotH - hA).toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(1, hA).toFixed(1)+'" rx="3" fill="#38bdf8"><title>'+esc(MONTH_LABELS[m])+' '+esc(yA)+': '+esc(fmt(arrA[m]||0))+'</title></rect>';
+      bars += '<rect x="'+(gx + 1.5).toFixed(1)+'" y="'+(padT + plotH - hB).toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(1, hB).toFixed(1)+'" rx="3" fill="#94a3b8" opacity="0.72"><title>'+esc(MONTH_LABELS[m])+' '+esc(yB)+': '+esc(fmt(arrB[m]||0))+'</title></rect>';
+      bars += '<text x="'+gx.toFixed(1)+'" y="'+(H - 8)+'" text-anchor="middle" fill="#94a3b8" font-size="11">'+esc(MONTH_LABELS[m])+'</text>';
+    }
+    chartWrap.innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;max-height:210px">'+
+      '<line x1="'+padL+'" y1="'+(padT+plotH)+'" x2="'+(W-padR)+'" y2="'+(padT+plotH)+'" stroke="#334155" stroke-width="1"/>'+
+      bars + '</svg>';
+    if(legEl){
+      legEl.innerHTML = '<span><i style="background:#38bdf8"></i>' + esc(yA) + '</span><span><i style="background:#94a3b8"></i>' + esc(yB) + '</span>';
+    }
+  }
+
+  /* ---------------- Combined Finances Tab (Επιχείρηση + Προσωπικό Πορτοφόλι — READ-ONLY!) ---------------- */
+  function readPersonalWalletStateReadOnly(){
+    try{
+      var raw = localStorage.getItem('tn_personal_v1');
+      if(!raw) return null;
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : null;
+    }catch(e){ return null; }
+  }
+
+  function renderCombinedFinances(selectedYear, withMat, ctx){
+    var statusEl = document.getElementById('combinedPersStatus');
+    var cashKpiEl = document.getElementById('combinedCashKpis');
+    var cashBdEl = document.getElementById('combinedCashBreakdown');
+    var bktKpiEl = document.getElementById('combinedBucketKpis');
+    var bktCallEl = document.getElementById('combinedBucketCallout');
+    var mBodyEl = document.getElementById('combinedMonthlyBody');
+    var teaserEl = document.getElementById('combinedTeaserText');
+    var ruleLbl = document.getElementById('combRuleLabel');
+    var nextYrEl = document.getElementById('combNextYrLbl');
+    if(!cashKpiEl || !bktKpiEl) return;
+
+    var yrNum = Number(selectedYear) || todayObj.getFullYear();
+    var prevYrStr = String(yrNum - 1);
+    var nextYrStr = String(yrNum + 1);
+    if(nextYrEl) nextYrEl.textContent = nextYrStr;
+    if(ruleLbl && ctx.yrPct) ruleLbl.textContent = ctx.yrPct.fixedPct + '% / ' + ctx.yrPct.reservePct + '% / ' + ctx.yrPct.personalPct + '%';
+
+    var pState = readPersonalWalletStateReadOnly();
+    var pItems = (pState && Array.isArray(pState.items)) ? pState.items : [];
+    var pYearMeta = (pState && pState.yearMeta && typeof pState.yearMeta === 'object') ? pState.yearMeta : {};
+    var curPMeta = pYearMeta[selectedYear] || {};
+    var prevPMeta = pYearMeta[prevYrStr] || {};
+    var persCarryPrev = (prevPMeta.actualWallet != null && isFinite(Number(prevPMeta.actualWallet))) ? Number(prevPMeta.actualWallet) : 0;
+
+    var pExpM = [], pIncM = [];
+    for(var i=0;i<12;i++){ pExpM[i]=0; pIncM[i]=0; }
+    var persExpYear = 0, persIncTxYear = 0;
+    pItems.forEach(function(it){
+      if(!it || !it.date || it.date.slice(0,4) !== selectedYear) return;
+      var mi = Number(it.date.slice(5,7)) - 1;
+      var amt = Number(it.amount) || 0;
+      if(it.txType === 'income'){
+        persIncTxYear += amt;
+        if(mi >= 0 && mi <= 11) pIncM[mi] += amt;
+      } else {
+        persExpYear += amt;
+        if(mi >= 0 && mi <= 11) pExpM[mi] += amt;
+      }
+    });
+    var persMetaExtra = Number(curPMeta.extraIncome) || 0;
+    var persIncYear = persIncTxYear + persMetaExtra;
+
+    if(statusEl){
+      if(pState){
+        statusEl.innerHTML = '✅ Συνδεδεμένο με <strong>Το Πορτοφόλι μου</strong> (read-only): ' + pItems.filter(function(x){ return x && (x.date||'').slice(0,4) === selectedYear; }).length + ' προσωπικές κινήσεις για το ' + esc(selectedYear) + '.';
+      } else {
+        statusEl.innerHTML = 'ℹ️ Δεν βρέθηκαν ακόμη τοπικά δεδομένα από «Το Πορτοφόλι μου» σε αυτή τη συσκευή — συνδέσου στο Cloud ή άνοιξε 1 φορά το Πορτοφόλι για αυτόματη φόρτωση.';
+      }
+    }
+
+    var bizM = computeYearMonthlyMetrics(selectedYear, withMat);
+    var bizPersBenefitYear = bizM.mPers.reduce(function(s,v){ return s + v; }, 0);
+    var bizHeldYear = bizM.mHeld.reduce(function(s,v){ return s + v; }, 0);
+
+    // 1. REAL CASH FLOW (100% universally accepted cash-basis formula!)
+    var deductVatCb = document.getElementById('combDeductVat');
+    var deductVat = deductVatCb ? deductVatCb.checked : true;
+    var pendingVat = Math.max(0, Number(ctx.vatCarryNet) || 0);
+    var bizCashDiff = (Number(ctx.incYear) || 0) - (Number(ctx.outYear) || 0);
+    var persNetYear = persIncYear - persExpYear;
+    var realNetSurplusYear = bizCashDiff + persNetYear - (deductVat ? pendingVat : 0);
+    var startCarryTotal = (Number(ctx.reserveCarryPrev) || 0) + persCarryPrev;
+    var realNextYearReserve = startCarryTotal + realNetSurplusYear;
+
+    cashKpiEl.innerHTML =
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Καθαρό Επιχείρησης ('+esc(selectedYear)+')</div><div class="kpi '+(bizCashDiff>=0?'ok':'bad')+'" style="font-size:19px">'+fmt(bizCashDiff)+'</div><div class="sub">Είσπρ. '+fmt(ctx.incYear)+' − Εκρ. '+fmt(ctx.outYear)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Προσωπικά Πορτοφολιού ('+esc(selectedYear)+')</div><div class="kpi '+(persNetYear>=0?'ok':'warn')+'" style="font-size:19px">'+fmt(persNetYear)+'</div><div class="sub">Έσοδα '+fmt(persIncYear)+' − Έξοδα '+fmt(persExpYear)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Πραγματικό Καθαρό Πλεόνασμα Έτους</div><div class="kpi '+(realNetSurplusYear>=0?'ok':'bad')+'" style="font-size:20px">'+fmt(realNetSurplusYear)+'</div><div class="sub">'+(deductVat ? 'Μετά εκκρεμή ΦΠΑ ('+fmt(pendingVat)+')' : 'Χωρίς αφαίρεση εκκρεμούς ΦΠΑ')+'</div></div>'+
+      '<div class="card" style="background:rgba(34,197,94,0.10);border-color:rgba(34,197,94,0.45)"><div class="sub">Καθαρό Αποθεματικό → '+esc(nextYrStr)+'</div><div class="kpi '+(realNextYearReserve>=0?'ok':'bad')+'" style="font-size:21px">'+fmt(realNextYearReserve)+'</div><div class="sub">Αφετηρία '+esc(prevYrStr)+' ('+fmt(startCarryTotal)+') + Πλεόνασμα έτους</div></div>';
+
+    if(cashBdEl){
+      cashBdEl.innerHTML = '<div class="hint"><strong>Φόρμουλα Cash Flow:</strong> (Εισπράξεις Επιχείρησης '+fmt(ctx.incYear)+' − Εκροές '+fmt(ctx.outYear)+') + (Προσωπικά Έσοδα '+fmt(persIncYear)+' − Προσωπικά Έξοδα '+fmt(persExpYear)+')'+(deductVat ? ' − Εκκρεμής ΦΠΑ '+fmt(pendingVat) : '')+' = <strong>'+fmt(realNetSurplusYear)+'</strong>. Ξεχωριστά (εκτός ελεύθερου): Δεσμευμένο Τρόπου Β <strong>'+fmt(ctx.heldAll)+'</strong> · Εκκρεμής ΦΠΑ <strong>'+fmt(pendingVat)+'</strong>.</div>';
+    }
+
+    // 2. BUCKET MODEL CHECK (35/12/53 Personal Benefit vs Real Household Expenses)
+    var householdBudgetAvail = bizPersBenefitYear + persIncYear;
+    var bucketPersonalLeftover = householdBudgetAvail - persExpYear;
+    var bucketCombinedReserve = (Number(ctx.reserveCarry) || 0) + bucketPersonalLeftover;
+
+    bktKpiEl.innerHTML =
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Ετήσιο Προσωπικό Όφελος (από δουλειά)</div><div class="kpi ok" style="font-size:18px">'+fmt(bizPersBenefitYear)+'</div><div class="sub">Δεσμευμένο έτους (Τρόπος Β): '+fmt(bizHeldYear)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Διαθέσιμο Σπιτιού (Όφελος + Προσ. Έσοδα)</div><div class="kpi" style="font-size:18px;color:#38bdf8">'+fmt(householdBudgetAvail)+'</div><div class="sub">Προσωπικά έσοδα: '+fmt(persIncYear)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Προσωπικά Έξοδα vs Διαθέσιμο</div><div class="kpi '+(bucketPersonalLeftover>=0?'ok':'bad')+'" style="font-size:18px">'+(bucketPersonalLeftover>=0?'+':'')+fmt(bucketPersonalLeftover)+'</div><div class="sub">Έξοδα σπιτιού: '+fmt(persExpYear)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Συνδυαστικό Αποθεματικό Κουμπαράδων → '+esc(nextYrStr)+'</div><div class="kpi '+(bucketCombinedReserve>=0?'ok':'bad')+'" style="font-size:18px">'+fmt(bucketCombinedReserve)+'</div><div class="sub">Αποθ. Επιχ. ('+fmt(ctx.reserveCarry)+') '+(bucketPersonalLeftover>=0?'+ ':'− ')+fmt(Math.abs(bucketPersonalLeftover))+'</div></div>';
+
+    if(bktCallEl){
+      bktCallEl.innerHTML = bucketPersonalLeftover >= 0
+        ? '<div class="callout"><strong>✅ Τα προσωπικά έξοδα ('+fmt(persExpYear)+') χωράνε μέσα στο Προσωπικό Όφελος της δουλειάς!</strong> Περισσεύουν επιπλέον <strong>'+fmt(bucketPersonalLeftover)+'</strong> πέρα από το Αποθεματικό Επιχείρησης ('+fmt(ctx.reserveCarry)+').</div>'
+        : '<div class="callout info"><strong>⚠️ Υπέρβαση Προσωπικού Οφέλους κατά '+fmt(Math.abs(bucketPersonalLeftover))+':</strong> τα προσωπικά έξοδα ('+fmt(persExpYear)+') ξεπέρασαν το θεωρητικό 53% + προσωπικά έσοδα ('+fmt(householdBudgetAvail)+') — το υπόλοιπο καλύπτεται από το αποθεματικό.</div>';
+    }
+
+    // 3. Monthly combined table (Jan-Dec)
+    if(mBodyEl){
+      var mRows = '';
+      var tInc=0, tOut=0, tBen=0, tPi=0, tPe=0, tNet=0;
+      for(var mi=0;mi<12;mi++){
+        var bi = bizM.mInc[mi]||0, bo = bizM.mOut[mi]||0, bp = bizM.mPers[mi]||0;
+        var pi = pIncM[mi]||0, pe = pExpM[mi]||0;
+        var netM = (bi - bo) + (pi - pe);
+        tInc+=bi; tOut+=bo; tBen+=bp; tPi+=pi; tPe+=pe; tNet+=netM;
+        mRows += '<tr><td><strong>'+esc(MONTH_LABELS[mi])+'</strong></td><td class="num ok">'+fmt(bi)+'</td><td class="num warn">'+fmt(bo)+'</td><td class="num" style="color:#38bdf8">'+fmt(bp)+'</td><td class="num ok">'+(pi>0?'+'+fmt(pi):'—')+'</td><td class="num bad">'+fmt(pe)+'</td><td class="num '+(netM>=0?'ok':'bad')+'"><strong>'+(netM>=0?'+':'')+fmt(netM)+'</strong></td></tr>';
+      }
+      if(persMetaExtra > 0){
+        tPi += persMetaExtra; tNet += persMetaExtra;
+        mRows += '<tr style="background:rgba(34,197,94,0.06)"><td colspan="4"><em>Λοιπά ετήσια προσωπικά έσοδα (Πορτοφόλι)</em></td><td class="num ok">+'+fmt(persMetaExtra)+'</td><td class="num">—</td><td class="num ok"><strong>+'+fmt(persMetaExtra)+'</strong></td></tr>';
+      }
+      mRows += '<tr style="background:rgba(56,189,248,0.10)"><td><strong>Σύνολο</strong></td><td class="num ok"><strong>'+fmt(tInc)+'</strong></td><td class="num warn"><strong>'+fmt(tOut)+'</strong></td><td class="num" style="color:#38bdf8"><strong>'+fmt(tBen)+'</strong></td><td class="num ok"><strong>'+fmt(tPi)+'</strong></td><td class="num bad"><strong>'+fmt(tPe)+'</strong></td><td class="num '+(tNet>=0?'ok':'bad')+'"><strong>'+(tNet>=0?'+':'')+fmt(tNet)+'</strong></td></tr>';
+      mBodyEl.innerHTML = mRows;
+    }
+
+    if(teaserEl){
+      teaserEl.innerHTML = 'Πραγματικό Καθαρό Πλεόνασμα ' + esc(selectedYear) + ': <strong class="' + (realNetSurplusYear >= 0 ? 'ok' : 'bad') + '">' + fmt(realNetSurplusYear) + '</strong> · Καθαρό Αποθεματικό → ' + esc(nextYrStr) + ': <strong class="' + (realNextYearReserve >= 0 ? 'ok' : 'bad') + '">' + fmt(realNextYearReserve) + '</strong> (Προσωπικά έξοδα: ' + fmt(persExpYear) + ')';
+    }
+  }
+  window.__refreshCombinedFromPersonal = function(){ render(); };
 
   var expCatSelEl = document.getElementById('expenseCategorySelect');
   if(expCatSelEl) expCatSelEl.addEventListener('change', function(){ if(typeof window.__updateExpenseFixedHint === 'function') window.__updateExpenseFixedHint(); });
@@ -5614,8 +6094,28 @@
     }
   }
 
+  var unsubPersonalSnap = null;
+  function applyPersonalCloudReadOnly(pData){
+    if(!pData || typeof pData !== 'object') return;
+    try{
+      var cur = null;
+      try{ cur = JSON.parse(localStorage.getItem('tn_personal_v1') || 'null'); }catch(_){}
+      var mergedP = Object.assign({}, cur || {}, pData);
+      localStorage.setItem('tn_personal_v1', JSON.stringify(mergedP));
+      if(typeof window.__refreshCombinedFromPersonal === 'function') window.__refreshCombinedFromPersonal();
+    }catch(e){}
+  }
+
   function attachListener(uid){
     if(unsubSnap){ unsubSnap(); unsubSnap = null; }
+    if(unsubPersonalSnap){ unsubPersonalSnap(); unsubPersonalSnap = null; }
+    // Live READ-ONLY subscription to Personal Wallet (cashflowUsers/{uid}/personal/main) for Combined Finances tab
+    try{
+      var pRef = doc(fbDb, 'cashflowUsers', uid, 'personal', 'main');
+      unsubPersonalSnap = onSnapshot(pRef, function(psnap){
+        if(psnap.exists()) applyPersonalCloudReadOnly(psnap.data());
+      }, function(){});
+    }catch(_){}
     unsubSnap = onSnapshot(docRefForUser(uid), function(snap){
       if(!snap.exists()) return;
       var data = snap.data();
