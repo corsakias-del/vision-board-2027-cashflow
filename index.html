@@ -55,6 +55,11 @@
     .quick-draft-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
     .quick-draft-actions button.finalize{flex:1 1 180px;min-height:42px;background:#22c55e;border-color:#22c55e;color:#052e16;font-weight:800}
     .quick-draft-actions button.finalize:hover{background:#4ade80}
+    .quick-draft-actions button.qdel-btn{min-height:42px;padding:0 12px;background:rgba(239,68,68,0.18);border:1.5px solid rgba(239,68,68,0.65);color:#fca5a5;font-weight:800}
+    .quick-draft-actions button.qdel-btn:hover{background:rgba(239,68,68,0.32);color:#fff}
+    .quick-draft-actions button.qnotdup-btn{min-height:42px;padding:0 11px;background:rgba(56,189,248,0.16);border:1.5px solid rgba(56,189,248,0.55);color:#bae6fd;font-weight:700}
+    .quick-toggle-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .quick-toggle-btn{background:linear-gradient(135deg,#0284c7,#0ea5e9);border-color:#38bdf8;color:#fff;font-weight:800;padding:10px 15px;font-size:14px}
     .draft-active-banner{display:none;align-items:center;justify-content:space-between;gap:8px;background:rgba(6,182,212,.14);border:1.5px solid #06b6d4;border-radius:9px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;color:#cffafe}
     .draft-active-banner.show{display:flex;flex-wrap:wrap}
     .callout.quick-alert{background:rgba(6,182,212,.12);border:1.5px solid rgba(6,182,212,.55);color:#cffafe}
@@ -345,10 +350,20 @@
 <main>
   <!-- ΓΡΗΓΟΡΗ ΚΑΤΑΧΩΡΗΣΗ (INBOX ΚΙΝΗΤΟΥ) -->
   <section id="tab-quick" class="tab-section">
-    <div class="quick-hero">
-      <h2>⚡ Γρήγορη Καταχώρηση</h2>
-      <div class="sub">Πρόχειρη καταγραφή από το κινητό. Τα ποσά <strong>ΔΕΝ μετράνε στο ταμείο</strong> μέχρι να τα επεξεργαστείς και να πατήσεις <strong>Οριστικοποίηση (OK)</strong>.</div>
-      <form id="quickForm" style="display:grid;gap:12px;margin-top:12px">
+    <div class="quick-toggle-bar">
+      <div>
+        <h2 style="margin:0;font-size:17px">⚡ Γρήγορη — Εκκρεμή &amp; Πρόχειρα</h2>
+        <div class="sub">Τα ποσά <strong>ΔΕΝ μετράνε στο ταμείο</strong> μέχρι να πατήσεις <strong>Οριστικοποίηση (OK)</strong>.</div>
+      </div>
+      <button type="button" id="toggleQuickFormBtn" class="quick-toggle-btn">+ Νέα Γρήγορη Καταχώρηση ▾</button>
+    </div>
+
+    <div id="quickFormWrap" class="quick-hero" style="display:none;margin-bottom:14px">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <h3 style="margin:0;color:#67e8f9">✍️ Νέα Γρήγορη Καταχώρηση (Πρόχειρο)</h3>
+        <button type="button" id="closeQuickFormBtn" class="mini">Κλείσιμο ✕</button>
+      </div>
+      <form id="quickForm" style="display:grid;gap:12px;margin-top:8px">
         <div class="form-grid">
           <label style="color:#a5f3fc">Ημερομηνία <input type="date" id="qDate" class="quick-date-input" required /></label>
           <label style="color:#a5f3fc">Ποσό (€) <input type="number" step="0.01" inputmode="decimal" id="qAmount" class="quick-amount-input" placeholder="0,00" required /></label>
@@ -376,7 +391,7 @@
         <h3>Εκκρεμούν προς επεξεργασία &amp; οριστικοποίηση</h3>
         <span class="badge warn" id="quickPendingCountLabel">0 πρόχειρα</span>
       </div>
-      <div class="sub">Κάθε εγγραφή παραμένει εδώ μέχρι να την επεξεργαστείς στην αντίστοιχη καρτέλα και να πατήσεις <strong>Καταχώρηση (OK)</strong>.</div>
+      <div class="sub">Κάθε εγγραφή παραμένει εδώ μέχρι να την επιβεβαιώσεις (1-Κλικ OK ή Επεξεργασία) ή να τη διαγράψεις.</div>
       <div class="quick-draft-list" id="quickDraftList"></div>
     </div>
   </section>
@@ -983,18 +998,17 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v16.0',
+    version: 'v16.1',
     updated: '31/12/2026',
     buildDate: '2026-12-31',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Πλήρης διασύνδεση Σουίτας, 2-χρωμη μπάρα εξόφλησης, αυτόματη μείωση υπολοίπων προμηθευτών & καθολική μετονομασία έργων.',
+    notes: 'Αναβαθμισμένη Γρήγορη (κρυφή φόρμα + ευδιάκριτη διαγραφή + έξυπνος έλεγχος διπλών), άμεσο sync πληρωμών σε ενεργά έργα & έξυπνα τιμολόγια (επί πιστώσει vs μετρητά).',
     changelog: [
-      'Καθολική μετονομασία έργου με Cloud Sync σε όλη τη Σουίτα (Vision Board, Ημερολόγιο, Προσφορές, Υποχρεώσεις, Αποθήκη).',
-      'Ανοιχτά Έργα: 2-χρωμη μπάρα προόδου εξόφλησης (εξοφλημένο vs υπόλοιπο) με ενδείξεις 0%, 50% στη μέση και 100% στο άκρο.',
-      'Καρτέλα Υλικά («Έναντι λογαριασμού»): αυτόματη μείωση υπολοίπου Προμηθευτή στις Υποχρεώσεις & Cloud Sync (χωρίς διπλοαφαίρεση).',
-      'Καρτέλα Βοηθός: επιβεβαιωμένο 2-Way Sync προς Ημερολόγιο μόνο για ενεργά/τρέχοντα έργα (προστασία παλαιότερων/ολοκληρωμένων).',
-      'Καρτέλα Έξοδα: πιο συμπαγής διάταξη με μειωμένα κενά & κουμπί «+ Καταχώρηση».',
-      'Μετονομασία «ΦΠΑ τριμήνου προς πληρωμή», πηγή «Πρόσθετα έσοδα» & timestamp Sync (deletedAtMap).'
+      'Καρτέλα Γρήγορη: η φόρμα νέας καταχώρησης ανοίγει με κουμπί (+ Νέα Γρήγορη Καταχώρηση) — σε πρώτο πλάνο τα εκκρεμή + ευδιάκριτο κόκκινο κουμπί «🗑️ Διαγραφή».',
+      'Έξυπνος Έλεγχος Διπλοεγγραφής: συγκρίνει μόνο ίδιο τύπο, δείχνει κατηγορία & σημείωση της παλιάς εγγραφής + κουμπί «✓ Δεν είναι διπλό».',
+      'Άμεσο Sync Πληρωμών (νέα/αλλαγή ποσού) προς Ημερολόγιο & Υποχρεώσεις για ενεργά έργα (προστασία παλαιών/ολοκληρωμένων).',
+      'Πληρωμές προμηθευτών από Υποχρεώσεις & τιμολόγια Μετρητοίς → Γρήγορη (Υλικά), ενώ «Επί Πιστώσει» ενημερώνει μόνο Υποχρεώσεις.',
+      'Ανοιχτά Έργα: 2-χρωμη μπάρα εξόφλησης (0% / 50% / 100%) + καθολική μετονομασία έργων σε όλη τη Σουίτα.'
     ]
   };
   window.__APP_INFO = APP_INFO;
@@ -3950,31 +3964,40 @@
   }
 
   function findQuickDuplicateWarning(q, allQuick){
+    if(!q || q.dupDismissed) return '';
     var amt = Number(q.amount) || 0;
     if(!(amt > 0)) return '';
-    // 1. Check against OTHER quick drafts (e.g. both Πορτοφόλι and Ημερολόγιο sent the same amount on same/adjacent day!)
+    var qCat = q.category || 'expense';
+    // 1. Check against OTHER quick drafts of the SAME category (e.g. both Πορτοφόλι and Ημερολόγιο sent same amount)
     var dupQuick = (allQuick || []).find(function(other){
       if(!other || String(other.id) === String(q.id)) return false;
+      if((other.category || 'expense') !== qCat) return false;
       return Math.abs((Number(other.amount)||0) - amt) < 0.01 && daysDiffQuick(other.date, q.date) <= 1;
     });
     if(dupQuick){
       var srcLbl = dupQuick.sourceApp === 'imerologio_ergou' ? 'Ημερολόγιο' : (dupQuick.sourceApp === 'mytimologio' ? 'myTimologio' : 'άλλο Πρόχειρο / Πορτοφόλι');
-      return 'Πιθανή διπλοεγγραφή με ' + srcLbl + ' (' + esc(dupQuick.date || '') + ', ' + fmt(dupQuick.amount) + ') — έλεγξε πριν οριστικοποιήσεις ή πάτα × για διαγραφή.';
+      var detQ = dupQuick.note ? (' — «' + esc(String(dupQuick.note).slice(0, 60)) + '»') : '';
+      return 'Πιθανή διπλοεγγραφή με ' + srcLbl + ' (' + esc(dupQuick.date || '') + ', ' + fmt(dupQuick.amount) + detQ + ') — πάτα <strong>🗑️ Διαγραφή</strong> αν είναι διπλό ή <strong>✓ Δεν είναι διπλό</strong>.';
     }
-    // 2. Check against already finalized payments / expenses / helper / materials
-    var checks = [
-      { arr: state.payments, lbl: 'Πληρωμές/Έσοδα', field: 'amount' },
-      { arr: state.expenses, lbl: 'Έξοδα', field: 'amount' },
-      { arr: state.helper, lbl: 'Βοηθός', field: 'amount' },
-      { arr: state.materials, lbl: 'Υλικά', field: 'cost' }
-    ];
-    for(var i=0; i<checks.length; i++){
-      var c = checks[i];
+    // 2. Check against already finalized records of the MATCHING category only (no expense vs income false alarms!)
+    var catCheckMap = {
+      income: { arr: state.payments, lbl: 'Πληρωμές/Έσοδα', field: 'amount', catField: 'source', noteField: 'project' },
+      expense: { arr: state.expenses, lbl: 'Έξοδα', field: 'amount', catField: 'category', noteField: 'note' },
+      helper: { arr: state.helper, lbl: 'Βοηθός', field: 'amount', catField: 'kind', noteField: 'name' },
+      material: { arr: state.materials, lbl: 'Υλικά', field: 'cost', catField: 'payType', noteField: 'item' }
+    };
+    var c = catCheckMap[qCat];
+    if(c){
       var hit = (c.arr || []).find(function(r){
         return r && Math.abs((Number(r[c.field])||0) - amt) < 0.01 && daysDiffQuick(r.date, q.date) <= 1;
       });
       if(hit){
-        return 'Υπάρχει ήδη καταχωρημένο ποσό ' + fmt(amt) + ' στις ' + esc(hit.date||'') + ' (' + c.lbl + (hit.project ? ': ' + esc(hit.project) : '') + ') — επιβεβαίωσε ότι δεν είναι διπλό!';
+        var detailParts = [];
+        if(hit[c.catField]) detailParts.push(esc(hit[c.catField]));
+        if(hit.project && c.noteField !== 'project') detailParts.push(esc(hit.project));
+        if(hit[c.noteField]) detailParts.push(esc(String(hit[c.noteField]).slice(0, 60)));
+        var detStr = detailParts.length ? (' · <strong>' + detailParts.join(' — ') + '</strong>') : '';
+        return 'Υπάρχει ήδη ' + fmt(amt) + ' στις ' + esc(hit.date||'') + ' (' + c.lbl + detStr + ') — πάτα <strong>🗑️ Διαγραφή</strong> αν είναι διπλό ή <strong>✓ Δεν είναι διπλό</strong>.';
       }
     }
     return '';
@@ -4094,9 +4117,10 @@
         (dupMsg ? '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.45);color:#fde68a;font-size:12px;line-height:1.4"><strong>⚠️ Έλεγχος Διπλοεγγραφής:</strong> '+dupMsg+'</div>' : '')+
         (q.note ? '<div class="quick-draft-note">'+esc(q.note)+'</div>' : '')+
         '<div class="quick-draft-actions">'+
+          (dupMsg ? '<button type="button" class="qnotdup-btn" data-dismiss-dup="'+esc(q.id)+'">✓ Δεν είναι διπλό</button>' : '')+
           (detectedExpCat && !dupMsg ? '<button type="button" class="finalize" data-instant-quick="'+esc(q.id)+'" data-instant-cat="'+esc(detectedExpCat)+'">⚡ 1-Κλικ OK → '+esc(detectedExpCat)+'</button>' : '')+
           '<button type="button" class="'+(detectedExpCat && !dupMsg ? 'mini' : 'finalize')+'" style="'+(detectedExpCat && !dupMsg ? 'min-height:42px;padding:0 12px' : '')+'" data-finalize-quick="'+esc(q.id)+'">'+(detectedExpCat && !dupMsg ? '✏️ Επεξεργασία' : ('✓ Επεξεργασία &amp; Οριστικοποίηση (OK) → '+esc(meta.label.replace(/^[^\s]+\s/,''))))+'</button>'+
-          '<button type="button" class="ghost danger" style="min-height:42px;padding:0 12px" title="Διαγραφή πρόχειρου" data-action="del" data-type="quickItems" data-id="'+esc(q.id)+'">×</button>'+
+          '<button type="button" class="qdel-btn" title="Διαγραφή πρόχειρου" data-action="del" data-type="quickItems" data-id="'+esc(q.id)+'">🗑️ Διαγραφή</button>'+
         '</div>'+
       '</div>';
     }).join('');
@@ -4192,11 +4216,34 @@
     } else if(cat === 'material'){
       document.getElementById('matDate').value = draft.date || todayStr;
       document.getElementById('matCost').value = draft.amount != null ? draft.amount : '';
-      document.getElementById('matItem').value = draft.note || '';
+      if(draft.matPayType && document.getElementById('matPayType')) document.getElementById('matPayType').value = draft.matPayType;
+      if(draft.project && document.getElementById('matProject')) document.getElementById('matProject').value = draft.project;
+      if(draft.invoiceRef && document.getElementById('matRef')) document.getElementById('matRef').value = draft.invoiceRef;
+      document.getElementById('matItem').value = draft.item || draft.note || '';
       showTab('projects');
       document.getElementById('materialForm').scrollIntoView({ behavior:'smooth', block:'center' });
     }
   }
+
+  // Collapsible Quick Form toggle
+  function setQuickFormOpen(open){
+    var wrap = document.getElementById('quickFormWrap');
+    var btn = document.getElementById('toggleQuickFormBtn');
+    if(!wrap || !btn) return;
+    wrap.style.display = open ? 'block' : 'none';
+    btn.textContent = open ? '✕ Κλείσιμο Φόρμας ▴' : '+ Νέα Γρήγορη Καταχώρηση ▾';
+    if(open){
+      var amtEl = document.getElementById('qAmount');
+      if(amtEl) setTimeout(function(){ amtEl.focus(); }, 40);
+    }
+  }
+  var tqBtn = document.getElementById('toggleQuickFormBtn');
+  if(tqBtn) tqBtn.onclick = function(){
+    var wrap = document.getElementById('quickFormWrap');
+    setQuickFormOpen(wrap && wrap.style.display === 'none');
+  };
+  var cqBtn = document.getElementById('closeQuickFormBtn');
+  if(cqBtn) cqBtn.onclick = function(){ setQuickFormOpen(false); };
 
   // Quick category pill buttons
   document.getElementById('quickCatButtons').addEventListener('click', function(ev){
@@ -4638,6 +4685,17 @@
       showTab('quick');
       return;
     }
+    var disDup = ev.target.closest('[data-dismiss-dup]');
+    if(disDup){
+      var dqId = disDup.getAttribute('data-dismiss-dup');
+      var dq = (state.quickItems||[]).find(function(x){ return String(x.id) === String(dqId); });
+      if(dq){
+        dq.dupDismissed = true;
+        dq.updatedAt = Date.now();
+        save();
+      }
+      return;
+    }
     var instQ = ev.target.closest('[data-instant-quick]');
     if(instQ){
       instantFinalizeExpenseDraft(instQ.getAttribute('data-instant-quick'), instQ.getAttribute('data-instant-cat'));
@@ -4967,6 +5025,7 @@
       }
       cancelEdit('payments');
       save();
+      if(idx !== -1) propagatePaymentToImerologio(state.payments[idx]);
       flash('payToast', 'Ενημερώθηκε η πληρωμή ' + fmt(data.amount));
       return;
     }
@@ -4990,8 +5049,87 @@
     var finalizedQ = consumeActiveQuickDraft('income');
     if(finalizedQ && finalizedQ.tnSyncRef) data.tnSyncRef = finalizedQ.tnSyncRef;
     save();
+    propagatePaymentToImerologio(data);
     flash('payToast', (finalizedQ ? 'Οριστικοποιήθηκε από Γρήγορη: ' : 'Καταχωρήθηκε πληρωμή/έσοδο ') + fmt(data.amount));
   };
+
+  // Real-time sync of NEW / EDITED Vision Board project payments -> Ημερολόγιο & Υποχρεώσεις (active projects only!)
+  function propagatePaymentToImerologio(payItem){
+    try{
+      if(!payItem || payItem.kind === 'wage' || isInfoOnlyPayment(payItem)) return;
+      var srcN = normText(payItem.source || '');
+      if(srcN.indexOf('ημερομισθ') !== -1 || srcN.indexOf('επιστροφ') !== -1 || srcN.indexOf('βλαβη') !== -1) return;
+      var dStr = String(payItem.date || '').slice(0, 10);
+      var raw = localStorage.getItem('imerologio_ergou_state_v1');
+      if(!raw) return;
+      var imer = JSON.parse(raw);
+      if(!imer || !Array.isArray(imer.projects)) return;
+
+      var payId = String(payItem.id || '');
+      var syncRef = String(payItem.tnSyncRef || '');
+      var pText = normText(String(payItem.project || payItem.client || '').replace(/\s*\([^)]+\)\s*$/, ''));
+      var targetProj = imer.projects.find(function(p){
+        if(!p || p.status === 'completed') return false;
+        if((p.transactions||[]).some(function(t){ return t && (String(t.vbPaymentId||'') === payId || (syncRef && syncRef === ('imer_tx:' + p.id + ':' + t.id))); })) return true;
+        if(!pText || pText.length < 3) return false;
+        var pn = normText(p.name || '');
+        return pn && (pn === pText || pn.indexOf(pText) !== -1 || pText.indexOf(pn) !== -1);
+      });
+      if(!targetProj) return;
+      if(!Array.isArray(targetProj.transactions)) targetProj.transactions = [];
+
+      var exTx = targetProj.transactions.find(function(t){
+        return t && (
+          String(t.vbPaymentId||'') === payId ||
+          String(t.id||'') === ('vb_pay_' + payId) ||
+          (syncRef && syncRef === ('imer_tx:' + targetProj.id + ':' + t.id))
+        );
+      });
+      // Protect historical entries prior to 2026-12-25 unless already linked to this active project!
+      if(!exTx && dStr && dStr < '2026-12-25') return;
+
+      var nowIso = new Date().toISOString();
+      var methodMap = { 'Τράπεζα':'bank', 'Κάρτα':'card', 'IRIS':'iris', 'Μετρητά':'cash' };
+      var mVal = methodMap[payItem.payMethod] || 'cash';
+      if(exTx){
+        exTx.amount = Number(payItem.amount) || 0;
+        exTx.date = dStr || exTx.date;
+        exTx.vatIncluded = payItem.vat === 'yes' || payItem.vat === true;
+        exTx.withholding3 = Boolean(payItem.withholding3);
+        exTx.paymentStatus = payItem.kind === 'final' ? 'exoflesi' : 'enanti';
+        exTx.paymentMethod = mVal;
+        exTx.vbPaymentId = payId;
+        exTx.updatedAt = nowIso;
+      } else {
+        targetProj.transactions.unshift({
+          id: 'vb_pay_' + payId,
+          vbPaymentId: payId,
+          kind: 'income',
+          date: dStr || todayStr,
+          amount: Number(payItem.amount) || 0,
+          vatIncluded: payItem.vat === 'yes' || payItem.vat === true,
+          vatRate: 24,
+          withholding3: Boolean(payItem.withholding3),
+          paymentStatus: payItem.kind === 'final' ? 'exoflesi' : 'enanti',
+          paymentMethod: mVal,
+          subUnitId: '',
+          description: (payItem.project || payItem.source || 'Είσπραξη') + ' (από Vision Board)',
+          source: 'vision_board',
+          syncStatus: 'synced',
+          visionBoardCompleted: true,
+          createdAt: nowIso,
+          updatedAt: nowIso
+        });
+      }
+      if((!targetProj.budget || targetProj.budget <= 0) && Number(payItem.quoteTotal) > 0){
+        targetProj.budget = Number(payItem.quoteTotal);
+      }
+      targetProj.updatedAt = nowIso;
+      imer.updatedAt = nowIso;
+      localStorage.setItem('imerologio_ergou_state_v1', JSON.stringify(imer));
+      if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('imerologio_ergou', 'imerologio', imer);
+    }catch(e){}
+  }
 
   var expCatSelEl = document.getElementById('expenseCategorySelect');
   if(expCatSelEl) expCatSelEl.addEventListener('change', function(){ if(typeof window.__updateExpenseFixedHint === 'function') window.__updateExpenseFixedHint(); });

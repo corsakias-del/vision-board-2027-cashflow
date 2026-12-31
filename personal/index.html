@@ -194,7 +194,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v2.1</small>
+      <small id="syncStatus">Τοπική λειτουργία v2.2</small>
     </div>
   </div>
   <nav id="tabs">
@@ -494,7 +494,7 @@
           <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
           <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
         </div>
-        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.1</div>
+        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.2</div>
       </div>
 
       <div class="card no-print">
@@ -620,7 +620,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.1</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.2</strong></span>
   <span>Τελευταία ενημέρωση: <strong>31/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -631,6 +631,8 @@
   var DEFAULT_CATS = [
     'Σούπερ μάρκετ',
     'Κρεοπωλείο',
+    'Φούρνος',
+    'Λαϊκή',
     'Λογαριασμοί σπιτιού',
     'Ενοίκιο / Δόσεις',
     'Καύσιμα',
@@ -647,6 +649,8 @@
   var CAT_COLORS = {
     'Σούπερ μάρκετ': ['#dcfce7','#86efac','#166534','#16a34a'],
     'Κρεοπωλείο': ['#ffe4e6','#fda4af','#9f1239','#e11d48'],
+    'Φούρνος': ['#fef3c7','#fbbf24','#92400e','#d97706'],
+    'Λαϊκή': ['#ecfccb','#a3e635','#3f6212','#65a30d'],
     'Λογαριασμοί σπιτιού': ['#e0f2fe','#7dd3fc','#075985','#0284c7'],
     'Ενοίκιο / Δόσεις': ['#fef3c7','#fcd34d','#92400e','#d97706'],
     'Καύσιμα': ['#ffedd5','#fdba74','#9a3412','#ea580c'],
@@ -663,6 +667,8 @@
   var CAT_ICONS = {
     'Σούπερ μάρκετ':'🛒',
     'Κρεοπωλείο':'🥩',
+    'Φούρνος':'🥐',
+    'Λαϊκή':'🥬',
     'Λογαριασμοί σπιτιού':'🏠',
     'Ενοίκιο / Δόσεις':'🔑',
     'Κάρτες':'💳',
@@ -696,6 +702,8 @@
   var STORE_TYPES = [
     'Σούπερ μάρκετ',
     'Κρεοπωλείο',
+    'Φούρνος',
+    'Λαϊκή',
     'Πρατήριο / Καύσιμα',
     'Φαρμακείο / Υγεία',
     'Καφέ / Εστίαση',
@@ -710,6 +718,8 @@
   var STORE_TO_EXP_CAT = {
     'Σούπερ μάρκετ':'Σούπερ μάρκετ',
     'Κρεοπωλείο':'Κρεοπωλείο',
+    'Φούρνος':'Φούρνος',
+    'Λαϊκή':'Λαϊκή',
     'Πρατήριο / Καύσιμα':'Καύσιμα',
     'Φαρμακείο / Υγεία':'Υγεία',
     'Καφέ / Εστίαση':'Καφές / Έξοδοι',
@@ -723,6 +733,8 @@
   var EXP_CAT_TO_DEFAULTS = {
     'Σούπερ μάρκετ':{ storeType:'Σούπερ μάρκετ', goodsCat:'Τρόφιμα & Ποτά' },
     'Κρεοπωλείο':{ storeType:'Κρεοπωλείο', goodsCat:'Τρόφιμα & Ποτά' },
+    'Φούρνος':{ storeType:'Φούρνος', goodsCat:'Τρόφιμα & Ποτά' },
+    'Λαϊκή':{ storeType:'Λαϊκή', goodsCat:'Τρόφιμα & Ποτά' },
     'Λογαριασμοί σπιτιού':{ storeType:'Υπηρεσίες / ΔΕΚΟ', goodsCat:'Λογαριασμοί & Σπίτι' },
     'Ενοίκιο / Δόσεις':{ storeType:'Σπίτι / Ενοίκιο', goodsCat:'Λογαριασμοί & Σπίτι' },
     'Κάρτες':{ storeType:'Λοιπά καταστήματα', goodsCat:'Λοιπά αγαθά' },
@@ -1139,9 +1151,25 @@
       state.v200HouseholdOrder = true;
       changed = true;
     }
+    if(!state.v220BakeryMarketAdded){
+      // Insert Φούρνος & Λαϊκή right after Κρεοπωλείο (or Σούπερ μάρκετ) for existing users!
+      ['Λαϊκή', 'Φούρνος'].forEach(function(newC){
+        if(!state.categories.some(function(c){ return stripGrAccents(c) === stripGrAccents(newC); })){
+          var kIdx = state.categories.findIndex(function(c){ return stripGrAccents(c) === stripGrAccents('Κρεοπωλείο'); });
+          var insertAt = kIdx >= 0 ? (kIdx + 1) : Math.min(2, state.categories.length);
+          state.categories.splice(insertAt, 0, newC);
+        }
+        if(Array.isArray(state.lockedCategories) && !state.lockedCategories.some(function(c){ return stripGrAccents(c) === stripGrAccents(newC); })){
+          state.lockedCategories.push(newC);
+        }
+      });
+      state.v220BakeryMarketAdded = true;
+      changed = true;
+    }
     if(changed){ state.categoriesUpdatedAt = nowTs; }
   }
   ensureCoreCategories();
+  if(!Array.isArray(state.pendingBizQuick)) state.pendingBizQuick = [];
   if(!state.deletedAtMap || typeof state.deletedAtMap !== 'object') state.deletedAtMap = {};
   if(typeof state.qrLookupUrl !== 'string') state.qrLookupUrl = '';
   if(typeof state.categoriesUpdatedAt !== 'number') state.categoriesUpdatedAt = 0;
@@ -2059,15 +2087,21 @@
       if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
       if(parsed.paymentMethod) setActiveMethod(parsed.paymentMethod);
 
-      // Auto-check if this PDF invoice contains a Supplier Account Balance («Νέο Υπόλοιπο» / «Υπόλοιπο Λογαριασμού») and sync to Suite Υποχρεώσεις!
+      // Auto-check if this PDF invoice contains a Supplier Account Balance or Electrical Credit Invoice («Επί Πιστώσει»)
       var supBalHtml = '';
+      var isCreditElectrical = false;
       try{
-        var supBalInfo = checkAndSyncSupplierBalanceFromPdfText(raw || '', file.name);
+        var supBalInfo = checkAndSyncSupplierBalanceFromPdfText(raw || '', file.name, parsed.total);
         if(supBalInfo){
-          if(supBalInfo.status === 'created' || supBalInfo.status === 'updated'){
-            supBalHtml = '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:var(--text);font-size:12px;">🔔 <strong>Υποχρεώσεις &amp; Cloud Sync:</strong> Εντοπίστηκε υπόλοιπο <strong>' + esc(supBalInfo.supplier) + '</strong>: <strong>' + fmt(supBalInfo.balance) + '</strong>' + (supBalInfo.invoiceNo ? ' (' + esc(supBalInfo.invoiceNo) + ')' : '') + '</div>';
+          isCreditElectrical = !!(supBalInfo.isCredit && supBalInfo.isElectrical);
+          if(isCreditElectrical){
+            // On credit (Επί Πιστώσει) electrical invoice: do NOT pre-fill as paid cash expense in Quick!
+            document.getElementById('qAmount').value = '';
+          }
+          if(supBalInfo.status === 'created' || supBalInfo.status === 'updated' || supBalInfo.status === 'added'){
+            supBalHtml = '<div style="margin-top:5px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.5);color:var(--text);font-size:12px;">🔔 <strong>Υποχρεώσεις &amp; Cloud Sync' + (supBalInfo.isCredit ? ' (Επί Πιστώσει)' : '') + ':</strong> ' + (supBalInfo.status === 'added' ? 'Προστέθηκε +' + fmt(supBalInfo.addedAmount) + ' στον ' : 'Ενημερώθηκε υπόλοιπο ') + '<strong>' + esc(supBalInfo.supplier) + '</strong>: <strong>' + fmt(supBalInfo.balance) + '</strong>' + (supBalInfo.invoiceNo ? ' (' + esc(supBalInfo.invoiceNo) + ')' : '') + (isCreditElectrical ? '<br><span style="opacity:.85">ℹ️ Επειδή είναι <strong>Επί Πιστώσει</strong>, ΔΕΝ μπαίνει ως πληρωμένο έξοδο στη Γρήγορη.</span>' : '') + '</div>';
           } else if(supBalInfo.status === 'unchanged'){
-            supBalHtml = '<div style="margin-top:5px;font-size:11.5px;color:var(--muted);">ℹ️ Το υπόλοιπο ' + esc(supBalInfo.supplier) + ' (' + fmt(supBalInfo.balance) + ') είναι ήδη ενημερωμένο στις Υποχρεώσεις.</div>';
+            supBalHtml = '<div style="margin-top:5px;font-size:11.5px;color:var(--muted);">ℹ️ Το υπόλοιπο ' + esc(supBalInfo.supplier) + ' (' + fmt(supBalInfo.balance) + ') είναι ήδη ενημερωμένο στις Υποχρεώσεις' + (isCreditElectrical ? ' (Επί Πιστώσει — δεν περνάει στη Γρήγορη).' : '.') + '</div>';
           }
         }
       }catch(eSup){}
@@ -2075,20 +2109,24 @@
       var pdfRawToggle = (raw || '').trim()
         ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:11px;opacity:.8">Προβολή κειμένου PDF</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:120px;overflow:auto;background:var(--panel);padding:6px;border-radius:6px;margin:4px 0 0">' + esc(raw) + '</pre></details>'
         : '';
-      statusEl.innerHTML = (parsed.total > 0
-        ? '✅ <strong>PDF ΣΥΝΟΛΟ: ' + fmt(parsed.total) + '</strong>' + (parsed.paymentMethod ? ' · Τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>' : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — επίλεξε κατηγορία &amp; πάτησε Αποθήκευση.'
-        : '⚠️ Δεν εντοπίστηκε καθαρά η γραμμή <strong>ΣΥΝΟΛΟ</strong> στο PDF' + (parsed.paymentMethod ? ' (τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>)' : '') + ' — συμπλήρωσε το ποσό χειροκίνητα.') + supBalHtml + pdfRawToggle;
+      statusEl.innerHTML = (isCreditElectrical
+        ? '📄 <strong>Τιμολόγιο Υλικών Επί Πιστώσει</strong>' + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — ενημερώθηκαν μόνο οι Υποχρεώσεις Προμηθευτή.'
+        : (parsed.total > 0
+          ? '✅ <strong>PDF ΣΥΝΟΛΟ: ' + fmt(parsed.total) + '</strong>' + (parsed.paymentMethod ? ' · Τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>' : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — επίλεξε κατηγορία &amp; πάτησε Αποθήκευση.'
+          : '⚠️ Δεν εντοπίστηκε καθαρά η γραμμή <strong>ΣΥΝΟΛΟ</strong> στο PDF' + (parsed.paymentMethod ? ' (τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>)' : '') + ' — συμπλήρωσε το ποσό χειροκίνητα.')) + supBalHtml + pdfRawToggle;
     }catch(err){
       statusEl.textContent = '⚠️ Σφάλμα ανάγνωσης PDF: ' + (err && err.message ? err.message : 'δοκίμασε ξανά ή «📷 Φωτό (OCR)».');
     }
     ev.target.value = '';
   };
 
-  function checkAndSyncSupplierBalanceFromPdfText(rawText, fileName){
+  function checkAndSyncSupplierBalanceFromPdfText(rawText, fileName, fallbackTotal){
     var text = String(rawText || '');
     if(text.length < 12) return null;
     var lines = text.split(/\r?\n/).map(function(l){ return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
     var normFull = normText(text);
+    var isCredit = /επι\s*πιστωσ|τροποσ\s*πληρωμησ[^\n]{0,25}πιστωσ|πιστωσ[α-ω]*\s*\d*\s*ημερ|ανοικτ[α-ω]*\s*λογαριασμ/.test(normFull);
+    var isElectrical = /μυλωνασ|mylona|καυκασ|kafkas|κωνσταντακατοσ|konstantakatos|κουβιδησ|kouvidis|μεϊδανησ|μεΐδανησ|meidanis|ηλεκτρομαρκετ|electromarket|ηλεκτροαγορα|electroagora|ηλεκτρολογικ|ηλεκτρικ[α-ω]*\s*υλικ/i.test(normFull);
     var numRe = /(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/g;
     var accountBalance = 0;
     function parseGrVal(s){
@@ -2099,7 +2137,7 @@
     }
     for(var i = lines.length - 1; i >= 0; i--){
       var l = lines[i], nl = normText(l);
-      if(/(?:νεο\s*υπολοιπ|υπολοιπ\w*\s*(?:λογαριασμ|πελατ|συνολ|τρεχ|χρεωσ)|συνολικ\w*\s*υπολοιπ)/.test(nl)){
+      if(/(?:νεο\s*υπολοιπ|υπολοιπ[α-ω]*\s*(?:λογαριασμ|πελατ|συνολ|τρεχ|χρεωσ)|συνολικ[α-ω]*\s*υπολοιπ)/.test(nl)){
         var m = l.match(numRe);
         if(m && m.length){ var v = parseGrVal(m[m.length - 1]); if(v > 0){ accountBalance = v; break; } }
         if(i + 1 < lines.length){
@@ -2108,7 +2146,9 @@
         }
       }
     }
-    if(!(accountBalance > 0)) return null;
+    var invTot = Math.round((Number(fallbackTotal) || 0) * 100) / 100;
+    var isAdditiveCredit = !(accountBalance > 0) && isCredit && isElectrical && invTot > 0;
+    if(!(accountBalance > 0) && !isAdditiveCredit) return null;
     accountBalance = Math.round(accountBalance * 100) / 100;
 
     var supplier = '';
@@ -2155,46 +2195,49 @@
     var rec = d.supplierDebts.find(function(x){ return x && normText(x.supplier) === normSup; });
     var status = 'created';
     if(rec){
-      var sameInv = invoiceNo && rec.invoiceNo && normText(rec.invoiceNo) === normText(invoiceNo) && Math.abs((Number(rec.balance)||0) - accountBalance) < 0.01;
+      var alreadyInHist = invoiceNo && Array.isArray(rec.invoiceHistory) && rec.invoiceHistory.some(function(h){ return h && h.invoiceNo && normText(h.invoiceNo) === normText(invoiceNo); });
+      var sameInv = (invoiceNo && rec.invoiceNo && normText(rec.invoiceNo) === normText(invoiceNo) && (isAdditiveCredit || Math.abs((Number(rec.balance)||0) - accountBalance) < 0.01)) || (isAdditiveCredit && alreadyInHist);
       if(sameInv){ status = 'unchanged'; }
-      else if(rec.invoiceDate && invoiceDate < rec.invoiceDate){ status = 'older_ignored'; }
+      else if(!isAdditiveCredit && rec.invoiceDate && invoiceDate < rec.invoiceDate){ status = 'older_ignored'; }
       else {
-        rec.balance = accountBalance;
-        rec.invoiceDate = invoiceDate;
+        var nextBal = isAdditiveCredit ? Math.round(((Number(rec.balance)||0) + invTot) * 100) / 100 : accountBalance;
+        rec.balance = nextBal;
+        if(!rec.invoiceDate || invoiceDate >= rec.invoiceDate) rec.invoiceDate = invoiceDate;
         if(invoiceNo) rec.invoiceNo = invoiceNo;
         rec.source = 'pdf_invoice';
         rec.sourceApp = 'portofoli';
         rec.note = 'PDF: ' + (fileName || '');
         if(!Array.isArray(rec.invoiceHistory)) rec.invoiceHistory = [];
-        rec.invoiceHistory.unshift({ date: invoiceDate, invoiceNo: invoiceNo, balance: accountBalance, sourceApp: 'portofoli', recordedAt: nowIso });
-        if(rec.invoiceHistory.length > 10) rec.invoiceHistory = rec.invoiceHistory.slice(0, 10);
+        rec.invoiceHistory.unshift({ date: invoiceDate, invoiceNo: invoiceNo, balance: nextBal, addedAmount: isAdditiveCredit ? invTot : 0, sourceApp: 'portofoli', recordedAt: nowIso });
+        if(rec.invoiceHistory.length > 12) rec.invoiceHistory = rec.invoiceHistory.slice(0, 12);
         rec.updatedAt = nowIso;
         if(d.deletedAtMap[rec.id]) delete d.deletedAtMap[rec.id];
-        status = 'updated';
+        status = isAdditiveCredit ? 'added' : 'updated';
       }
     } else {
+      var initBal = isAdditiveCredit ? invTot : accountBalance;
       rec = {
         id: 'sdeb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
         supplier: supplier,
-        balance: accountBalance,
+        balance: initBal,
         invoiceDate: invoiceDate,
         invoiceNo: invoiceNo,
         source: 'pdf_invoice',
         sourceApp: 'portofoli',
         note: 'PDF: ' + (fileName || ''),
         payments: [],
-        invoiceHistory: [{ date: invoiceDate, invoiceNo: invoiceNo, balance: accountBalance, sourceApp: 'portofoli', recordedAt: nowIso }],
+        invoiceHistory: [{ date: invoiceDate, invoiceNo: invoiceNo, balance: initBal, addedAmount: isAdditiveCredit ? invTot : 0, sourceApp: 'portofoli', recordedAt: nowIso }],
         updatedAt: nowIso
       };
       d.supplierDebts.unshift(rec);
     }
-    if(status === 'created' || status === 'updated'){
+    if(status === 'created' || status === 'updated' || status === 'added'){
       d.updatedAt = nowIso;
       d.deletedIds = Object.keys(d.deletedAtMap || {});
       try{ localStorage.setItem(DEBTS_KEY, JSON.stringify(d)); }catch(e){}
       if(typeof window.__syncSuiteDebtsToCloud === 'function') window.__syncSuiteDebtsToCloud(rec);
     }
-    return { supplier: supplier, balance: accountBalance, invoiceNo: invoiceNo, invoiceDate: invoiceDate, status: status };
+    return { supplier: supplier, balance: rec.balance, addedAmount: isAdditiveCredit ? invTot : 0, isCredit: isCredit, isElectrical: isElectrical, invoiceNo: invoiceNo, invoiceDate: invoiceDate, status: status };
   }
 
   document.getElementById('scanReceiptBtn').onclick = function(){
@@ -2281,16 +2324,23 @@
         dedupKey: ['quick', date, normText(bCat), amt.toFixed(2), normText(bNote || bExpCat)].join('|')
       };
       var okCloud = false;
-      if(typeof window.__pushBizQuickDraft === 'function'){
+      if(navigator.onLine !== false && typeof window.__pushBizQuickDraft === 'function'){
         okCloud = await window.__pushBizQuickDraft(draft);
       }
       if(!okCloud){
-        // Offline-first local fallback: store directly in local Vision Board quickItems so ZERO entries are ever lost offline!
+        // Offline-first durable queue + local Vision Board fallback so ZERO offline entries are ever lost when reconnecting!
+        try{
+          if(!Array.isArray(state.pendingBizQuick)) state.pendingBizQuick = [];
+          if(!state.pendingBizQuick.some(function(x){ return x && String(x.id) === String(draft.id); })){
+            state.pendingBizQuick.unshift(draft);
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }catch(e){}
         try{
           var vbRaw = localStorage.getItem('tn_cashflow_v13');
           var vbObj = vbRaw ? JSON.parse(vbRaw) : { payments:[], expenses:[], helper:[], materials:[], projectExtras:[], quickItems:[], deletedIds:[] };
           if(!Array.isArray(vbObj.quickItems)) vbObj.quickItems = [];
-          vbObj.quickItems.unshift(draft);
+          if(!vbObj.quickItems.some(function(x){ return x && String(x.id) === String(draft.id); })) vbObj.quickItems.unshift(draft);
           vbObj.pendingSync = true;
           vbObj.updatedAt = Date.now();
           localStorage.setItem('tn_cashflow_v13', JSON.stringify(vbObj));
@@ -2302,7 +2352,8 @@
         document.getElementById('qBizNote').value = '';
         document.getElementById('qDate').value = todayStr;
         refreshDateChip();
-        flash('quickToast', '⚡ Στάλθηκε στο Vision Board (' + (bExpCat || BIZ_CAT_LABELS[bCat]) + ' · ' + bMeth + ' · ' + fmt(amt) + ')!');
+        var offNote = (state.pendingBizQuick && state.pendingBizQuick.length > 0) ? ' (Offline ουρά — θα ανέβει αυτόματα)' : '';
+        flash('quickToast', '⚡ Στάλθηκε στο Vision Board (' + (bExpCat || BIZ_CAT_LABELS[bCat]) + ' · ' + bMeth + ' · ' + fmt(amt) + ')' + offNote);
       } else {
         flash('quickToast', 'Σφάλμα αποθήκευσης επαγγελματικής καταχώρησης.');
       }
@@ -2938,6 +2989,7 @@
         v110CatsAdded: !!s.v110CatsAdded,
         v113SmDeduped: !!s.v113SmDeduped,
         v200HouseholdOrder: !!s.v200HouseholdOrder,
+        v220BakeryMarketAdded: !!s.v220BakeryMarketAdded,
         qrLookupUrl: s.qrLookupUrl || '',
         deletedIds: s.deletedIds || [],
         deletedAtMap: s.deletedAtMap || {},
@@ -2964,6 +3016,8 @@
         await pushPersonal();
       }
       if(isOwnerUser(currentUser)){
+        // Flush any offline-queued business quick entries BEFORE pulling bizRef so ZERO offline entries are ever lost!
+        await flushPendingBizQuick();
         var bs = await getDoc(bizRef());
         if(bs.exists()) window.__setBizStateCache(bs.data());
       }
@@ -2971,6 +3025,33 @@
       setMsg('Συγχρονίστηκε με το Firebase.');
     }catch(e){
       setMsg('Σφάλμα λήψης: ' + e.message);
+    }
+  }
+
+  async function flushPendingBizQuick(){
+    if(!currentUser || !isOwnerUser(currentUser) || !navigator.onLine) return;
+    var st = window.__getPersonalState ? window.__getPersonalState() : null;
+    if(!st || !Array.isArray(st.pendingBizQuick) || !st.pendingBizQuick.length) return;
+    try{
+      var bs = await getDoc(bizRef());
+      var cur = bs.exists() ? bs.data() : {};
+      var arr = Array.isArray(cur.quickItems) ? cur.quickItems.slice() : [];
+      var delIds = new Set((cur.deletedIds || []).map(String));
+      var added = 0;
+      st.pendingBizQuick.forEach(function(d){
+        if(!d || !d.id || delIds.has(String(d.id))) return;
+        if(!arr.some(function(x){ return x && String(x.id) === String(d.id); })){
+          arr.unshift(d);
+          added++;
+        }
+      });
+      if(added > 0){
+        await setDoc(bizRef(), { quickItems: arr, updatedAt: Date.now(), clientReason: 'personal_offline_flush' }, { merge: true });
+      }
+      st.pendingBizQuick = [];
+      try{ localStorage.setItem('tn_personal_v1', JSON.stringify(st)); }catch(e){}
+    }catch(e){
+      console.warn('flushPendingBizQuick error:', e);
     }
   }
 
@@ -3068,7 +3149,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v2.1 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v2.2 (συνδέσου στο Cloud)', false);
     }
   });
 
