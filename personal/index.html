@@ -13,6 +13,33 @@
       --bg:#0d1315;--panel:#151d20;--panel-2:#1b262a;--text:#eef4f6;--muted:#93a6ad;--line:#28363c;
       --accent:#14b8a6;--accent-2:#2dd4bf;--biz:#f97316;--ok:#22c55e;--warn:#eab308;--bad:#f87171;--info:#38bdf8;
     }
+    /* Clean White Theme for Personal Wallet with Vibrant Colored Buttons! */
+    body.theme-personal{
+      --bg:#f1f5f9;--panel:#ffffff;--panel-2:#f8fafc;--text:#0f172a;--muted:#475569;--line:#cbd5e1;
+      --accent:#0d9488;--accent-2:#0f766e;--biz:#ea580c;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--info:#0284c7;
+    }
+    body.theme-personal header{
+      background:linear-gradient(135deg,#ffffff 0%,#f0fdfa 100%);
+      border-bottom:2px solid #99f6e4;
+      box-shadow:0 2px 10px rgba(15,23,42,.06);
+    }
+    body.theme-personal .brand h1{
+      background:linear-gradient(90deg,#0f766e 0%,#0284c7 65%,#d97706 100%);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    body.theme-personal nav button{background:#ffffff;color:#0f172a;border-color:#cbd5e1;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+    body.theme-personal nav button.active{background:#0d9488;border-color:#0d9488;color:#ffffff}
+    body.theme-personal .card{box-shadow:0 2px 10px rgba(15,23,42,.05)}
+    body.theme-personal .scan-btn{background:#e0f2fe;border-color:#0284c7;color:#0369a1}
+    body.theme-personal .scope-btn{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+    body.theme-personal .scope-btn.active.personal{background:#0d9488;border-color:#0f766e;color:#ffffff;box-shadow:0 3px 10px rgba(13,148,136,.28)}
+    body.theme-personal .scope-btn.active.business{background:#ea580c;border-color:#c2410c;color:#ffffff}
+    body.theme-personal button.primary{background:#0d9488;border-color:#0f766e;color:#ffffff}
+    body.theme-personal .pill{background:var(--pill-bg,#eef2ff);border:1.5px solid var(--pill-bd,#c7d2fe);color:var(--pill-fg,#1e293b);font-weight:700}
+    body.theme-personal .pill.active{background:var(--pill-act-bg,#0d9488);border-color:var(--pill-act-bg,#0f766e);color:#ffffff;box-shadow:0 3px 10px rgba(15,23,42,.18);transform:translateY(-1px)}
+    body.theme-personal .pill.method{background:#eff6ff;border-color:#93c5fd;color:#1e40af}
+    body.theme-personal .pill.method.active{background:#0284c7;border-color:#0369a1;color:#ffffff}
+    body.theme-personal .date-chip-btn{background:#f0fdfa;border:1.5px solid #5eead4;color:#0f766e}
     *{box-sizing:border-box}
     html,body{max-width:100%;overflow-x:hidden}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.4;-webkit-tap-highlight-color:transparent}
@@ -21,9 +48,12 @@
     .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#14b8a6 0%,#38bdf8 60%,#fbbf24 100%);color:#062c2b;font-weight:900;font-size:19px;display:grid;place-items:center;flex:0 0 auto;box-shadow:0 4px 14px rgba(20,184,166,.35)}
     .brand h1{margin:0;font-size:17.5px;line-height:1.2;font-weight:800;letter-spacing:-.2px;background:linear-gradient(90deg,#5eead4 0%,#7dd3fc 60%,#fde68a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
     .brand small{display:block;font-size:11.5px;color:var(--muted)}
-    nav{display:flex;gap:6px;flex-wrap:wrap}
-    nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+    nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;max-width:520px}
+    nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 6px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
     nav button.active{background:var(--accent);border-color:var(--accent);color:#042f2c}
+    .subtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+    .subtab-btn{padding:10px 8px;border-radius:11px;font-size:13.5px;font-weight:700;background:var(--panel);border:1.5px solid var(--line);color:var(--muted);cursor:pointer;text-align:center}
+    .subtab-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
     .nav-count{background:var(--biz);color:#111;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:800}
     main{max-width:1040px;margin:0 auto;padding:14px}
     .tab-section{display:none}
@@ -57,21 +87,32 @@
     .scope-btn{padding:11px 8px;border-radius:12px;font-size:13.5px;font-weight:700;background:var(--panel-2);border:2px solid var(--line);color:var(--muted);transition:all .15s;min-width:0;white-space:normal;line-height:1.25}
     .scope-btn.active.personal{background:rgba(20,184,166,.18);border-color:var(--accent);color:var(--text)}
     .scope-btn.active.business{background:rgba(249,115,22,.18);border-color:var(--biz);color:var(--text)}
-    /* Big amount input */
-    .amt-input{font-size:28px !important;font-weight:800;text-align:center;padding:12px !important;font-variant-numeric:tabular-nums;letter-spacing:.3px}
-    .amt-date-grid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(145px,170px)}
-    @media (max-width:480px){.amt-date-grid{grid-template-columns:minmax(0,1fr)}}
-    /* Pill grids */
-    .pill-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;min-width:0}
-    .pill{padding:7px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:all .12s;max-width:100%;white-space:normal;text-align:left;line-height:1.2;word-break:break-word}
+    /* Big amount input + subtle inline Date chip on ONE row */
+    .amt-input{font-size:30px !important;font-weight:800;text-align:center;padding:12px 10px !important;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+    .amt-date-grid{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+    .date-chip-wrap{position:relative;display:flex;align-items:stretch}
+    .date-chip-btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 12px;border-radius:11px;border:1.5px solid var(--line);background:var(--panel-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;min-width:86px;line-height:1.15;white-space:nowrap}
+    .date-chip-btn small{font-size:10px;opacity:.75;font-weight:600}
+    .date-chip-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    /* Even-grid Pill Buttons (+25-30% larger, zero empty gaps!) */
+    .pill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:8px;margin-top:6px;min-width:0}
+    .pill-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .pill-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media (max-width:520px){
+      .pill-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .pill-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    .pill{padding:11px 9px;min-height:46px;border-radius:12px;font-size:14px;font-weight:700;background:var(--panel-2);border:1.5px solid var(--line);color:var(--text);cursor:pointer;transition:all .12s;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;word-break:break-word}
     .pill.active{background:var(--accent);border-color:var(--accent);color:#042f2c}
+    .pill.biz-pill{border-color:rgba(249,115,22,.35)}
     .pill.biz-pill.active{background:var(--biz);border-color:var(--biz);color:#111}
     .pill.method.active{background:var(--info);border-color:var(--info);color:#082f49}
     .form-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));min-width:0}
     .form-grid > *{min-width:0}
-    /* Receipt Scanner Box */
-    .scan-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-    .scan-btn{flex:1 1 180px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(56,189,248,.14);border:1.5px dashed var(--info);color:#bae6fd;padding:11px 12px;border-radius:11px;font-size:13.5px;font-weight:700;cursor:pointer}
+    /* Receipt Scanner Box (uniform grid!) */
+    .scan-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:8px}
+    @media (max-width:540px){.scan-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .scan-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:rgba(56,189,248,.14);border:1.5px dashed var(--info);color:#bae6fd;padding:11px 8px;min-height:46px;border-radius:11px;font-size:13.5px;font-weight:700;cursor:pointer;text-align:center}
     .receipt-preview{background:var(--panel-2);border:1px solid var(--info);border-radius:12px;padding:12px;margin-bottom:12px;display:grid;gap:10px;min-width:0}
     .receipt-item-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 84px 28px;gap:6px;align-items:center}
     @media (max-width:560px){.receipt-item-row{grid-template-columns:minmax(0,1fr) 82px 28px}.receipt-item-row .ri-cat{grid-column:1 / -1}}
@@ -117,10 +158,9 @@
     .print-only{display:none}
     code{background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:1px 4px;font-size:11.5px;word-break:break-word}
     @media (max-width:640px){
-      header{padding:9px 11px}
-      nav{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-      nav::-webkit-scrollbar{display:none}
-      nav button{flex:0 0 auto;white-space:nowrap;padding:7px 11px;font-size:12.5px}
+      header{padding:8px 10px}
+      nav{width:100%;max-width:none;gap:4px}
+      nav button{padding:7px 3px;font-size:11.5px}
       main{padding:10px}
       input,select,textarea{font-size:16px}
       .amt-input{font-size:26px !important}
@@ -133,7 +173,8 @@
       header,nav,.no-print,.toast,.app-footer{display:none !important}
       main{max-width:none;margin:0;padding:0}
       .tab-section{display:none !important}
-      #tab-report{display:block !important}
+      #tab-analysis{display:block !important}
+      #sub-an-report{display:block !important}
       .print-only{display:block !important}
       .print-head{background:#f0fdfa !important;border:1px solid #5eead4;border-bottom:3px solid #14b8a6;border-radius:6px;padding:9px 12px;margin-bottom:10px;display:flex !important;justify-content:space-between;align-items:flex-end}
       .card{background:#f9fafb !important;border:1px solid #d1d5db !important;break-inside:avoid;padding:9px 11px;margin-bottom:8px}
@@ -141,7 +182,7 @@
     }
   </style>
 </head>
-<body>
+<body class="theme-personal">
 <header>
   <div class="brand">
     <div class="logo" aria-hidden="true">
@@ -153,16 +194,14 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v1.14</small>
+      <small id="syncStatus">Τοπική λειτουργία v2.0</small>
     </div>
   </div>
   <nav id="tabs">
     <button type="button" data-tab="quick" class="active">⚡ Γρήγορη</button>
-    <button type="button" data-tab="bycat">Καταχωρήσεις - Έξοδα</button>
-    <button type="button" data-tab="analysis">🧾 Ανάλυση</button>
-    <button type="button" data-tab="list">Κινήσεις <span class="nav-count" id="bizPendingBadge" style="display:none">0</span></button>
-    <button type="button" data-tab="report">Αναφορά &amp; Αποθεματικό</button>
-    <button type="button" data-tab="cloud">Cloud &amp; Backup</button>
+    <button type="button" data-tab="list">📋 Κινήσεις <span class="nav-count" id="bizPendingBadge" style="display:none">0</span></button>
+    <button type="button" data-tab="analysis">📊 Ανάλυση</button>
+    <button type="button" data-tab="cloud">☁️ Cloud</button>
   </nav>
 </header>
 
@@ -185,47 +224,53 @@
       </div>
 
       <form id="quickForm" style="display:grid;gap:12px;min-width:0">
+        <!-- Ποσό + διακριτική Ημερομηνία στην ίδια σειρά (Προσωπικό & Επαγγελματικό) -->
         <div class="amt-date-grid">
-          <label>Ποσό (€)
-            <input type="number" step="0.01" inputmode="decimal" id="qAmount" class="amt-input" placeholder="0,00" required />
-          </label>
-          <label>Ημερομηνία
-            <input type="date" id="qDate" required />
-          </label>
+          <input type="number" step="0.01" inputmode="decimal" id="qAmount" class="amt-input" placeholder="Ποσό (€) 0,00" aria-label="Ποσό (€)" required />
+          <div class="date-chip-wrap" title="Πάτησε για αλλαγή ημερομηνίας">
+            <div class="date-chip-btn" id="qDateChipLabel"><span>📅 Σήμερα</span><small id="qDateChipVal"></small></div>
+            <input type="date" id="qDate" class="date-chip-input" aria-label="Ημερομηνία" required />
+          </div>
         </div>
 
-        <div id="personalFields" style="min-width:0">
-          <div class="scan-bar">
-            <input type="file" id="receiptFileInput" accept="image/*" capture="environment" style="display:none" />
-            <input type="file" id="receiptPdfInput" accept=".pdf,application/pdf" style="display:none" />
-            <button type="button" class="scan-btn" id="scanQrBtn">📲 QR Απόδειξης</button>
-            <button type="button" class="scan-btn" id="scanPdfBtn">📄 PDF Απόδειξης</button>
-            <button type="button" class="scan-btn" id="scanReceiptBtn">📷 Φωτό (OCR)</button>
-            <button type="button" class="mini" id="manualReceiptBtn" style="padding:10px 12px" title="Καταχώρηση αναλυτικών ειδών χειροκίνητα">🧾 + Είδη</button>
+        <!-- Κοινή μπάρα σκαναρίσματος QR / PDF / Φωτό (Προσωπικό & Επαγγελματικό) -->
+        <div class="scan-bar">
+          <input type="file" id="receiptFileInput" accept="image/*" capture="environment" style="display:none" />
+          <input type="file" id="receiptPdfInput" accept=".pdf,application/pdf" style="display:none" />
+          <button type="button" class="scan-btn" id="scanQrBtn">📲 QR</button>
+          <button type="button" class="scan-btn" id="scanPdfBtn">📄 PDF</button>
+          <button type="button" class="scan-btn" id="scanReceiptBtn">📷 Φωτό</button>
+          <button type="button" class="scan-btn" id="manualReceiptBtn" style="border-style:solid" title="Καταχώρηση αναλυτικών ειδών χειροκίνητα">🧾 + Είδη</button>
+        </div>
+        <div id="qrCamWrap" style="display:none;margin-bottom:4px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000">
+          <video id="qrCamVideo" playsinline muted style="width:100%;max-height:240px;object-fit:cover;display:block"></video>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--panel)">
+            <span class="sub" style="margin:0">Στρέψε την κάμερα στο QR της απόδειξης…</span>
+            <button type="button" class="mini danger" id="stopQrCamBtn">✕ Κλείσιμο</button>
           </div>
-          <div id="qrCamWrap" style="display:none;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000">
-            <video id="qrCamVideo" playsinline muted style="width:100%;max-height:240px;object-fit:cover;display:block"></video>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--panel)">
-              <span class="sub" style="margin:0">Στρέψε την κάμερα στο QR της απόδειξης…</span>
-              <button type="button" class="mini danger" id="stopQrCamBtn">✕ Κλείσιμο</button>
-            </div>
-          </div>
-          <div id="receiptScanStatus" class="sub" style="margin-bottom:6px"></div>
-          <div id="receiptPreviewBox" style="display:none"></div>
+        </div>
+        <div id="receiptScanStatus" class="sub" style="margin-top:-6px"></div>
+        <div id="receiptPreviewBox" style="display:none"></div>
 
+        <div id="personalFields" style="min-width:0">
           <label>Κατηγορία Προσωπικού Εξόδου
             <div class="pill-grid" id="personalCatPills"></div>
             <input type="hidden" id="qCategory" />
           </label>
-          <div class="form-grid" style="margin-top:10px">
-            <label>Τρόπος πληρωμής
-              <div class="pill-grid" id="methodPills">
-                <button type="button" class="pill method active" data-method="Μετρητά">Μετρητά</button>
-                <button type="button" class="pill method" data-method="Κάρτα">Κάρτα</button>
-                <button type="button" class="pill method" data-method="Κατάθεση">Κατάθεση</button>
-                <button type="button" class="pill method" data-method="IRIS">IRIS</button>
+          <div style="margin-top:12px">
+            <label>Τρόπος πληρωμής <span class="sub">(αναγνωρίζεται αυτόματα από απόδειξη/PDF)</span>
+              <div class="pill-grid cols-4" id="methodPills">
+                <button type="button" class="pill method active" data-method="Μετρητά">💵 Μετρητά</button>
+                <button type="button" class="pill method" data-method="Κάρτα">💳 Κάρτα</button>
+                <button type="button" class="pill method" data-method="Κατάθεση">🏦 Κατάθεση</button>
+                <button type="button" class="pill method" data-method="IRIS">⚡ IRIS</button>
               </div>
               <input type="hidden" id="qMethod" value="Μετρητά" />
+            </label>
+          </div>
+          <div class="form-grid" style="margin-top:10px">
+            <label>Περιγραφή / Σημείωση (προαιρετικό)
+              <input type="text" id="qNote" placeholder="π.χ. Σκλαβενίτης, φροντιστήριο, σύνολο κάρτας..." />
             </label>
             <label>Τύπος εγγραφής
               <select id="qEntryType">
@@ -234,22 +279,19 @@
               </select>
             </label>
           </div>
-          <label style="margin-top:10px">Περιγραφή / Σημείωση (προαιρετικό)
-            <input type="text" id="qNote" placeholder="π.χ. Σκλαβενίτης, φροντιστήριο αγγλικών, σύνολο κάρτας..." />
-          </label>
-          <button type="submit" class="primary" id="qSubmitBtn" style="width:100%;margin-top:12px;padding:13px;font-size:15.5px">✓ Αποθήκευση Προσωπικού Εξόδου</button>
+          <button type="submit" class="primary" id="qSubmitBtn" style="width:100%;margin-top:12px;padding:14px;font-size:16px;font-weight:800">✓ Αποθήκευση Προσωπικού Εξόδου</button>
         </div>
 
         <div id="businessFields" style="display:none">
           <div class="callout biz" style="margin-bottom:10px">
-            Αποστέλλεται απευθείας στην καρτέλα <strong>⚡ Γρήγορη</strong> του <strong>Vision Board (επιχείρηση)</strong> για επεξεργασία &amp; οριστικοποίηση.
+            Αποστέλλεται απευθείας στην καρτέλα <strong>⚡ Γρήγορη</strong> του <strong>Vision Board (επιχείρηση)</strong> (λειτουργεί και Offline!).
           </div>
           <label>Κατηγορία Επιχείρησης
-            <div class="pill-grid" id="bizCatPills">
-              <button type="button" class="pill biz-pill active" data-bcat="expense">Έξοδο</button>
-              <button type="button" class="pill biz-pill" data-bcat="income">Έσοδο</button>
-              <button type="button" class="pill biz-pill" data-bcat="material">Υλικό</button>
-              <button type="button" class="pill biz-pill" data-bcat="helper">Βοηθός</button>
+            <div class="pill-grid cols-4" id="bizCatPills">
+              <button type="button" class="pill biz-pill active" data-bcat="expense">📤 Έξοδο</button>
+              <button type="button" class="pill biz-pill" data-bcat="income">💰 Έσοδο</button>
+              <button type="button" class="pill biz-pill" data-bcat="material">📦 Υλικό</button>
+              <button type="button" class="pill biz-pill" data-bcat="helper">👷 Βοηθός</button>
             </div>
             <input type="hidden" id="qBizCat" value="expense" />
           </label>
@@ -270,240 +312,263 @@
               <input type="hidden" id="qBizExpCat" value="Καύσιμα" />
             </label>
           </div>
+          <div style="margin-top:10px">
+            <label>Τρόπος πληρωμής <span class="sub">(αυτόματος από απόδειξη/PDF)</span>
+              <div class="pill-grid cols-4" id="bizMethodPills">
+                <button type="button" class="pill method active" data-bmethod="Μετρητά">💵 Μετρητά</button>
+                <button type="button" class="pill method" data-bmethod="Κάρτα">💳 Κάρτα</button>
+                <button type="button" class="pill method" data-bmethod="Κατάθεση">🏦 Κατάθεση</button>
+                <button type="button" class="pill method" data-bmethod="IRIS">⚡ IRIS</button>
+              </div>
+              <input type="hidden" id="qBizMethod" value="Μετρητά" />
+            </label>
+          </div>
           <label style="margin-top:10px">Περιγραφή / Πελάτης / Σημείωση
             <input type="text" id="qBizNote" placeholder="π.χ. Καύσιμα, προκαταβολή πελάτη, τιμολόγιο..." />
           </label>
-          <button type="submit" class="biz-btn" style="width:100%;margin-top:12px;padding:13px;font-size:15.5px">⚡ Αποστολή στο Ταμείο Επιχείρησης</button>
+          <button type="submit" class="biz-btn" style="width:100%;margin-top:12px;padding:14px;font-size:16px;font-weight:800">⚡ Αποστολή στο Ταμείο Επιχείρησης</button>
         </div>
       </form>
       <div class="toast" id="quickToast"></div>
     </div>
   </section>
 
-  <!-- ΚΑΤΑΧΩΡΗΣΕΙΣ - ΕΞΟΔΑ (ΑΝΑ ΚΑΤΗΓΟΡΙΑ & ΕΠΕΞΕΡΓΑΣΙΑ ΛΙΣΤΑΣ) -->
-  <section id="tab-bycat" class="tab-section">
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 style="margin:0">Καταχωρήσεις - Έξοδα ανά Κατηγορία</h2>
-        <span class="filter-stats" id="bycatStats"></span>
-      </div>
-      <div class="filter-bar" style="margin-top:0">
-        <select id="bcPeriod">
-          <option value="year" selected>Επιλεγμένο έτος</option>
-          <option value="month">Επιλεγμένος μήνας</option>
-          <option value="all">Όλα</option>
-        </select>
-        <input type="search" id="bcSearch" placeholder="Φίλτρο κατηγορίας ή σημείωσης..." />
-      </div>
-      <form id="addCatForm" class="row" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
-        <input type="text" id="newCatName" placeholder="+ Νέα κατηγορία εξόδων..." style="flex:1 1 200px" required />
-        <button type="submit" class="primary mini" style="padding:9px 13px">+ Προσθήκη Κατηγορίας</button>
-      </form>
-      <div class="toast" id="bycatToast"></div>
-    </div>
-    <div id="bycatList"></div>
-  </section>
-
-  <!-- ΑΝΑΛΥΣΗ ΕΞΟΔΩΝ & ΑΠΟΔΕΙΞΕΩΝ -->
-  <section id="tab-analysis" class="tab-section">
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 style="margin:0">🧾 Ανάλυση Εξόδων &amp; Αποδείξεων</h2>
-        <span class="filter-stats" id="analysisStats"></span>
-      </div>
-      <div class="filter-bar" style="margin-top:0">
-        <select id="anPeriod">
-          <option value="year" selected>Επιλεγμένο έτος</option>
-          <option value="month">Επιλεγμένος μήνας</option>
-          <option value="all">Όλα</option>
-        </select>
-        <select id="anSource">
-          <option value="all" selected>Όλα (Αποδείξεις + Χειροκίνητα)</option>
-          <option value="receipt">Μόνο σκαναρισμένες/αναλυτικές αποδείξεις</option>
-          <option value="manual">Μόνο χειροκίνητα έξοδα</option>
-        </select>
-        <input type="search" id="anSearch" placeholder="Αναζήτηση (κατάστημα, είδος, κατηγορία)..." />
-      </div>
-    </div>
-
-    <div class="grid" id="analysisKpis" style="margin-bottom:12px"></div>
-    <div id="analysisAuditBox" style="margin-bottom:12px"></div>
-
-    <div class="grid-2" style="margin-bottom:12px">
-      <div class="card" style="margin:0">
-        <h3>Ανά Κατηγορία Εξόδων</h3>
-        <div id="analysisExpCatDonut"></div>
-        <div class="table-wrap" style="margin-top:8px">
-          <table>
-            <thead><tr><th class="rn">#</th><th>Κατηγορία Εξόδων</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
-            <tbody id="analysisExpCatBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div style="display:grid;gap:12px;align-content:start">
-        <div class="card" style="margin:0">
-          <h3>Ανά Τύπο Καταστήματος</h3>
-          <div class="table-wrap" style="margin-top:6px">
-            <table>
-              <thead><tr><th class="rn">#</th><th>Τύπος Καταστήματος</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
-              <tbody id="analysisStoreBody"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="card" style="margin:0">
-          <h3>Ανά Κατηγορία Αγαθών</h3>
-          <div id="analysisGoodsDonut"></div>
-          <div class="table-wrap" style="margin-top:6px">
-            <table>
-              <thead><tr><th class="rn">#</th><th>Κατηγορία Αγαθών</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
-              <tbody id="analysisGoodsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h3 style="margin:0">Αρχείο Αποδείξεων (με ανάλυση ειδών)</h3>
-        <span class="sub" id="receiptArchiveCount"></span>
-      </div>
-      <div id="receiptArchiveList"></div>
-    </div>
-  </section>
-
-  <!-- ΚΙΝΗΣΕΙΣ -->
+  <!-- ΕΝΙΑΙΑ ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΙΣ & ΚΑΤΑΧΩΡΗΣΕΙΣ-ΕΞΟΔΑ -->
   <section id="tab-list" class="tab-section">
-    <div class="card" id="bizPendingCard">
-      <div class="row" style="justify-content:space-between">
-        <h3>💼 Εκκρεμή Επαγγελματικά (κοινή Γρήγορη με Vision Board)</h3>
-        <span class="badge biz" id="bizPendingLabel">0 πρόχειρα</span>
-      </div>
-      <div class="sub">Αυτά τα πρόχειρα συγχρονίζονται αμφίδρομα με την καρτέλα <strong>⚡ Γρήγορη</strong> της επιχείρησης.</div>
-      <div class="table-wrap" style="margin-top:8px">
-        <table>
-          <thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Είδος</th><th>Σημείωση</th><th class="num">Ποσό (€)</th><th></th></tr></thead>
-          <tbody id="bizDraftsBody"></tbody>
-        </table>
-      </div>
+    <div class="subtabs no-print">
+      <button type="button" class="subtab-btn active" data-sublist="bycat">📂 Ανά Κατηγορία &amp; Διαχείριση</button>
+      <button type="button" class="subtab-btn" data-sublist="chron">📑 Χρονολογικές Κινήσεις</button>
     </div>
 
-    <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Προσωπικά Έξοδα</h2>
-        <span class="filter-stats" id="listFilterStats"></span>
-      </div>
-      <div class="filter-bar">
-        <input type="search" id="fSearch" placeholder="Αναζήτηση (κατηγορία, σημείωση)..." />
-        <select id="fPeriod">
-          <option value="all">Όλα</option>
-          <option value="month">Επιλεγμένος μήνας</option>
-          <option value="year" selected>Επιλεγμένο έτος</option>
-        </select>
-        <select id="fCat"><option value="all">Όλες οι κατηγορίες</option></select>
-        <select id="fMethod">
-          <option value="all">Όλοι οι τρόποι</option>
-          <option value="Μετρητά">Μετρητά</option>
-          <option value="Κάρτα">Κάρτα</option>
-          <option value="Κατάθεση">Κατάθεση</option>
-          <option value="IRIS">IRIS</option>
-        </select>
-        <select id="fType">
-          <option value="all">Μοναδιαία &amp; Συγκεντρωτικά</option>
-          <option value="single">Μοναδιαία</option>
-          <option value="lump">Συγκεντρωτικά</option>
-        </select>
-      </div>
-      <div class="table-wrap" style="margin-top:8px">
-        <table>
-          <thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Κατηγορία</th><th>Τρόπος</th><th>Περιγραφή</th><th class="num">Ποσό (€)</th><th></th></tr></thead>
-          <tbody id="personalBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ΑΝΑΦΟΡΑ & ΑΠΟΘΕΜΑΤΙΚΟ -->
-  <section id="tab-report" class="tab-section">
-    <div class="print-only print-head">
-      <div>
-        <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
-        <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
-      </div>
-      <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v1.14</div>
-    </div>
-
-    <div class="card no-print">
-      <div class="row" style="justify-content:space-between">
-        <strong>Επιλογή Περιόδου</strong>
-        <div class="row">
-          <label style="flex-direction:row;align-items:center;gap:6px">Μήνας: <input type="month" id="monthFilter" /></label>
-          <button type="button" id="printReportBtn">🖨️ Εκτύπωση / PDF</button>
+    <div id="sub-list-bycat">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h2 style="margin:0">Καταχωρήσεις - Έξοδα ανά Κατηγορία</h2>
+          <span class="filter-stats" id="bycatStats"></span>
         </div>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="card" style="margin:0">
-        <div class="sub">😐 Προσωπικά έξοδα (<span class="yrTxt"></span>)</div>
-        <div class="kpi bad" id="kpiPersTotal">0,00 €</div>
-        <div class="sub" id="kpiPersMonthSub">Μήνας: 0,00 €</div>
-      </div>
-      <div class="card" style="margin:0">
-        <div class="sub">😄 Προσωπικά έσοδα (<span class="yrTxt"></span>)</div>
-        <div class="kpi ok" id="kpiExtraInc">0,00 €</div>
-        <div class="sub">π.χ. επιδόματα, δώρα, λοιπά</div>
-      </div>
-      <div class="card" style="margin:0">
-        <div class="sub"><span id="kpiTheoMood">😐</span> Θεωρητικό Υπόλοιπο (<span class="yrTxt"></span>)</div>
-        <div class="kpi accent" id="kpiTheoReserve">0,00 €</div>
-        <div class="sub" id="kpiTheoSub">Αρχικό + Έσοδα − Έξοδα</div>
-      </div>
-    </div>
-
-    <!-- Σύγκριση Πραγματικού Αποθεματικού -->
-    <div class="card" style="margin-top:12px">
-      <h3>Σύγκριση με Πραγματικό Συνολικό Αποθεματικό (<span class="yrTxt"></span>)</h3>
-      <form id="yearMetaForm" class="form-grid" style="margin-top:8px">
-        <label>Λοιπά προσωπικά έσοδα έτους (€)
-          <input type="number" step="0.01" id="metaExtraIncome" placeholder="0.00" />
-        </label>
-        <label>Πραγματικό συνολικό υπόλοιπο (€)
-          <input type="number" step="0.01" id="metaActualWallet" placeholder="π.χ. 8500.00" />
-        </label>
-        <label>Σημείωση
-          <input type="text" id="metaNote" placeholder="π.χ. καταμέτρηση 31/12" />
-        </label>
-        <div style="display:flex;align-items:flex-end" class="no-print">
-          <button type="submit" class="primary" style="width:100%">Αποθήκευση Σύγκρισης</button>
+        <div class="filter-bar" style="margin-top:0">
+          <select id="bcPeriod">
+            <option value="year" selected>Επιλεγμένο έτος</option>
+            <option value="month">Επιλεγμένος μήνας</option>
+            <option value="all">Όλα</option>
+          </select>
+          <input type="search" id="bcSearch" placeholder="Φίλτρο κατηγορίας ή σημείωσης..." />
         </div>
-      </form>
-      <div id="reserveCompareBox" style="margin-top:10px"></div>
+        <form id="addCatForm" class="row" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+          <input type="text" id="newCatName" placeholder="+ Νέα κατηγορία εξόδων..." style="flex:1 1 200px" required />
+          <button type="submit" class="primary mini" style="padding:9px 13px">+ Προσθήκη Κατηγορίας</button>
+        </form>
+        <div class="toast" id="bycatToast"></div>
+      </div>
+      <div id="bycatList"></div>
     </div>
 
-    <div class="grid-2">
-      <div class="card" style="margin:0">
-        <h3>Κατανομή Προσωπικών Εξόδων (<span class="yrTxt"></span>)</h3>
-        <div id="personalDonut"></div>
-      </div>
-      <div class="card" style="margin:0">
-        <h3>Σύνοψη ανά Τρόπο Πληρωμής (<span class="yrTxt"></span>)</h3>
+    <div id="sub-list-chron" style="display:none">
+      <div class="card" id="bizPendingCard">
+        <div class="row" style="justify-content:space-between">
+          <h3>💼 Εκκρεμή Επαγγελματικά (κοινή Γρήγορη με Vision Board)</h3>
+          <span class="badge biz" id="bizPendingLabel">0 πρόχειρα</span>
+        </div>
+        <div class="sub">Αυτά τα πρόχειρα συγχρονίζονται αμφίδρομα με την καρτέλα <strong>⚡ Γρήγορη</strong> της επιχείρησης.</div>
         <div class="table-wrap" style="margin-top:8px">
           <table>
-            <thead><tr><th class="rn">#</th><th>Τρόπος</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th></tr></thead>
-            <tbody id="methodSummaryBody"></tbody>
+            <thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Είδος</th><th>Σημείωση</th><th class="num">Ποσό (€)</th><th></th></tr></thead>
+            <tbody id="bizDraftsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Προσωπικά Έξοδα (Λίστα)</h2>
+          <span class="filter-stats" id="listFilterStats"></span>
+        </div>
+        <div class="filter-bar">
+          <input type="search" id="fSearch" placeholder="Αναζήτηση (κατηγορία, σημείωση)..." />
+          <select id="fPeriod">
+            <option value="all">Όλα</option>
+            <option value="month">Επιλεγμένος μήνας</option>
+            <option value="year" selected>Επιλεγμένο έτος</option>
+          </select>
+          <select id="fCat"><option value="all">Όλες οι κατηγορίες</option></select>
+          <select id="fMethod">
+            <option value="all">Όλοι οι τρόποι</option>
+            <option value="Μετρητά">Μετρητά</option>
+            <option value="Κάρτα">Κάρτα</option>
+            <option value="Κατάθεση">Κατάθεση</option>
+            <option value="IRIS">IRIS</option>
+          </select>
+          <select id="fType">
+            <option value="all">Μοναδιαία &amp; Συγκεντρωτικά</option>
+            <option value="single">Μοναδιαία</option>
+            <option value="lump">Συγκεντρωτικά</option>
+          </select>
+        </div>
+        <div class="table-wrap" style="margin-top:8px">
+          <table>
+            <thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Κατηγορία</th><th>Τρόπος</th><th>Περιγραφή</th><th class="num">Ποσό (€)</th><th></th></tr></thead>
+            <tbody id="personalBody"></tbody>
           </table>
         </div>
       </div>
     </div>
+  </section>
 
-    <div class="card" style="margin-top:12px">
-      <h3>Κατάταξη Όλων των Κατηγοριών (<span class="yrTxt"></span>)</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th class="rn">#</th><th>Κατηγορία</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">Μερίδιο</th></tr></thead>
-          <tbody id="catSummaryBody"></tbody>
-        </table>
+  <!-- ΕΝΙΑΙΑ ΚΑΡΤΕΛΑ ΑΝΑΛΥΣΗ, ΑΝΑΦΟΡΑ & ΑΠΟΘΕΜΑΤΙΚΟ -->
+  <section id="tab-analysis" class="tab-section">
+    <div class="subtabs no-print">
+      <button type="button" class="subtab-btn active" data-suban="report">📈 Αναφορά &amp; Αποθεματικό</button>
+      <button type="button" class="subtab-btn" data-suban="receipts">🧾 Ανάλυση &amp; Αποδείξεις</button>
+    </div>
+
+    <div id="sub-an-receipts" style="display:none">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h2 style="margin:0">🧾 Ανάλυση Εξόδων &amp; Αποδείξεων</h2>
+          <span class="filter-stats" id="analysisStats"></span>
+        </div>
+        <div class="filter-bar" style="margin-top:0">
+          <select id="anPeriod">
+            <option value="year" selected>Επιλεγμένο έτος</option>
+            <option value="month">Επιλεγμένος μήνας</option>
+            <option value="all">Όλα</option>
+          </select>
+          <select id="anSource">
+            <option value="all" selected>Όλα (Αποδείξεις + Χειροκίνητα)</option>
+            <option value="receipt">Μόνο σκαναρισμένες/αναλυτικές αποδείξεις</option>
+            <option value="manual">Μόνο χειροκίνητα έξοδα</option>
+          </select>
+          <input type="search" id="anSearch" placeholder="Αναζήτηση (κατάστημα, είδος, κατηγορία)..." />
+        </div>
+      </div>
+
+      <div class="grid" id="analysisKpis" style="margin-bottom:12px"></div>
+      <div id="analysisAuditBox" style="margin-bottom:12px"></div>
+
+      <div class="grid-2" style="margin-bottom:12px">
+        <div class="card" style="margin:0">
+          <h3>Ανά Κατηγορία Εξόδων</h3>
+          <div id="analysisExpCatDonut"></div>
+          <div class="table-wrap" style="margin-top:8px">
+            <table>
+              <thead><tr><th class="rn">#</th><th>Κατηγορία Εξόδων</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
+              <tbody id="analysisExpCatBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="display:grid;gap:12px;align-content:start">
+          <div class="card" style="margin:0">
+            <h3>Ανά Τύπο Καταστήματος</h3>
+            <div class="table-wrap" style="margin-top:6px">
+              <table>
+                <thead><tr><th class="rn">#</th><th>Τύπος Καταστήματος</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
+                <tbody id="analysisStoreBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" style="margin:0">
+            <h3>Ανά Κατηγορία Αγαθών</h3>
+            <div id="analysisGoodsDonut"></div>
+            <div class="table-wrap" style="margin-top:6px">
+              <table>
+                <thead><tr><th class="rn">#</th><th>Κατηγορία Αγαθών</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">%</th></tr></thead>
+                <tbody id="analysisGoodsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h3 style="margin:0">Αρχείο Αποδείξεων (με ανάλυση ειδών)</h3>
+          <span class="sub" id="receiptArchiveCount"></span>
+        </div>
+        <div id="receiptArchiveList"></div>
+      </div>
+    </div>
+
+    <div id="sub-an-report">
+      <div class="print-only print-head">
+        <div>
+          <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
+          <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
+        </div>
+        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.0</div>
+      </div>
+
+      <div class="card no-print">
+        <div class="row" style="justify-content:space-between">
+          <strong>Επιλογή Περιόδου</strong>
+          <div class="row">
+            <label style="flex-direction:row;align-items:center;gap:6px">Μήνας: <input type="month" id="monthFilter" /></label>
+            <button type="button" id="printReportBtn">🖨️ Εκτύπωση / PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" style="margin:0">
+          <div class="sub">😐 Προσωπικά έξοδα (<span class="yrTxt"></span>)</div>
+          <div class="kpi bad" id="kpiPersTotal">0,00 €</div>
+          <div class="sub" id="kpiPersMonthSub">Μήνας: 0,00 €</div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="sub">😄 Προσωπικά έσοδα (<span class="yrTxt"></span>)</div>
+          <div class="kpi ok" id="kpiExtraInc">0,00 €</div>
+          <div class="sub">π.χ. επιδόματα, δώρα, λοιπά</div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="sub"><span id="kpiTheoMood">😐</span> Θεωρητικό Υπόλοιπο (<span class="yrTxt"></span>)</div>
+          <div class="kpi accent" id="kpiTheoReserve">0,00 €</div>
+          <div class="sub" id="kpiTheoSub">Αρχικό + Έσοδα − Έξοδα</div>
+        </div>
+      </div>
+
+      <!-- Σύγκριση Πραγματικού Αποθεματικού -->
+      <div class="card" style="margin-top:12px">
+        <h3>Σύγκριση με Πραγματικό Συνολικό Αποθεματικό (<span class="yrTxt"></span>)</h3>
+        <form id="yearMetaForm" class="form-grid" style="margin-top:8px">
+          <label>Λοιπά προσωπικά έσοδα έτους (€)
+            <input type="number" step="0.01" id="metaExtraIncome" placeholder="0.00" />
+          </label>
+          <label>Πραγματικό συνολικό υπόλοιπο (€)
+            <input type="number" step="0.01" id="metaActualWallet" placeholder="π.χ. 8500.00" />
+          </label>
+          <label>Σημείωση
+            <input type="text" id="metaNote" placeholder="π.χ. καταμέτρηση 31/12" />
+          </label>
+          <div style="display:flex;align-items:flex-end" class="no-print">
+            <button type="submit" class="primary" style="width:100%">Αποθήκευση Σύγκρισης</button>
+          </div>
+        </form>
+        <div id="reserveCompareBox" style="margin-top:10px"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="margin:0">
+          <h3>Κατανομή Προσωπικών Εξόδων (<span class="yrTxt"></span>)</h3>
+          <div id="personalDonut"></div>
+        </div>
+        <div class="card" style="margin:0">
+          <h3>Σύνοψη ανά Τρόπο Πληρωμής (<span class="yrTxt"></span>)</h3>
+          <div class="table-wrap" style="margin-top:8px">
+            <table>
+              <thead><tr><th class="rn">#</th><th>Τρόπος</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th></tr></thead>
+              <tbody id="methodSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3>Κατάταξη Όλων των Κατηγοριών (<span class="yrTxt"></span>)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="rn">#</th><th>Κατηγορία</th><th class="num">Πλήθος</th><th class="num">Σύνολο (€)</th><th class="num">Μερίδιο</th></tr></thead>
+            <tbody id="catSummaryBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </section>
@@ -533,6 +598,16 @@
     </div>
 
     <div class="card">
+      <h3>🔗 Read-Only HTTPS QR Lookup (Google Apps Script)</h3>
+      <div class="sub" style="margin-bottom:8px">Προαιρετικό: επικόλλησε το Web App URL από το <code>qr_lookup_apps_script.gs</code> για αυτόματη ανάγνωση ποσού &amp; τρόπου πληρωμής από QR ΑΑΔΕ/παρόχων (read-only). Εκτός σύνδεσης δουλεύουν κανονικά QR offline / PDF / OCR.</div>
+      <div class="row">
+        <input type="url" id="qrLookupUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 240px" />
+        <button type="button" class="primary" id="saveQrLookupUrlBtn">Αποθήκευση</button>
+      </div>
+      <div class="toast" id="qrLookupToast"></div>
+    </div>
+
+    <div class="card">
       <h3>Backup &amp; Εξαγωγή</h3>
       <div class="row">
         <button type="button" class="primary" id="exportJsonBtn">Εξαγωγή JSON Backup</button>
@@ -545,29 +620,46 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v1.14</strong></span>
-  <span>Τελευταία ενημέρωση: <strong>30/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.0</strong></span>
+  <span>Τελευταία ενημέρωση: <strong>31/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
 <script>
 (function(){
+  // Household-priority order (προτεραιότητες νοικοκυριού)
   var DEFAULT_CATS = [
     'Σούπερ μάρκετ',
     'Κρεοπωλείο',
     'Λογαριασμοί σπιτιού',
     'Ενοίκιο / Δόσεις',
-    'Κάρτες',
     'Καύσιμα',
+    'Υγεία',
     'Φροντιστήρια / Δραστηριότητες',
+    'Ιδιωτικό όχημα',
+    'Κάρτες',
     'Εξοπλισμός σπιτιού',
     'Καφές / Έξοδοι',
-    'Υγεία',
-    'Ιδιωτικό όχημα',
     'Ένδυση',
     'Ταξίδια',
     'Απρόοπτα'
   ];
+  var CAT_COLORS = {
+    'Σούπερ μάρκετ': ['#dcfce7','#86efac','#166534','#16a34a'],
+    'Κρεοπωλείο': ['#ffe4e6','#fda4af','#9f1239','#e11d48'],
+    'Λογαριασμοί σπιτιού': ['#e0f2fe','#7dd3fc','#075985','#0284c7'],
+    'Ενοίκιο / Δόσεις': ['#fef3c7','#fcd34d','#92400e','#d97706'],
+    'Καύσιμα': ['#ffedd5','#fdba74','#9a3412','#ea580c'],
+    'Υγεία': ['#fce7f3','#f9a8d4','#9d174d','#db2777'],
+    'Φροντιστήρια / Δραστηριότητες': ['#ede9fe','#c4b5fd','#5b21b6','#7c3aed'],
+    'Ιδιωτικό όχημα': ['#e2e8f0','#94a3b8','#1e293b','#334155'],
+    'Κάρτες': ['#dbeafe','#93c5fd','#1e40af','#2563eb'],
+    'Εξοπλισμός σπιτιού': ['#ccfbf1','#5eead4','#115e59','#0d9488'],
+    'Καφές / Έξοδοι': ['#fef9c3','#fde047','#854d0e','#ca8a04'],
+    'Ένδυση': ['#fae8ff','#f0abfc','#86198f','#c026d3'],
+    'Ταξίδια': ['#cffafe','#67e8f9','#155e75','#0891b2'],
+    'Απρόοπτα': ['#fee2e2','#fca5a5','#991b1b','#dc2626']
+  };
   var CAT_ICONS = {
     'Σούπερ μάρκετ':'🛒',
     'Κρεοπωλείο':'🥩',
@@ -1040,9 +1132,18 @@
     }
     if(!state.v110CatsAdded){ state.v110CatsAdded = true; changed = true; }
     if(!state.v113SmDeduped){ state.v113SmDeduped = true; changed = true; }
+    if(!state.v200HouseholdOrder){
+      // One-time reorder to household priority while keeping ALL custom user categories at the end!
+      var customTail = state.categories.filter(function(c){ return !DEFAULT_CATS.some(function(dc){ return stripGrAccents(dc) === stripGrAccents(c); }); });
+      state.categories = DEFAULT_CATS.concat(customTail);
+      state.v200HouseholdOrder = true;
+      changed = true;
+    }
     if(changed){ state.categoriesUpdatedAt = nowTs; }
   }
   ensureCoreCategories();
+  if(!state.deletedAtMap || typeof state.deletedAtMap !== 'object') state.deletedAtMap = {};
+  if(typeof state.qrLookupUrl !== 'string') state.qrLookupUrl = '';
   if(typeof state.categoriesUpdatedAt !== 'number') state.categoriesUpdatedAt = 0;
   if(!state.yearMeta || typeof state.yearMeta !== 'object') state.yearMeta = {};
   if(typeof state.pendingSync !== 'boolean') state.pendingSync = false;
@@ -1084,18 +1185,40 @@
   };
   window.__mergePersonalFromCloud = function(remote){
     if(!remote || typeof remote !== 'object') return;
-    var delSet = new Set((state.deletedIds||[]).concat(Array.isArray(remote.deletedIds)?remote.deletedIds:[]).map(String));
-    state.deletedIds = Array.from(delSet);
+    var delMap = {};
+    [state, remote].forEach(function(st){
+      if(!st || typeof st !== 'object') return;
+      if(st.deletedAtMap && typeof st.deletedAtMap === 'object'){
+        Object.keys(st.deletedAtMap).forEach(function(k){
+          var ts = Number(st.deletedAtMap[k]) || 0;
+          if(ts > (delMap[k] || 0)) delMap[k] = ts;
+        });
+      }
+      if(Array.isArray(st.deletedIds)){
+        st.deletedIds.forEach(function(id){ var k = String(id||''); if(k && !(k in delMap)) delMap[k] = 1; });
+      }
+    });
+    function isDelTs(id, itemTs){
+      var dts = Number(delMap[String(id)]) || 0;
+      if(!(dts > 0)) return false;
+      if((Number(itemTs)||0) > dts){ delete delMap[String(id)]; return false; }
+      return true;
+    }
     if(Array.isArray(remote.items)){
       var byId = {};
-      state.items.forEach(function(x){ if(x && x.id && !delSet.has(String(x.id))) byId[String(x.id)] = x; });
+      state.items.forEach(function(x){ if(x && x.id && !isDelTs(x.id, x.updatedAt)) byId[String(x.id)] = x; });
       remote.items.forEach(function(x){
-        if(!x || !x.id || delSet.has(String(x.id))) return;
+        if(!x || !x.id || isDelTs(x.id, x.updatedAt)) return;
         var prev = byId[String(x.id)];
         if(!prev || (Number(x.updatedAt)||0) > (Number(prev.updatedAt)||0)) byId[String(x.id)] = x;
       });
       state.items = Object.keys(byId).map(function(k){ return byId[k]; });
     }
+    state.deletedAtMap = delMap;
+    state.deletedIds = Object.keys(delMap);
+    if(remote.qrLookupUrl && !state.qrLookupUrl) state.qrLookupUrl = String(remote.qrLookupUrl).trim();
+    var qrInpEl = document.getElementById('qrLookupUrlInput');
+    if(qrInpEl && state.qrLookupUrl && !qrInpEl.value) qrInpEl.value = state.qrLookupUrl;
     if(remote.yearMeta && typeof remote.yearMeta === 'object'){
       Object.keys(remote.yearMeta).forEach(function(y){
         var rm = remote.yearMeta[y], lm = state.yearMeta[y];
@@ -1148,19 +1271,54 @@
     setTimeout(function(){ if(el.textContent === msg) el.textContent = ''; }, 3500);
   }
 
-  // Tabs
+  // Tabs + Subtabs (4 clean top tabs!)
   function showTab(name){
+    if(name === 'bycat'){ name = 'list'; setSubList('bycat'); }
+    if(name === 'report'){ name = 'analysis'; setSubAn('report'); }
     document.querySelectorAll('.tab-section').forEach(function(s){ s.classList.toggle('active', s.id === 'tab-' + name); });
     document.querySelectorAll('#tabs button').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === name); });
   }
+  function setSubList(which){
+    document.getElementById('sub-list-bycat').style.display = which === 'bycat' ? 'block' : 'none';
+    document.getElementById('sub-list-chron').style.display = which === 'chron' ? 'block' : 'none';
+    document.querySelectorAll('[data-sublist]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-sublist') === which); });
+  }
+  function setSubAn(which){
+    document.getElementById('sub-an-report').style.display = which === 'report' ? 'block' : 'none';
+    document.getElementById('sub-an-receipts').style.display = which === 'receipts' ? 'block' : 'none';
+    document.querySelectorAll('[data-suban]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-suban') === which); });
+  }
+  document.querySelectorAll('[data-sublist]').forEach(function(b){ b.onclick = function(){ setSubList(b.getAttribute('data-sublist')); }; });
+  document.querySelectorAll('[data-suban]').forEach(function(b){ b.onclick = function(){ setSubAn(b.getAttribute('data-suban')); }; });
   document.getElementById('tabs').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-tab]');
     if(b) showTab(b.getAttribute('data-tab'));
   });
 
-  // Init dates & pills
+  // Init dates & subtle inline Date chip
+  function refreshDateChip(){
+    var v = document.getElementById('qDate').value || todayStr;
+    var p = v.split('-');
+    var shortD = p.length === 3 ? (p[2] + '/' + p[1]) : v;
+    var lbl = document.getElementById('qDateChipLabel');
+    if(lbl){
+      lbl.innerHTML = (v === todayStr ? '<span>📅 Σήμερα</span>' : '<span>📅 Ημ/νία</span>') + '<small>' + esc(shortD) + '</small>';
+    }
+  }
   document.getElementById('qDate').value = todayStr;
+  document.getElementById('qDate').addEventListener('change', refreshDateChip);
+  refreshDateChip();
   document.getElementById('quickTodayBadge').textContent = 'Σήμερα: ' + todayStr.split('-').reverse().join('/');
+  var qrUrlInp = document.getElementById('qrLookupUrlInput');
+  if(qrUrlInp) qrUrlInp.value = state.qrLookupUrl || '';
+  var saveQrBtn = document.getElementById('saveQrLookupUrlBtn');
+  if(saveQrBtn){
+    saveQrBtn.onclick = function(){
+      state.qrLookupUrl = String((qrUrlInp && qrUrlInp.value) || '').trim();
+      save();
+      flash('qrLookupToast', state.qrLookupUrl ? '✓ Αποθηκεύτηκε το Read-Only QR Lookup URL!' : 'Αφαιρέθηκε το QR Lookup URL.');
+    };
+  }
   var monthInput = document.getElementById('monthFilter');
   monthInput.value = todayStr.slice(0,7);
   monthInput.onchange = function(){ render(); };
@@ -1181,8 +1339,11 @@
     var curQ = document.getElementById('qCategory').value || cats[0] || '';
     if(cats.indexOf(curQ) === -1) curQ = cats[0] || '';
     var curF = fCatEl.value || 'all';
-    catPillsEl.innerHTML = cats.map(function(c){
-      return '<button type="button" class="pill'+(c===curQ?' active':'')+'" data-pcat="'+esc(c)+'">'+esc(catLabel(c))+'</button>';
+    var fallbackPal = [['#e0e7ff','#a5b4fc','#3730a3','#4f46e5'],['#dcfce7','#86efac','#166534','#16a34a'],['#fef3c7','#fcd34d','#92400e','#d97706'],['#fce7f3','#f9a8d4','#9d174d','#db2777']];
+    catPillsEl.innerHTML = cats.map(function(c, idx){
+      var pal = CAT_COLORS[c] || fallbackPal[idx % fallbackPal.length];
+      var st = '--pill-bg:'+pal[0]+';--pill-bd:'+pal[1]+';--pill-fg:'+pal[2]+';--pill-act-bg:'+pal[3]+';';
+      return '<button type="button" class="pill'+(c===curQ?' active':'')+'" style="'+st+'" data-pcat="'+esc(c)+'">'+esc(catLabel(c))+'</button>';
     }).join('');
     fCatEl.innerHTML = '<option value="all">Όλες οι κατηγορίες</option>' + cats.map(function(c){
       return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
@@ -1204,11 +1365,22 @@
   function setActiveMethod(m){
     document.getElementById('qMethod').value = m;
     document.querySelectorAll('#methodPills .pill').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-method') === m); });
+    if(document.getElementById('qBizMethod')){
+      document.getElementById('qBizMethod').value = m;
+      document.querySelectorAll('#bizMethodPills .pill').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-bmethod') === m); });
+    }
   }
   document.getElementById('methodPills').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-method]');
     if(b) setActiveMethod(b.getAttribute('data-method'));
   });
+  var bizMethEl = document.getElementById('bizMethodPills');
+  if(bizMethEl){
+    bizMethEl.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-bmethod]');
+      if(b) setActiveMethod(b.getAttribute('data-bmethod'));
+    });
+  }
 
   document.getElementById('bizCatPills').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-bcat]');
@@ -1231,6 +1403,8 @@
 
   function setScope(sc){
     activeScope = sc;
+    document.body.classList.toggle('theme-personal', sc === 'personal');
+    document.body.classList.toggle('theme-business', sc === 'business');
     document.getElementById('scopePersonalBtn').classList.toggle('active', sc === 'personal');
     document.getElementById('scopeBusinessBtn').classList.toggle('active', sc === 'business');
     document.getElementById('personalFields').style.display = sc === 'personal' ? 'block' : 'none';
@@ -1353,22 +1527,52 @@
     var wrap = document.getElementById('qrCamWrap');
     if(wrap) wrap.style.display = 'none';
   }
-  function applyParsedQr(qrData, statusEl){
+  async function tryReadOnlyHttpsQrLookup(qrUrl, statusEl){
+    var endpoint = String((state && state.qrLookupUrl) || '').trim();
+    if(!endpoint || !qrUrl || !navigator.onLine) return null;
+    try{
+      statusEl.textContent = '🌐 Read-Only HTTPS έλεγχος απόδειξης…';
+      var resp = await fetch(endpoint + (endpoint.indexOf('?') === -1 ? '?' : '&') + 'url=' + encodeURIComponent(qrUrl));
+      if(!resp.ok) return null;
+      var data = await resp.json();
+      if(data && data.ok && (Number(data.total) > 0 || data.paymentMethod)){
+        return data;
+      }
+      return null;
+    }catch(e){ return null; }
+  }
+  async function applyParsedQr(qrData, statusEl){
     if(!qrData) return false;
-    if(qrData.date) document.getElementById('qDate').value = qrData.date;
+    if(qrData.date){ document.getElementById('qDate').value = qrData.date; refreshDateChip(); }
     if(qrData.total > 0) document.getElementById('qAmount').value = qrData.total.toFixed(2);
+    if(qrData.paymentMethod) setActiveMethod(qrData.paymentMethod);
     if(qrData.afm && !document.getElementById('qNote').value.trim()){
       document.getElementById('qNote').value = 'Απόδειξη ΑΦΜ ' + qrData.afm;
     }
     if(qrData.total > 0){
-      statusEl.innerHTML = '✅ <strong>Διαβάστηκε QR απόδειξης!</strong> Ποσό: <strong>' + fmt(qrData.total) + '</strong>' + (qrData.date ? ' · Ημ/νία: ' + esc(qrData.date) : '') + (qrData.afm ? ' · ΑΦΜ: ' + esc(qrData.afm) : '');
+      statusEl.innerHTML = '✅ <strong>Διαβάστηκε QR απόδειξης!</strong> Ποσό: <strong>' + fmt(qrData.total) + '</strong>' + (qrData.paymentMethod ? ' · ' + esc(qrData.paymentMethod) : '') + (qrData.date ? ' · ' + esc(qrData.date) : '') + (qrData.afm ? ' · ΑΦΜ: ' + esc(qrData.afm) : '');
       return true;
+    }
+    // Try optional user-configured Read-Only HTTPS Lookup (Google Apps Script) if online!
+    if(qrData.url && state.qrLookupUrl && navigator.onLine){
+      var lk = await tryReadOnlyHttpsQrLookup(qrData.url, statusEl);
+      if(lk){
+        if(Number(lk.total) > 0) document.getElementById('qAmount').value = Number(lk.total).toFixed(2);
+        if(lk.date){ document.getElementById('qDate').value = lk.date; refreshDateChip(); }
+        if(lk.paymentMethod) setActiveMethod(lk.paymentMethod);
+        if(lk.store){
+          var noteEl = activeScope === 'business' ? document.getElementById('qBizNote') : document.getElementById('qNote');
+          if(noteEl && !noteEl.value.trim()) noteEl.value = lk.store;
+        }
+        statusEl.innerHTML = '✅ <strong>Read-Only HTTPS Lookup OK!</strong> ' + (Number(lk.total) > 0 ? 'ΣΥΝΟΛΟ: <strong>' + fmt(lk.total) + '</strong>' : '') + (lk.paymentMethod ? ' · Τρόπος: <strong>' + esc(lk.paymentMethod) + '</strong>' : '') + (lk.date ? ' · ' + esc(lk.date) : '');
+        return true;
+      }
     }
     // NEVER fail silently! Show clearly what was inside the QR + 1-tap PDF & OCR buttons
     var shortRaw = qrData.raw.length > 72 ? (qrData.raw.slice(0, 72) + '…') : qrData.raw;
     var label = qrData.isAadeUrl ? 'myDATA / Πάροχος ΑΑΔΕ QR' : 'QR απόδειξης';
     statusEl.innerHTML =
-      'ℹ️ Διαβάστηκε <strong>' + label + '</strong> (περιέχει link επαλήθευσης — άνοιξε την απόδειξη, αποθήκευσέ τη ως <strong>PDF</strong> και κάνε εισαγωγή εδώ!).' +
+      'ℹ️ Διαβάστηκε <strong>' + label + '</strong> (άνοιξε την απόδειξη, αποθήκευσέ τη ως <strong>PDF</strong> και κάνε εισαγωγή — ή ρύθμισε το Read-Only Apps Script στο ☁️ Cloud).' +
       '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
         (qrData.url ? '<a href="' + esc(qrData.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;font-size:12.5px">🔗 Άνοιγμα Απόδειξης ↗</a>' : '') +
         '<button type="button" class="mini" id="qrFallbackPdfBtn">📄 Εισαγωγή PDF</button>' +
@@ -1851,7 +2055,7 @@
       // Keep ONLY the ΣΥΝΟΛΟ amount (+ payment method & date) — NEVER sum individual items or open items box!
       activeReceiptDraft = null;
       renderReceiptPreview();
-      if(parsed.date) document.getElementById('qDate').value = parsed.date;
+      if(parsed.date){ document.getElementById('qDate').value = parsed.date; refreshDateChip(); }
       if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
       if(parsed.paymentMethod) setActiveMethod(parsed.paymentMethod);
       var pdfRawToggle = (raw || '').trim()
@@ -1935,6 +2139,7 @@
     if(activeScope === 'business'){
       var bCat = document.getElementById('qBizCat').value || 'expense';
       var bExpCat = (bCat === 'expense' && document.getElementById('qBizExpCat')) ? (document.getElementById('qBizExpCat').value || 'Λοιπά έξοδα') : '';
+      var bMeth = (document.getElementById('qBizMethod') && document.getElementById('qBizMethod').value) || 'Μετρητά';
       var bNote = document.getElementById('qBizNote').value.trim();
       var draft = {
         id: newId(),
@@ -1943,20 +2148,36 @@
         date: date,
         category: bCat,
         expCategory: bExpCat,
+        payMethod: bMeth,
         amount: amt,
         note: bNote || bExpCat,
         dedupKey: ['quick', date, normText(bCat), amt.toFixed(2), normText(bNote || bExpCat)].join('|')
       };
+      var okCloud = false;
       if(typeof window.__pushBizQuickDraft === 'function'){
-        var ok = await window.__pushBizQuickDraft(draft);
-        if(ok){
-          document.getElementById('qAmount').value = '';
-          document.getElementById('qBizNote').value = '';
-          document.getElementById('qDate').value = todayStr;
-          flash('quickToast', '⚡ Στάλθηκε στο Vision Board (' + (bExpCat || BIZ_CAT_LABELS[bCat]) + ' · ' + fmt(amt) + ')!');
-        } else {
-          flash('quickToast', 'Συνδέσου πρώτα στο Cloud (καρτέλα Cloud & Backup) για αποστολή στην επιχείρηση.');
-        }
+        okCloud = await window.__pushBizQuickDraft(draft);
+      }
+      if(!okCloud){
+        // Offline-first local fallback: store directly in local Vision Board quickItems so ZERO entries are ever lost offline!
+        try{
+          var vbRaw = localStorage.getItem('tn_cashflow_v13');
+          var vbObj = vbRaw ? JSON.parse(vbRaw) : { payments:[], expenses:[], helper:[], materials:[], projectExtras:[], quickItems:[], deletedIds:[] };
+          if(!Array.isArray(vbObj.quickItems)) vbObj.quickItems = [];
+          vbObj.quickItems.unshift(draft);
+          vbObj.pendingSync = true;
+          vbObj.updatedAt = Date.now();
+          localStorage.setItem('tn_cashflow_v13', JSON.stringify(vbObj));
+          okCloud = true;
+        }catch(e){}
+      }
+      if(okCloud){
+        document.getElementById('qAmount').value = '';
+        document.getElementById('qBizNote').value = '';
+        document.getElementById('qDate').value = todayStr;
+        refreshDateChip();
+        flash('quickToast', '⚡ Στάλθηκε στο Vision Board (' + (bExpCat || BIZ_CAT_LABELS[bCat]) + ' · ' + bMeth + ' · ' + fmt(amt) + ')!');
+      } else {
+        flash('quickToast', 'Σφάλμα αποθήκευσης επαγγελματικής καταχώρησης.');
       }
       return;
     }
@@ -2036,6 +2257,8 @@
       var d = state.items.find(function(x){ return String(x.id) === String(id); });
       if(!d || !window.confirm('Διαγραφή «' + d.category + '» (' + fmt(d.amount) + ');')) return;
       if(state.deletedIds.indexOf(String(id)) === -1) state.deletedIds.push(String(id));
+      if(!state.deletedAtMap || typeof state.deletedAtMap !== 'object') state.deletedAtMap = {};
+      state.deletedAtMap[String(id)] = Date.now();
       state.items = state.items.filter(function(x){ return String(x.id) !== String(id); });
       if(String(editingPersonalId) === String(id)) cancelEdit();
       save();
@@ -2587,7 +2810,10 @@
         categoriesUpdatedAt: Number(s.categoriesUpdatedAt) || 0,
         v110CatsAdded: !!s.v110CatsAdded,
         v113SmDeduped: !!s.v113SmDeduped,
+        v200HouseholdOrder: !!s.v200HouseholdOrder,
+        qrLookupUrl: s.qrLookupUrl || '',
         deletedIds: s.deletedIds || [],
+        deletedAtMap: s.deletedAtMap || {},
         yearMeta: s.yearMeta || {},
         updatedAt: Date.now()
       }, { merge: true });
@@ -2688,7 +2914,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v1.14 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v2.0 (συνδέσου στο Cloud)', false);
     }
   });
 

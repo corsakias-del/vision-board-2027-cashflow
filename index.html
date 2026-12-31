@@ -296,7 +296,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v15.8 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v15.9 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -314,7 +314,7 @@
     <button type="button" data-tab="fixed" onclick="showTab('fixed',this)">Πάγια</button>
     <button type="button" data-tab="cloud" onclick="showTab('cloud',this)">Cloud</button>
     <span class="nav-sep" aria-hidden="true"></span>
-    <a href="../imerologio-ergou/index.html" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">📒 Ημερολόγιο</a>
+    <a href="https://corsakias-del.github.io/tn-suite/imerologio-ergou/" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">📒 Ημερολόγιο</a>
     <a href="https://corsakias-del.github.io/tn-suite/" style="text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.18);">🏠 Suite</a>
   </nav>
 </header>
@@ -404,14 +404,14 @@
         <div class="hint">Το 50% του προσωπικού οφέλους από <strong>έναντι / προκαταβολές</strong>. Απελευθερώνεται στην εξόφληση του έργου.</div>
       </div>
       <div class="card">
-        <div class="sub">Κουμπαράς ΦΠΑ 24% (Μήνας)</div>
+        <div class="sub">ΦΠΑ τριμήνου προς πληρωμή (Μήνας)</div>
         <div class="kpi" id="kpiVat">0,00 €</div>
         <div class="hint" id="vatHint">Αφαιρούνται άμεσα οι πληρωμές «ΦΠΑ πληρωμή» (2 δόσεις/τρίμηνο). Στις 28/29-02, 31-05, 31-08, 30-11 το θετικό υπόλοιπο περνάει στο αποθεματικό.</div>
       </div>
       <div class="card">
         <div class="sub">Αποθεματικό (Μήνας)</div>
         <div class="kpi" id="kpiReserve">0,00 €</div>
-        <div class="hint" id="reserveHint">12% καθαρής είσπραξης + μεταφορά θετικού υπολοίπου κουμπαρά ΦΠΑ στα τρίμηνα.</div>
+        <div class="hint" id="reserveHint">12% καθαρής είσπραξης + μεταφορά θετικού υπολοίπου ΦΠΑ τριμήνου προς πληρωμή στα τρίμηνα.</div>
       </div>
     </div>
 
@@ -482,7 +482,7 @@
       <h3 style="margin-bottom:8px">Κεφάλαιο &amp; Μεταφορά στο Επόμενο Έτος (<span id="selectedYearLabel"></span>)</h3>
       <div class="grid" style="margin-bottom:10px">
         <div>
-          <div class="sub">Σωρευτικός Κουμπαράς ΦΠΑ (καθαρός)</div>
+          <div class="sub">ΦΠΑ τριμήνου προς πληρωμή (σωρευτικό)</div>
           <div class="kpi" id="capVat" style="font-size:18px">0,00 €</div>
           <div class="sub" id="capVatPrev">Μεταφορά ΦΠΑ από προηγούμενο έτος: 0,00 €</div>
         </div>
@@ -578,6 +578,7 @@
           <option value="Ημερομίσθιο">Μισθωτή εργασία / Ημερομίσθιο (καθαρό στο χέρι)</option>
           <option>ΥΔΕ / Πιστοποιητικό</option>
           <option>Συνεργασία / Υπεργολαβία</option>
+          <option value="Πρόσθετα έσοδα">Πρόσθετα έσοδα</option>
           <option value="επιστροφή φπα">επιστροφή φπα (παλαιές εγγραφές)</option>
         </select>
       </label>
@@ -715,7 +716,7 @@
       </select>
       <span class="filter-stats" id="helpFilterStats"></span>
     </div>
-    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Τύπος</th><th>Βοηθός</th><th>Έργο</th><th>Ποσό</th><th>Σημείωση</th><th></th></tr></thead><tbody id="helperBody"></tbody></table></div>
+    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Τύπος</th><th>Βοηθός</th><th>Έργο</th><th>Ποσό</th><th></th></tr></thead><tbody id="helperBody"></tbody></table></div>
   </section>
 
   <!-- ΕΡΓΑ & ΥΛΙΚΑ -->
@@ -1106,7 +1107,7 @@
     'Εργαλεία / εξοπλισμός':'Αγορά/αντικατάσταση εργαλείων.',
     'Εφορία (εκτίμηση)':'Μεταβλητό πάγιο έξοδο (εκτίμηση φόρου εισοδήματος).',
     'ΕΦΚΑ':'Σταθερό μηνιαίο πάγιο (συνήθως αναπροσαρμόζεται κάθε αρχή του έτους).',
-    'ΦΠΑ πληρωμή':'Πληρωμή ΦΠΑ (αφαιρείται άμεσα από τον κουμπαρά ΦΠΑ).',
+    'ΦΠΑ πληρωμή':'Πληρωμή ΦΠΑ (αφαιρείται άμεσα από το ΦΠΑ τριμήνου προς πληρωμή).',
     'Ημερομίσθιο βοηθού (ημερήσιο)':'Ημερήσια πληρωμή βοηθού σε έργα.',
     'Ημερομίσθιο βοηθού (μηνιαίο)':'Μηνιαία πληρωμή βοηθού.',
     'Εισφορές βοηθού':'Ασφαλιστικές εισφορές βοηθού.',
@@ -1138,6 +1139,7 @@
   if(!Array.isArray(state.projectExtras)) state.projectExtras = [];
   if(!Array.isArray(state.quickItems)) state.quickItems = [];
   if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
+  if(!state.deletedAtMap || typeof state.deletedAtMap !== 'object') state.deletedAtMap = {};
   if(!state.prefs || typeof state.prefs !== 'object') state.prefs = { includeMaterialsInBalance: true };
   if(typeof state.prefs.includeMaterialsInBalance !== 'boolean') state.prefs.includeMaterialsInBalance = true;
   if(typeof state.firebaseConfig !== 'string' || !state.firebaseConfig.trim()) state.firebaseConfig = DEFAULT_FIREBASE_CONFIG;
@@ -1194,14 +1196,45 @@
       normText(r.note||r.name)
     ].join('|');
   }
-  function mergeArrayDedup(existing, incoming, type, deletedSet){
+  function buildDeletedAtMap(localSt, remoteSt){
+    var map = {};
+    [localSt, remoteSt].forEach(function(st){
+      if(!st || typeof st !== 'object') return;
+      if(st.deletedAtMap && typeof st.deletedAtMap === 'object'){
+        Object.keys(st.deletedAtMap).forEach(function(k){
+          var ts = Number(st.deletedAtMap[k]) || 0;
+          if(ts > (map[k] || 0)) map[k] = ts;
+        });
+      }
+      if(Array.isArray(st.deletedIds)){
+        st.deletedIds.forEach(function(id){
+          var k = String(id || '');
+          if(k && !(k in map)) map[k] = 1;
+        });
+      }
+    });
+    return map;
+  }
+  function isDeletedTimestamped(id, itemTs, delMap){
+    if(id == null || id === '' || !delMap) return false;
+    var k = String(id);
+    if(delMap instanceof Set) return delMap.has(k);
+    var delTs = Number(delMap[k]) || 0;
+    if(!(delTs > 0)) return false;
+    if(itemTs > delTs){
+      delete delMap[k];
+      return false;
+    }
+    return true;
+  }
+  function mergeArrayDedup(existing, incoming, type, deletedMapOrSet){
     var byId = {}, byKey = {}, out = [], addedItems = [];
     function put(item, isRemote){
       if(!item || typeof item !== 'object') return;
       var copy = Object.assign({}, item);
-      if(copy.id != null && copy.id !== '' && deletedSet && deletedSet.has(String(copy.id))) return;
-      copy.dedupKey = copy.dedupKey || makeRecordDedupKey(type, copy);
       copy.updatedAt = Number(copy.updatedAt)||0;
+      if(copy.id != null && copy.id !== '' && isDeletedTimestamped(copy.id, copy.updatedAt, deletedMapOrSet)) return;
+      copy.dedupKey = copy.dedupKey || makeRecordDedupKey(type, copy);
       var prev = (copy.id != null && copy.id !== '' && byId[copy.id]) || byKey[copy.dedupKey];
       if(prev){
         if(isRemote && copy.updatedAt > (prev.updatedAt||0)) Object.assign(prev, copy);
@@ -1228,20 +1261,21 @@
 
   window.__mergeStateFromCloud = function(remoteState, opts){
     if(!remoteState || typeof remoteState !== 'object') return;
-    var delSet = new Set((state.deletedIds || []).concat(Array.isArray(remoteState.deletedIds) ? remoteState.deletedIds : []).map(String));
-    state.deletedIds = Array.from(delSet);
+    var delMap = buildDeletedAtMap(state, remoteState);
     ['payments','expenses','helper','materials','projectExtras','quickItems'].forEach(function(k){
       if(Array.isArray(remoteState[k])){
-        state[k] = mergeArrayDedup(state[k], remoteState[k], k, delSet).items;
+        state[k] = mergeArrayDedup(state[k], remoteState[k], k, delMap).items;
       }
     });
+    state.deletedAtMap = delMap;
+    state.deletedIds = Object.keys(delMap);
     if(Array.isArray(remoteState.fixed)){
       var remoteFixedTs = Number(remoteState.fixedUpdatedAt) || 0;
       if(!state.pendingSync || remoteFixedTs > (state.fixedUpdatedAt || 0)){
-        state.fixed = remoteState.fixed.filter(function(f){ return f && !delSet.has(String(f.id)); });
+        state.fixed = remoteState.fixed.filter(function(f){ return f && !isDeletedTimestamped(f.id, Number(f.updatedAt)||remoteFixedTs, delMap); });
         if(remoteFixedTs) state.fixedUpdatedAt = remoteFixedTs;
       } else {
-        state.fixed = state.fixed.filter(function(f){ return f && !delSet.has(String(f.id)); });
+        state.fixed = state.fixed.filter(function(f){ return f && !isDeletedTimestamped(f.id, Number(f.updatedAt)||0, delMap); });
       }
     }
     if(Array.isArray(remoteState.reserveRules) && remoteState.reserveRules.length){
@@ -1473,7 +1507,7 @@
       html += '<option value="'+esc(f.name)+'">'+label+'</option>';
       filtHtml += '<option value="'+esc(f.name)+'">'+esc(f.name)+'</option>';
     }
-    html += '<option value="ΦΠΑ πληρωμή">ΦΠΑ πληρωμή (κουμπαράς)</option>';
+    html += '<option value="ΦΠΑ πληρωμή">ΦΠΑ πληρωμή (ΦΠΑ τριμήνου προς πληρωμή)</option>';
     html += '<option value="Λοιπά έξοδα">Λοιπά έξοδα</option>';
     filtHtml += '<option value="ΦΠΑ πληρωμή">ΦΠΑ πληρωμή</option>';
     filtHtml += '<option value="Λοιπά έξοδα">Λοιπά έξοδα</option>';
@@ -1792,6 +1826,47 @@
     var sid = String(id);
     if(!Array.isArray(state.deletedIds)) state.deletedIds = [];
     if(state.deletedIds.indexOf(sid) === -1) state.deletedIds.push(sid);
+    if(!state.deletedAtMap || typeof state.deletedAtMap !== 'object') state.deletedAtMap = {};
+    state.deletedAtMap[sid] = Date.now();
+  }
+
+  function propagateDeletedPaymentToImerologio(deletedPay){
+    if(!deletedPay) return;
+    try{
+      var raw = localStorage.getItem('imerologio_ergou_state_v1');
+      if(!raw) return;
+      var imer = JSON.parse(raw);
+      if(!imer || !Array.isArray(imer.projects)) return;
+      var delId = String(deletedPay.id || '');
+      var syncRef = String(deletedPay.tnSyncRef || '');
+      var nowMs = Date.now();
+      var changed = false;
+      if(!imer.deletedAtMap || typeof imer.deletedAtMap !== 'object') imer.deletedAtMap = {};
+      if(!Array.isArray(imer.deletedIds)) imer.deletedIds = [];
+      imer.projects.forEach(function(p){
+        if(!Array.isArray(p.transactions)) return;
+        var before = p.transactions.length;
+        p.transactions = p.transactions.filter(function(tx){
+          if(!tx) return false;
+          var matchById = (delId && (String(tx.vbPaymentId||'') === delId || String(tx.id||'') === ('vb_pay_' + delId)));
+          var matchByRef = (syncRef && syncRef === ('imer_tx:' + p.id + ':' + tx.id));
+          var matchByExact = (tx.kind === 'income' && deletedPay.date && tx.date === deletedPay.date && Math.abs((Number(tx.amount)||0) - (Number(deletedPay.amount)||0)) < 0.01 && deletedPay.project && (normText(p.name).indexOf(normText(deletedPay.project)) !== -1 || normText(deletedPay.project).indexOf(normText(p.name)) !== -1));
+          if(matchById || matchByRef || matchByExact){
+            imer.deletedAtMap[tx.id] = nowMs;
+            if(imer.deletedIds.indexOf(tx.id) === -1) imer.deletedIds.push(tx.id);
+            changed = true;
+            return false;
+          }
+          return true;
+        });
+        if(p.transactions.length !== before) p.updatedAt = new Date(nowMs).toISOString();
+      });
+      if(changed){
+        imer.updatedAt = new Date(nowMs).toISOString();
+        localStorage.setItem('imerologio_ergou_state_v1', JSON.stringify(imer));
+        if(window.TNSync && typeof window.TNSync.markDirty === 'function') window.TNSync.markDirty('imerologio');
+      }
+    }catch(e){}
   }
 
   function deleteById(type, id){
@@ -1807,7 +1882,9 @@
     else if(type === 'fixed') label = 'το πάγιο «' + item.name + '» (' + fmt(item.amount) + ')';
     if(!window.confirm('Σίγουρα θέλεις να διαγράψεις ' + label + ';')) return;
     recordDeleted(item.id);
+    if(item.tnSyncRef) recordDeleted(item.tnSyncRef);
     state[type] = state[type].filter(function(x){ return String(x.id) !== String(id); });
+    if(type === 'payments') propagateDeletedPaymentToImerologio(item);
     if(type === 'fixed') state.fixedUpdatedAt = Date.now();
     if(String(editing[type]) === String(id)) cancelEdit(type);
     save();
@@ -2056,17 +2133,17 @@
     var y = todayObj.getFullYear();
     var info = null;
     if(m === 1) info = '1η δόση ΦΠΑ Δ\' τριμήνου ' + (y - 1) + ' (λήξη τέλος Ιανουαρίου).';
-    else if(m === 2) info = '2η δόση ΦΠΑ Δ\' τριμήνου ' + (y - 1) + ' — στο τέλος του μήνα (' + getFebLastDay(y).slice(8,10) + '/02) το θετικό υπόλοιπο του κουμπαρά ΦΠΑ περνάει στο αποθεματικό.';
+    else if(m === 2) info = '2η δόση ΦΠΑ Δ\' τριμήνου ' + (y - 1) + ' — στο τέλος του μήνα (' + getFebLastDay(y).slice(8,10) + '/02) το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
     else if(m === 4) info = '1η δόση ΦΠΑ Α\' τριμήνου ' + y + ' (λήξη τέλος Απριλίου).';
-    else if(m === 5) info = '2η δόση ΦΠΑ Α\' τριμήνου ' + y + ' — στις 31/05 το θετικό υπόλοιπο του κουμπαρά ΦΠΑ περνάει στο αποθεματικό.';
+    else if(m === 5) info = '2η δόση ΦΠΑ Α\' τριμήνου ' + y + ' — στις 31/05 το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
     else if(m === 7) info = '1η δόση ΦΠΑ Β\' τριμήνου ' + y + ' (λήξη τέλος Ιουλίου).';
-    else if(m === 8) info = '2η δόση ΦΠΑ Β\' τριμήνου ' + y + ' — στις 31/08 το θετικό υπόλοιπο του κουμπαρά ΦΠΑ περνάει στο αποθεματικό.';
+    else if(m === 8) info = '2η δόση ΦΠΑ Β\' τριμήνου ' + y + ' — στις 31/08 το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
     else if(m === 10) info = '1η δόση ΦΠΑ Γ\' τριμήνου ' + y + ' (λήξη τέλος Οκτωβρίου).';
-    else if(m === 11) info = '2η δόση ΦΠΑ Γ\' τριμήνου ' + y + ' — στις 30/11 το θετικό υπόλοιπο του κουμπαρά ΦΠΑ περνάει στο αποθεματικό.';
+    else if(m === 11) info = '2η δόση ΦΠΑ Γ\' τριμήνου ' + y + ' — στις 30/11 το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
 
     if(!info){ box.innerHTML = ''; return; }
     var curPool = Math.max(0, computeRollingVatPoolUpTo(todayStr));
-    box.innerHTML = '<div class="callout vat"><strong>Υπενθύμιση ΦΠΑ:</strong> '+esc(info)+'<br>Τρέχον διαθέσιμο στον κουμπαρά ΦΠΑ (έως σήμερα): <strong>'+fmt(curPool)+'</strong>.</div>';
+    box.innerHTML = '<div class="callout vat"><strong>Υπενθύμιση ΦΠΑ:</strong> '+esc(info)+'<br>Τρέχον διαθέσιμο στο ΦΠΑ τριμήνου προς πληρωμή (έως σήμερα): <strong>'+fmt(curPool)+'</strong>.</div>';
   }
 
   function hasRecordsForYear(yr){
@@ -2994,7 +3071,7 @@
         tr.innerHTML =
           '<td class="rn">'+(idx+1)+'</td>'+
           '<td>'+esc(e.date)+'</td>'+
-          '<td>'+esc(e.category)+(isVatPay?' <span class="badge">κουμπαράς ΦΠΑ</span>':'')+fpBadge+fifoNote+'</td>'+
+          '<td>'+esc(e.category)+(isVatPay?' <span class="badge">ΦΠΑ τριμήνου</span>':'')+fpBadge+fifoNote+'</td>'+
           '<td>'+esc(e.project)+'</td>'+
           '<td class="bad">'+fmt(e.amount)+'</td>'+
           '<td>'+esc(e.note)+'</td>'+
@@ -3123,7 +3200,7 @@
       var hBody = document.getElementById('helperBody');
       hBody.innerHTML = '';
       if(!filteredHelp.length){
-        hBody.innerHTML = '<tr><td colspan="8" class="sub">Δεν βρέθηκαν καταχωρήσεις βοηθού.</td></tr>';
+        hBody.innerHTML = '<tr><td colspan="7" class="sub">Δεν βρέθηκαν καταχωρήσεις βοηθού.</td></tr>';
       }
       filteredHelp.forEach(function(h, idx){
         var fpBadge = h.forPeriod ? '<br><span class="badge" style="font-weight:500;margin-top:2px">αφορά '+esc(h.forPeriod)+'</span>' : '';
@@ -3135,7 +3212,6 @@
           '<td>'+esc(h.name)+'</td>'+
           '<td>'+esc(h.project)+'</td>'+
           '<td class="bad">'+fmt(h.amount)+'</td>'+
-          '<td>'+esc(h.note)+'</td>'+
           '<td><div class="actions-cell"><button type="button" class="ghost" title="Επεξεργασία" data-action="edit" data-type="helper" data-id="'+esc(h.id)+'">✏️</button><button type="button" class="ghost danger" title="Διαγραφή" data-action="del" data-type="helper" data-id="'+esc(h.id)+'">×</button></div></td>';
         hBody.appendChild(tr);
       });
@@ -3352,7 +3428,7 @@
       document.getElementById('kpiReserve').textContent = fmt(reserveMonth);
       document.getElementById('reserveHint').textContent = transferredToReserveMonth > 0
         ? 'Περιλαμβάνει μεταφορά υπολοίπου ΦΠΑ τριμήνου: ' + fmt(transferredToReserveMonth)
-        : yrPct.reservePct + '% καθαρής είσπραξης + μεταφορά θετικού υπολοίπου κουμπαρά ΦΠΑ στα τρίμηνα.';
+        : yrPct.reservePct + '% καθαρής είσπραξης + μεταφορά θετικού υπολοίπου ΦΠΑ τριμήνου προς πληρωμή στα τρίμηνα.';
 
       var withMat = includeMatCb.checked;
       var outMonth = expMonth + helperMonth + (withMat ? matMonth : 0);
@@ -3391,7 +3467,7 @@
 
       var alertEl = document.getElementById('annualFixedAlert');
       if(stableTargetTotal>0 && stablePaidTotal>=stableTargetTotal){
-        alertEl.innerHTML = '<div class="callout"><strong>Τα σταθερά ετήσια πάγια του '+esc(selectedYear)+' καλύφθηκαν!</strong><br>Εφόσον τα λογιστικά και ο ΦΠΑ τηρούνται κανονικά, από το αποθεματικό μπορεί να αξιοποιηθεί ποσό έως <strong>'+fmt(reserveCarry)+'</strong> (κουμπαράς ΦΠΑ καθαρός: <strong>'+fmt(vatCarryNet)+'</strong>).</div>';
+        alertEl.innerHTML = '<div class="callout"><strong>Τα σταθερά ετήσια πάγια του '+esc(selectedYear)+' καλύφθηκαν!</strong><br>Εφόσον τα λογιστικά και ο ΦΠΑ τηρούνται κανονικά, από το αποθεματικό μπορεί να αξιοποιηθεί ποσό έως <strong>'+fmt(reserveCarry)+'</strong> (ΦΠΑ τριμήνου προς πληρωμή: <strong>'+fmt(vatCarryNet)+'</strong>).</div>';
       }else{
         alertEl.innerHTML = '<div class="callout info">Απομένουν <strong>'+fmt(remainingStable)+'</strong> για πλήρη κάλυψη των σταθερών ετήσιων παγίων του '+esc(selectedYear)+'.'+(usableCapital>0?' Διαθέσιμο πλεόνασμα αποθεματικού: <strong>'+fmt(usableCapital)+'</strong>.':'')+'</div>';
       }
@@ -3735,6 +3811,10 @@
     if(cat === 'income'){
       document.getElementById('payDate').value = draft.date || todayStr;
       document.getElementById('payAmount').value = draft.amount != null ? draft.amount : '';
+      if(draft.source && document.getElementById('paySource')){
+        var srcSel = document.getElementById('paySource');
+        if(Array.from(srcSel.options).some(function(o){ return o.value === draft.source || o.text === draft.source; })) srcSel.value = draft.source;
+      }
       if(draft.client && document.getElementById('payClient')) document.getElementById('payClient').value = draft.client;
       document.getElementById('payProject').value = draft.project || draft.note || '';
       if(draft.vat && document.getElementById('payVat')) document.getElementById('payVat').value = draft.vat;
@@ -4995,6 +5075,7 @@
       walletSnapshots: snap.walletSnapshots || {},
       walletSnapshotsUpdatedAt: Number(snap.walletSnapshotsUpdatedAt) || 0,
       deletedIds: snap.deletedIds || [],
+      deletedAtMap: snap.deletedAtMap || {},
       updatedAt: Date.now(),
       clientReason: reason || 'save'
     };
