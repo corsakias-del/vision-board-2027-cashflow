@@ -154,6 +154,29 @@
     .open-proj-kpis .val{font-size:14.5px;font-weight:700}
     .extra-form{display:grid;gap:8px;grid-template-columns:145px 1fr 120px auto;align-items:end;margin-top:8px;padding:9px;background:var(--panel);border:1px dashed var(--line);border-radius:8px}
     .extra-form.hidden{display:none}
+    /* Compact Expenses tab spacing */
+    #tab-expenses{padding:12px 14px}
+    #tab-expenses h2{margin:0 0 8px}
+    #tab-expenses h3{margin:12px 0 4px}
+    #tab-expenses .form-grid{gap:7px 9px}
+    #tab-expenses label{gap:3px}
+    #tab-expenses .sub{margin-bottom:6px}
+    #tab-expenses .filter-bar{margin:8px 0 6px}
+    /* 2-color Open Project Payment Progress Bar (0% / 50% / 100%) */
+    .op-bar-wrap{margin:4px 0 10px}
+    .op-bar-track{position:relative;display:flex;height:13px;border-radius:999px;overflow:hidden;background:rgba(245,158,11,0.22);border:1px solid rgba(255,255,255,0.12)}
+    .op-bar-paid{height:100%;background:linear-gradient(90deg,#10b981,#22c55e);transition:width .25s ease}
+    .op-bar-rem{height:100%;flex:1;background:repeating-linear-gradient(135deg,rgba(245,158,11,0.42) 0 7px,rgba(234,88,12,0.28) 7px 14px)}
+    .op-bar-midtick{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,0.65);transform:translateX(-50%);pointer-events:none}
+    .op-bar-scale{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+    .op-bar-scale .mid{font-weight:700;color:#d1d5db}
+    .op-bar-scale .end{font-weight:800;color:#fcd34d}
+    .op-bar-legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11.5px;margin-bottom:4px}
+    .op-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+    .op-dot.paid{background:#22c55e}
+    .op-dot.rem{background:#f59e0b}
+    .changelog-list{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:#d1d5db;line-height:1.55}
+    .changelog-list li{margin-bottom:3px}
     @media (max-width:720px){.extra-form{grid-template-columns:1fr}}
     #printProjectArea{display:none}
     .app-footer{max-width:1280px;margin:0 auto;padding:8px 16px 20px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-top:1px solid var(--line)}
@@ -659,11 +682,11 @@
       <label>Ποσό (€) <input type="number" step="0.01" id="expAmount" required /></label>
       <label>Αφορά (προαιρετικό) <input type="text" id="expForPeriod" placeholder="π.χ. 2026-12 ή 2026" /></label>
       <label>Σημείωση <input type="text" id="expNote" /></label>
-      <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="expSubmitBtn" style="width:100%">+ Προσθήκη Εξόδου</button></div>
+      <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="expSubmitBtn" style="width:100%">+ Καταχώρηση</button></div>
     </form>
     <div class="toast" id="expToast"></div>
-    <h3 style="margin-top:18px">Παρακολούθηση Σταθερών Ετήσιων Παγίων (<span class="yrTxt"></span>)</h3>
-    <p class="sub" style="margin-top:-6px">Εξαιρούνται τα μεταβλητά έξοδα (Καύσιμα, Σέρβις, Εργαλεία, Εφορία) και η κατηγορία «ΦΠΑ πληρωμή». Για <strong>Λογιστή</strong>, <strong>ΕΦΚΑ</strong>, <strong>ΚΤΕΟ</strong> &amp; <strong>Ελαστικά</strong> κάθε πληρωμή καλύπτει πρώτα τυχόν υπόλοιπο προηγούμενων ετών (FIFO) και το υπόλοιπο πιστώνεται στην τρέχουσα.</p>
+    <h3 style="margin-top:12px">Παρακολούθηση Σταθερών Ετήσιων Παγίων (<span class="yrTxt"></span>)</h3>
+    <p class="sub" style="margin-top:-2px">Εξαιρούνται τα μεταβλητά έξοδα (Καύσιμα, Σέρβις, Εργαλεία, Εφορία) και η κατηγορία «ΦΠΑ πληρωμή». Για <strong>Λογιστή</strong>, <strong>ΕΦΚΑ</strong>, <strong>ΚΤΕΟ</strong> &amp; <strong>Ελαστικά</strong> κάθε πληρωμή καλύπτει πρώτα τυχόν υπόλοιπο προηγούμενων ετών (FIFO) και το υπόλοιπο πιστώνεται στην τρέχουσα.</p>
     <div class="table-wrap"><table><thead><tr><th>Σταθερό Πάγιο</th><th>Ετήσιος Στόχος</th><th>Πληρώθηκαν</th><th>Απομένουν</th><th>Κατάσταση</th></tr></thead><tbody id="fixedTrackerBody"></tbody></table></div>
     <div id="varFixedTrackerBox" style="margin-top:12px"></div>
     <div id="taxSummaryCard" style="margin-top:14px"></div>
@@ -960,11 +983,19 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v15.6',
-    updated: '27/12/2026',
-    buildDate: '2026-12-27',
+    version: 'v16.0',
+    updated: '31/12/2026',
+    buildDate: '2026-12-31',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Αυτόματη μεταφορά χειροκίνητου/πραγματικού αποθεματικού στα επόμενα έτη (ακόμα και σε βάθος 2+ ετών) και άμεση εμφάνισή του στην κάρτα Κεφαλαίου της Σύνοψης.'
+    notes: 'Πλήρης διασύνδεση Σουίτας, 2-χρωμη μπάρα εξόφλησης, αυτόματη μείωση υπολοίπων προμηθευτών & καθολική μετονομασία έργων.',
+    changelog: [
+      'Καθολική μετονομασία έργου με Cloud Sync σε όλη τη Σουίτα (Vision Board, Ημερολόγιο, Προσφορές, Υποχρεώσεις, Αποθήκη).',
+      'Ανοιχτά Έργα: 2-χρωμη μπάρα προόδου εξόφλησης (εξοφλημένο vs υπόλοιπο) με ενδείξεις 0%, 50% στη μέση και 100% στο άκρο.',
+      'Καρτέλα Υλικά («Έναντι λογαριασμού»): αυτόματη μείωση υπολοίπου Προμηθευτή στις Υποχρεώσεις & Cloud Sync (χωρίς διπλοαφαίρεση).',
+      'Καρτέλα Βοηθός: επιβεβαιωμένο 2-Way Sync προς Ημερολόγιο μόνο για ενεργά/τρέχοντα έργα (προστασία παλαιότερων/ολοκληρωμένων).',
+      'Καρτέλα Έξοδα: πιο συμπαγής διάταξη με μειωμένα κενά & κουμπί «+ Καταχώρηση».',
+      'Μετονομασία «ΦΠΑ τριμήνου προς πληρωμή», πηγή «Πρόσθετα έσοδα» & timestamp Sync (deletedAtMap).'
+    ]
   };
   window.__APP_INFO = APP_INFO;
 
@@ -977,9 +1008,12 @@
     if(pvEl) pvEl.textContent = 'Έκδοση ' + APP_INFO.version + ' (' + APP_INFO.updated + ')';
     var box = document.getElementById('appVersionBox');
     if(box){
+      var clHtml = (Array.isArray(APP_INFO.changelog) && APP_INFO.changelog.length)
+        ? '<div style="margin-top:8px"><strong style="font-size:12.5px;color:var(--accent)">✨ Τι νέο υπάρχει ('+esc(APP_INFO.version)+'):</strong><ul class="changelog-list">'+APP_INFO.changelog.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join('')+'</ul></div>'
+        : '<div class="hint" style="margin-top:6px">'+esc(APP_INFO.notes)+'</div>';
       box.innerHTML = '<h3 style="margin-bottom:6px">Πληροφορίες Έκδοσης</h3>'+
         '<div class="sub">Έκδοση: <strong>'+esc(APP_INFO.version)+'</strong> &nbsp;·&nbsp; Τελευταία ενημέρωση: <strong>'+esc(APP_INFO.updated)+'</strong> &nbsp;·&nbsp; Αποθήκευση: <code>'+esc(APP_INFO.storageKey)+'</code></div>'+
-        '<div class="hint" style="margin-top:6px">'+esc(APP_INFO.notes)+'</div>';
+        clHtml;
     }
   }
 
@@ -1624,8 +1658,165 @@
       });
     });
     save();
-    flash('renameToast', '«' + oldTrim + '» → «' + newDisp + '»: ενημερώθηκαν ' + updated + ' εγγραφές σε όλες τις καρτέλες.');
+    var suiteRenCnt = propagateProjectRenameToSuite(oldTrim, newDisp, cTrim, pTrim);
+    flash('renameToast', '«' + oldTrim + '» → «' + newDisp + '»: ενημερώθηκαν ' + updated + ' εγγραφές στο VB' + (suiteRenCnt > 0 ? (' + ' + suiteRenCnt + ' στη Σουίτα & Cloud!') : '.'));
     return true;
+  }
+
+  // Propagate a project rename made in Vision Board across ALL other suite apps & Firestore Cloud!
+  function propagateProjectRenameToSuite(oldName, newDisp, newClient, newProj){
+    var targetNew = String(newProj || newDisp || '').trim();
+    var oldN = String(oldName || '').trim();
+    if(!oldN || !targetNew || normText(oldN) === normText(targetNew)) return 0;
+    var normOld = normText(oldN.replace(/\s*\([^)]+\)\s*$/, ''));
+    if(normOld.length < 3) return 0;
+    var nowIso = new Date().toISOString();
+    var totalChanged = 0;
+
+    function hitName(str){
+      var s = normText(String(str || '').replace(/\s*\([^)]+\)\s*$/, ''));
+      return !!(s && (s === normOld || s.indexOf(normOld) !== -1 || normOld.indexOf(s) !== -1));
+    }
+    function replaceKeepSuffix(str){
+      var m = String(str || '').match(/\s*\([^)]+\)\s*$/);
+      return targetNew + (m ? m[0] : '');
+    }
+
+    // 1. Ημερολόγιο Έργου
+    try{
+      var imRaw = localStorage.getItem('imerologio_ergou_state_v1');
+      if(imRaw){
+        var im = JSON.parse(imRaw);
+        var imChg = 0;
+        if(im && Array.isArray(im.projects)){
+          im.projects.forEach(function(p){
+            if(p && hitName(p.name)){
+              p.name = targetNew;
+              if(newClient && !p.employer) p.employer = newClient;
+              p.updatedAt = nowIso;
+              imChg++;
+            }
+          });
+          if(imChg > 0){
+            im.updatedAt = nowIso;
+            localStorage.setItem('imerologio_ergou_state_v1', JSON.stringify(im));
+            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('imerologio_ergou', 'imerologio', im);
+            totalChanged += imChg;
+          }
+        }
+      }
+    }catch(e){}
+
+    // 2. ΝΤ Προσφορές 2026 (τρέχουσα + ιστορικό)
+    try{
+      var mRaw = localStorage.getItem('tn_prosfores_2026_meta');
+      if(mRaw){
+        var pm = JSON.parse(mRaw);
+        if(pm && pm.clientProject && hitName(pm.clientProject)){
+          pm.clientProject = replaceKeepSuffix(pm.clientProject);
+          if(newClient && !pm.clientName) pm.clientName = newClient;
+          localStorage.setItem('tn_prosfores_2026_meta', JSON.stringify(pm));
+          totalChanged++;
+        }
+      }
+      var hRaw = localStorage.getItem('tn_prosfores_2026_history');
+      if(hRaw){
+        var ph = JSON.parse(hRaw);
+        var phChg = 0;
+        if(Array.isArray(ph)){
+          ph.forEach(function(it){
+            if(it && it.meta && it.meta.clientProject && hitName(it.meta.clientProject)){
+              it.meta.clientProject = replaceKeepSuffix(it.meta.clientProject);
+              if(newClient && !it.meta.clientName) it.meta.clientName = newClient;
+              it.updatedAt = nowIso;
+              phChg++;
+            }
+          });
+          if(phChg > 0){
+            localStorage.setItem('tn_prosfores_2026_history', JSON.stringify(ph));
+            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('prosfores_2026', 'prosfores', { history: ph, updatedAt: nowIso });
+            totalChanged += phChg;
+          }
+        }
+      }
+    }catch(e){}
+
+    // 3. Εκκρεμείς Προσφορές
+    try{
+      var poRaw = localStorage.getItem('tn_suite_pending_offers_v1');
+      if(poRaw){
+        var po = JSON.parse(poRaw);
+        var poChg = 0;
+        if(po && Array.isArray(po.items)){
+          po.items.forEach(function(it){
+            if(it && it.clientProject && hitName(it.clientProject)){
+              it.clientProject = replaceKeepSuffix(it.clientProject);
+              if(newClient && !it.clientName) it.clientName = newClient;
+              it.updatedAt = nowIso;
+              poChg++;
+            }
+          });
+          if(poChg > 0){
+            po.updatedAt = nowIso;
+            localStorage.setItem('tn_suite_pending_offers_v1', JSON.stringify(po));
+            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('pending_offers', 'pendingOffers', po);
+            totalChanged += poChg;
+          }
+        }
+      }
+    }catch(e){}
+
+    // 4. Υποχρεώσεις & Οφειλές (manualReceivables)
+    try{
+      var dRaw = localStorage.getItem('tn_suite_debts_v1');
+      if(dRaw){
+        var d = JSON.parse(dRaw);
+        var dChg = 0;
+        if(d && Array.isArray(d.manualReceivables)){
+          d.manualReceivables.forEach(function(mr){
+            if(mr && mr.projectName && hitName(mr.projectName)){
+              mr.projectName = replaceKeepSuffix(mr.projectName);
+              mr.updatedAt = nowIso;
+              dChg++;
+            }
+          });
+          if(dChg > 0){
+            d.updatedAt = nowIso;
+            localStorage.setItem('tn_suite_debts_v1', JSON.stringify(d));
+            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('suite_debts', 'debts', d);
+            totalChanged += dChg;
+          }
+        }
+      }
+    }catch(e){}
+
+    // 5. Αποθήκη Έδρας (movements notes)
+    try{
+      var apRaw = localStorage.getItem('tn_apothiki_state_v1');
+      if(apRaw){
+        var ap = JSON.parse(apRaw);
+        var apChg = 0;
+        if(ap && Array.isArray(ap.movements)){
+          var escOld = oldN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          var reOld = new RegExp(escOld, 'gi');
+          ap.movements.forEach(function(mv){
+            if(mv && mv.note && (reOld.test(mv.note) || normText(mv.note).indexOf(normOld) !== -1)){
+              reOld.lastIndex = 0;
+              var nextN = reOld.test(mv.note) ? mv.note.replace(reOld, targetNew) : mv.note.replace(/(Έργο:\s*|Επιστροφή από έργο:\s*|→\s*)(.+)$/, '$1' + targetNew);
+              if(nextN !== mv.note){ mv.note = nextN; mv.updatedAt = nowIso; apChg++; }
+            }
+          });
+          if(apChg > 0){
+            ap.updatedAt = nowIso;
+            localStorage.setItem('tn_apothiki_state_v1', JSON.stringify(ap));
+            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('apothiki_edras', 'apothiki', ap);
+            totalChanged += apChg;
+          }
+        }
+      }
+    }catch(e){}
+
+    return totalChanged;
   }
 
   function openRenameProjectModal(oldDisp, curClient, curProj){
@@ -1696,7 +1887,7 @@
     editing[type] = id;
     var cfg = {
       payments: { banner:'payEditBanner', btn:'paySubmitBtn', add:'+ Καταχώρηση' },
-      expenses: { banner:'expEditBanner', btn:'expSubmitBtn', add:'+ Προσθήκη Εξόδου' },
+      expenses: { banner:'expEditBanner', btn:'expSubmitBtn', add:'+ Καταχώρηση' },
       helper: { banner:'helpEditBanner', btn:'helpSubmitBtn', add:'+ Καταχώρηση' },
       materials: { banner:'matEditBanner', btn:'matSubmitBtn', add:'+ Καταχώρηση' },
       fixed: { banner:'fixEditBanner', btn:'fixSubmitBtn', add:'+ Προσθήκη Παγίου' }
@@ -1885,9 +2076,151 @@
     if(item.tnSyncRef) recordDeleted(item.tnSyncRef);
     state[type] = state[type].filter(function(x){ return String(x.id) !== String(id); });
     if(type === 'payments') propagateDeletedPaymentToImerologio(item);
+    if(type === 'helper') confirmAndSyncDailyHelperToImerologio(item, 'delete', item);
+    if(type === 'materials') syncMaterialPaymentToSupplierDebts(null, item, true);
     if(type === 'fixed') state.fixedUpdatedAt = Date.now();
     if(String(editing[type]) === String(id)) cancelEdit(type);
     save();
+  }
+
+  // Active-only, user-confirmed 2-Way Sync for DAILY Helper entries: Vision Board -> Ημερολόγιο Έργου
+  // Strictly protects old dates (< 2026-12-25), completed projects, monthly payroll & insurance!
+  function confirmAndSyncDailyHelperToImerologio(helperItem, action, oldItem){
+    try{
+      var refItem = helperItem || oldItem;
+      if(!refItem) return;
+      var kind = String(refItem.kind || '');
+      if(kind !== 'Ημερομίσθιο βοηθού (ημερήσιο)') return;
+      var dKey = String(refItem.date || '').slice(0, 10);
+      if(!dKey || dKey < '2026-12-25') return; // Never alter historical entries
+      var projText = String(refItem.project || (oldItem && oldItem.project) || '').trim();
+      if(!projText) return;
+
+      var raw = localStorage.getItem('imerologio_ergou_state_v1');
+      if(!raw) return;
+      var imer = JSON.parse(raw);
+      if(!imer || !Array.isArray(imer.projects)) return;
+
+      var normP = normText(projText.replace(/\s*\([^)]+\)\s*$/, ''));
+      // Match ONLY active (non-completed) projects!
+      var targetProj = imer.projects.find(function(p){
+        if(!p || p.status === 'completed') return false;
+        var pn = normText(p.name || '');
+        return pn && normP && (pn === normP || pn.indexOf(normP) !== -1 || normP.indexOf(pn) !== -1);
+      });
+      if(!targetProj) return;
+
+      var verb = action === 'delete' ? 'διαγραφεί' : (action === 'edit' ? 'ενημερωθεί' : 'προστεθεί');
+      if(!window.confirm('Να ' + verb + ' αυτός ο ημερήσιος βοηθός (' + (refItem.name || 'Βοηθός') + ', ' + fmt(refItem.amount) + ') και στο Ημερολόγιο Έργου\n(Έργο: «' + targetProj.name + '», ημ/νία ' + dKey + ');')) return;
+
+      if(!targetProj.diaryDays) targetProj.diaryDays = {};
+      var nowTs = Date.now();
+      var hNameNorm = normText(refItem.name || '');
+      var rosterHit = (imer.helpers || []).find(function(rh){ return hNameNorm && normText(rh.name).indexOf(hNameNorm) !== -1; });
+      var hId = (rosterHit && rosterHit.id) || ('hlp_vb_' + (hNameNorm || 'helper').replace(/\s+/g, '_'));
+
+      if(action === 'delete'){
+        var dayDel = targetProj.diaryDays[dKey];
+        if(dayDel && Array.isArray(dayDel.helpers)){
+          dayDel.helpers = dayDel.helpers.filter(function(h){
+            var sameId = h.helperId === hId || (refItem.id && String(h.vbHelperId||'') === String(refItem.id));
+            var sameNm = hNameNorm && normText(h.helperName || '') === hNameNorm;
+            return !(sameId || sameNm);
+          });
+          if(!dayDel.helperOps) dayDel.helperOps = {};
+          dayDel.helperOps[hId] = { state: 'off', at: nowTs };
+          dayDel.updatedAt = nowTs;
+        }
+      } else {
+        if(!targetProj.diaryDays[dKey]) targetProj.diaryDays[dKey] = { tasks: [], helpers: [], taskOps: {}, helperOps: {}, updatedAt: nowTs };
+        var day = targetProj.diaryDays[dKey];
+        if(!Array.isArray(day.helpers)) day.helpers = [];
+        if(!day.helperOps) day.helperOps = {};
+        var exH = day.helpers.find(function(h){
+          return h.helperId === hId || (refItem.id && String(h.vbHelperId||'') === String(refItem.id)) || (hNameNorm && normText(h.helperName||'') === hNameNorm);
+        });
+        if(exH){
+          exH.computedCost = Number(helperItem.amount) || 0;
+          exH.rateAmount = Number(helperItem.amount) || 0;
+          exH.vbHelperId = String(helperItem.id || '');
+          day.helperOps[exH.helperId || hId] = { state: 'on', entry: exH, at: nowTs };
+        } else {
+          var newEntry = {
+            helperId: hId,
+            helperName: (rosterHit && rosterHit.name) || helperItem.name || 'Βοηθός',
+            rateType: 'daily',
+            rateAmount: Number(helperItem.amount) || 0,
+            factor: 1,
+            computedCost: Number(helperItem.amount) || 0,
+            source: 'vision_board',
+            vbHelperId: String(helperItem.id || '')
+          };
+          day.helpers.push(newEntry);
+          day.helperOps[hId] = { state: 'on', entry: newEntry, at: nowTs };
+        }
+        day.updatedAt = nowTs;
+      }
+      targetProj.updatedAt = new Date(nowTs).toISOString();
+      imer.updatedAt = new Date(nowTs).toISOString();
+      localStorage.setItem('imerologio_ergou_state_v1', JSON.stringify(imer));
+      if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('imerologio_ergou', 'imerologio', imer);
+    }catch(e){}
+  }
+
+  // Auto-deduct «Έναντι λογαριασμού» material payments from matching Supplier Balance in Υποχρεώσεις & Cloud Sync!
+  // Zero double-deduction: skips items originating from suite_debts (sup_pay:*) and tracks vbMatId idempotently.
+  function syncMaterialPaymentToSupplierDebts(newMat, prevMat, isDeleted){
+    try{
+      var refItem = newMat || prevMat;
+      if(!refItem) return null;
+      if(refItem.sourceApp === 'suite_debts' || String(refItem.tnSyncRef || '').indexOf('sup_pay:') === 0) return null;
+
+      var wasEnanti = prevMat && prevMat.payType === 'Έναντι λογαριασμού' && Number(prevMat.cost) > 0;
+      var isEnanti = newMat && !isDeleted && newMat.payType === 'Έναντι λογαριασμού' && Number(newMat.cost) > 0;
+      if(!wasEnanti && !isEnanti) return null;
+
+      var dRaw = localStorage.getItem('tn_suite_debts_v1');
+      if(!dRaw) return null;
+      var d = JSON.parse(dRaw);
+      if(!d || !Array.isArray(d.supplierDebts) || !d.supplierDebts.length) return null;
+
+      var matId = String(refItem.id || '');
+      var hay = normText([refItem.item, refItem.project, refItem.invoiceRef].join(' '));
+      var sup = d.supplierDebts.find(function(s){
+        if(!s) return false;
+        if(Array.isArray(s.payments) && s.payments.some(function(p){ return p && String(p.vbMatId||'') === matId; })) return true;
+        var ns = normText(s.supplier || '');
+        if(!ns || ns.length < 3) return false;
+        var firstTok = ns.split(/\s+/)[0];
+        return hay.indexOf(ns) !== -1 || (firstTok.length >= 4 && hay.indexOf(firstTok) !== -1);
+      });
+      if(!sup) return null;
+      if(!Array.isArray(sup.payments)) sup.payments = [];
+
+      var existingPayIdx = sup.payments.findIndex(function(p){ return p && String(p.vbMatId||'') === matId; });
+      var prevDeducted = existingPayIdx >= 0 ? (Number(sup.payments[existingPayIdx].amount) || 0) : 0;
+      var nextDeduct = isEnanti ? (Math.round((Number(newMat.cost) || 0) * 100) / 100) : 0;
+      var delta = Math.round((nextDeduct - prevDeducted) * 100) / 100;
+      if(Math.abs(delta) < 0.01) return null;
+
+      sup.balance = Math.max(0, Math.round(((Number(sup.balance) || 0) - delta) * 100) / 100);
+      if(isEnanti){
+        if(existingPayIdx >= 0){
+          sup.payments[existingPayIdx].amount = nextDeduct;
+          sup.payments[existingPayIdx].date = newMat.date || todayStr;
+        } else {
+          sup.payments.unshift({ id: 'vbm_' + matId, vbMatId: matId, date: newMat.date || todayStr, amount: nextDeduct, source: 'vb_materials' });
+        }
+      } else if(existingPayIdx >= 0){
+        sup.payments.splice(existingPayIdx, 1);
+      }
+      var nowIso = new Date().toISOString();
+      sup.updatedAt = nowIso;
+      d.updatedAt = nowIso;
+      localStorage.setItem('tn_suite_debts_v1', JSON.stringify(d));
+      if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('suite_debts', 'debts', d);
+      return { supplier: sup.supplier, balance: sup.balance, delta: delta };
+    }catch(e){ return null; }
   }
 
   function releasePaymentById(id){
@@ -4026,6 +4359,7 @@
         : (hasQuote ? '<span class="badge warn">Σε εξέλιξη</span>' : '<span class="badge">Έναντι · χωρίς προσφορά</span>');
 
       var whSubOpen = r.withholding > 0 ? '<div class="sub">εισπρ. καθαρά '+fmt(r.cashPaid)+' · −3%: '+fmt(r.withholding)+'</div>' : '';
+      var remPct = Math.max(0, 100 - pct);
       var kpisHtml = hasQuote
         ? '<div class="open-proj-kpis">'+
             '<div><div class="sub">Αρχική προσφορά</div><div class="val">'+fmt(r.quote)+'</div></div>'+
@@ -4033,7 +4367,19 @@
             '<div><div class="sub">Σύνολο συμφωνηθέν</div><div class="val">'+fmt(r.totalAgreed)+'</div></div>'+
             '<div><div class="sub">Εισπράξεις</div><div class="val ok">'+fmt(r.paid)+'</div>'+whSubOpen+'</div>'+
             '<div><div class="sub">Υπόλοιπο</div><div class="val '+(r.remaining>0.005?'warn':'ok')+'">'+fmt(r.remaining)+'</div></div>'+
-          '</div><div class="bar" style="margin-bottom:8px"><div class="'+(r.remaining<=0.005?'ok':'')+'" style="width:'+pct.toFixed(1)+'%"></div></div>'
+          '</div>'+
+          '<div class="op-bar-wrap">'+
+            '<div class="op-bar-legend">'+
+              '<span><i class="op-dot paid"></i>Εξοφλήθηκε: <strong class="ok">'+pct.toFixed(0)+'%</strong></span>'+
+              '<span><i class="op-dot rem"></i>Υπόλοιπο ολοκλήρωσης: <strong class="'+(r.remaining>0.005?'warn':'ok')+'">'+remPct.toFixed(0)+'%</strong> ('+fmt(r.remaining)+')</span>'+
+            '</div>'+
+            '<div class="op-bar-track" title="Εξοφλήθηκε '+pct.toFixed(1)+'% · Υπόλοιπο '+remPct.toFixed(1)+'%">'+
+              '<div class="op-bar-paid" style="width:'+pct.toFixed(1)+'%"></div>'+
+              (remPct > 0.05 ? '<div class="op-bar-rem"></div>' : '')+
+              '<span class="op-bar-midtick" title="50%"></span>'+
+            '</div>'+
+            '<div class="op-bar-scale"><span>0%</span><span class="mid">50%</span><span class="end">100%</span></div>'+
+          '</div>'
         : '<div class="open-proj-kpis">'+
             '<div><div class="sub">Προσφορά / Υπόλοιπο</div><div class="val sub">Δεν έχει οριστεί</div></div>'+
             '<div><div class="sub">Εισπράξεις (έναντι)</div><div class="val ok">'+fmt(r.paid)+'</div>'+whSubOpen+'</div>'+
@@ -4080,6 +4426,7 @@
         '<div class="open-proj-head">'+
           '<div class="row"><h3>'+esc(r.name)+'</h3>'+badgeHtml+prevBadge+'</div>'+
           '<div class="row">'+
+            '<button type="button" class="mini" data-rename-project="'+esc(r.name)+'" title="Μετονομασία έργου σε όλη τη Σουίτα">✏️ Μετονομασία</button>'+
             (hasQuote ? '<button type="button" class="mini" data-toggle-extra="'+esc(r.key)+'">+ Έξτρα εργασία</button>' : '')+
             '<button type="button" class="mini primary" data-pay-open-project="'+esc(r.name)+'">+ Πληρωμή</button>'+
             '<button type="button" class="mini" data-print-project="'+esc(r.name)+'">🖨️ Εκτύπωση / PDF</button>'+
@@ -4697,12 +5044,14 @@
     };
     if(editing.helper != null){
       var idx = state.helper.findIndex(function(x){ return String(x.id) === String(editing.helper); });
+      var prevHelper = idx !== -1 ? Object.assign({}, state.helper[idx]) : null;
       if(idx !== -1){
         Object.assign(state.helper[idx], data);
         state.helper[idx].dedupKey = makeRecordDedupKey('helper', state.helper[idx]);
       }
       cancelEdit('helper');
       save();
+      if(idx !== -1) confirmAndSyncDailyHelperToImerologio(state.helper[idx], 'edit', prevHelper);
       flash('helpToast', 'Ενημερώθηκε το ημερομίσθιο βοηθού ' + fmt(data.amount));
       return;
     }
@@ -4717,6 +5066,7 @@
     var finalizedQ = consumeActiveQuickDraft('helper');
     if(finalizedQ && finalizedQ.tnSyncRef) data.tnSyncRef = finalizedQ.tnSyncRef;
     save();
+    confirmAndSyncDailyHelperToImerologio(data, 'add', null);
     flash('helpToast', (finalizedQ ? 'Οριστικοποιήθηκε από Γρήγορη: ' : 'Καταχωρήθηκε ημερομίσθιο βοηθού ') + fmt(data.amount));
   };
 
@@ -4735,17 +5085,22 @@
     };
     if(editing.materials != null){
       var idx = state.materials.findIndex(function(x){ return String(x.id) === String(editing.materials); });
+      var prevMat = idx !== -1 ? Object.assign({}, state.materials[idx]) : null;
       if(idx !== -1){
         Object.assign(state.materials[idx], data);
         state.materials[idx].dedupKey = makeMaterialDedupKey(state.materials[idx]);
       }
       cancelEdit('materials');
       save();
-      flash('matToast', 'Ενημερώθηκε το υλικό ' + fmt(data.cost));
+      var supEditRes = idx !== -1 ? syncMaterialPaymentToSupplierDebts(state.materials[idx], prevMat, false) : null;
+      flash('matToast', 'Ενημερώθηκε το υλικό ' + fmt(data.cost) + (supEditRes ? (' · 🏭 Νέο υπόλοιπο ' + supEditRes.supplier + ': ' + fmt(supEditRes.balance)) : ''));
       return;
     }
     data.id = newId();
     data.dedupKey = makeMaterialDedupKey(data);
+    var finalizedQ = consumeActiveQuickDraft('material');
+    if(finalizedQ && finalizedQ.tnSyncRef) data.tnSyncRef = finalizedQ.tnSyncRef;
+    if(finalizedQ && finalizedQ.sourceApp) data.sourceApp = finalizedQ.sourceApp;
     var res = mergeArrayDedup(state.materials, [data], 'materials');
     state.materials = res.items;
     document.getElementById('matProject').value = '';
@@ -4753,9 +5108,9 @@
     document.getElementById('matRef').value = '';
     document.getElementById('matCost').value = '';
     document.getElementById('matUrl').value = '';
-    var finalizedQ = consumeActiveQuickDraft('material');
     save();
-    flash('matToast', res.added ? ((finalizedQ ? 'Οριστικοποιήθηκε από Γρήγορη: ' : 'Καταχωρήθηκε υλικό ') + fmt(data.cost)) : 'Παραλείφθηκε διπλότυπη καταχώρηση υλικού.');
+    var supRes = res.added ? syncMaterialPaymentToSupplierDebts(data, null, false) : null;
+    flash('matToast', res.added ? ((finalizedQ ? 'Οριστικοποιήθηκε από Γρήγορη: ' : 'Καταχωρήθηκε υλικό ') + fmt(data.cost) + (supRes ? (' · 🏭 Μειώθηκε υπόλοιπο ' + supRes.supplier + ' → ' + fmt(supRes.balance)) : '')) : 'Παραλείφθηκε διπλότυπη καταχώρηση υλικού.');
   };
 
   document.getElementById('fixedForm').onsubmit = function(e){
@@ -5151,6 +5506,22 @@
     }
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function(){ pushToCloud(reason); }, 600);
+  };
+
+  window.__pushSuiteDocToCloud = async function(docId, appKey, dataObj){
+    if(!fbDb || !currentUser || !docId || !dataObj) return false;
+    try{
+      var ref = doc(fbDb, 'cashflowUsers', currentUser.uid, 'state', docId);
+      await setDoc(ref, {
+        appKey: appKey || docId,
+        updatedAt: new Date().toISOString(),
+        data: JSON.parse(JSON.stringify(dataObj))
+      }, { merge: true });
+      return true;
+    }catch(e){
+      console.warn('Suite doc push error (' + docId + '):', e);
+      return false;
+    }
   };
 
   window.addEventListener('online', function(){
