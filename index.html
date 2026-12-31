@@ -324,7 +324,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.0 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.1 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -1168,13 +1168,29 @@
     </div>
   </section>
 
+<div class="modal-backdrop no-print" id="apothikiRevertModal" role="dialog" aria-modal="true" aria-labelledby="armTitle">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-head">
+      <div>
+        <h3 id="armTitle">📦 Επιστροφή υλικών στην Αποθήκη;</h3>
+        <div class="sub" id="armSub">Αυτή η εργασία (myTimologio) είχε αφαιρέσει υλικά από την Αποθήκη Έδρας.</div>
+      </div>
+      <button type="button" class="ghost" id="armClose" aria-label="Κλείσιμο" style="font-size:18px;line-height:1">×</button>
+    </div>
+    <div id="armList" style="max-height:180px;overflow-y:auto;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:12px"></div>
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button type="button" id="armNo" style="padding:9px 16px;font-weight:700">Όχι</button>
+      <button type="button" class="primary" id="armYes" style="padding:9px 16px;font-weight:800;background:#16a34a">✓ Ναι, επιστροφή στην Αποθήκη</button>
+    </div>
+  </div>
+</div>
 <footer class="app-footer" id="appFooter"></footer>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.0',
+    version: 'v17.1',
     updated: '31/12/2026',
     buildDate: '2026-12-31',
     storageKey: 'tn_cashflow_v13',
@@ -2284,9 +2300,74 @@
     if(type === 'payments') propagateDeletedPaymentToImerologio(item);
     if(type === 'helper') confirmAndSyncDailyHelperToImerologio(item, 'delete', item);
     if(type === 'materials') syncMaterialPaymentToSupplierDebts(null, item, true);
+    if(type === 'quickItems') offerRevertMyTimologioApothiki(item);
     if(type === 'fixed') state.fixedUpdatedAt = Date.now();
     if(String(editing[type]) === String(id)) cancelEdit(type);
     save();
+  }
+
+  // If a deleted myTimologio quick item had deducted materials from Apothiki, offer clean Yes / No revert!
+  function offerRevertMyTimologioApothiki(quickItem){
+    try{
+      if(!quickItem) return;
+      var qRef = String(quickItem.mytimologioRef || quickItem.tnSyncRef || quickItem.id || '').trim();
+      if(!qRef || qRef.indexOf('mytimologio:') !== 0) return;
+      var rawAp = localStorage.getItem('tn_apothiki_state_v1');
+      if(!rawAp) return;
+      var ap = JSON.parse(rawAp);
+      if(!ap || !Array.isArray(ap.movements)) return;
+      var prefix = 'mytim_vb:' + qRef + ':';
+      var matchedMovs = ap.movements.filter(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; });
+      if(!matchedMovs.length) return;
+
+      var modal = document.getElementById('apothikiRevertModal');
+      var listEl = document.getElementById('armList');
+      var yesBtn = document.getElementById('armYes');
+      var noBtn = document.getElementById('armNo');
+      var closeBtn = document.getElementById('armClose');
+      if(!modal || !listEl || !yesBtn || !noBtn) return;
+
+      listEl.innerHTML = matchedMovs.map(function(mv){
+        var qAbs = Math.abs(Number(mv.qtyDelta) || 0);
+        return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)"><span>' +
+          esc(mv.description || mv.code || 'Υλικό') + '</span><strong class="ok">+' + qAbs + ' ' + esc(mv.unit || 'ΤΕΜ') + '</strong></div>';
+      }).join('');
+
+      var closeArm = function(){ modal.classList.remove('open'); };
+      noBtn.onclick = closeArm;
+      if(closeBtn) closeBtn.onclick = closeArm;
+      yesBtn.onclick = function(){
+        closeArm();
+        try{
+          var latestRaw = localStorage.getItem('tn_apothiki_state_v1');
+          var latestAp = latestRaw ? JSON.parse(latestRaw) : ap;
+          if(!latestAp || !Array.isArray(latestAp.movements)) return;
+          if(!latestAp.deletedAtMap || typeof latestAp.deletedAtMap !== 'object') latestAp.deletedAtMap = {};
+          if(!Array.isArray(latestAp.deletedIds)) latestAp.deletedIds = [];
+          var nowTs = Date.now();
+          var removed = 0;
+          latestAp.movements = latestAp.movements.filter(function(mv){
+            if(mv && String(mv.sourceRef || '').indexOf(prefix) === 0){
+              latestAp.deletedAtMap[mv.id] = nowTs;
+              if(latestAp.deletedIds.indexOf(mv.id) === -1) latestAp.deletedIds.push(mv.id);
+              var sTomb = 'sourceRef:' + mv.sourceRef;
+              latestAp.deletedAtMap[sTomb] = nowTs;
+              if(latestAp.deletedIds.indexOf(sTomb) === -1) latestAp.deletedIds.push(sTomb);
+              removed++;
+              return false;
+            }
+            return true;
+          });
+          if(removed > 0){
+            latestAp.updatedAt = new Date(nowTs).toISOString();
+            localStorage.setItem('tn_apothiki_state_v1', JSON.stringify(latestAp));
+            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('apothiki_edras', 'apothiki', latestAp);
+            flash('quickToast', '📦 Επιστράφηκαν ' + removed + ' υλικά πίσω στην Αποθήκη Έδρας!');
+          }
+        }catch(err){}
+      };
+      modal.classList.add('open');
+    }catch(e){}
   }
 
   // Active-only, user-confirmed 2-Way Sync for DAILY Helper entries: Vision Board -> Ημερολόγιο Έργου
