@@ -998,16 +998,16 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v16.1',
+    version: 'v16.2',
     updated: '31/12/2026',
     buildDate: '2026-12-31',
     storageKey: 'tn_cashflow_v13',
-    notes: 'Αναβαθμισμένη Γρήγορη (κρυφή φόρμα + ευδιάκριτη διαγραφή + έξυπνος έλεγχος διπλών), άμεσο sync πληρωμών σε ενεργά έργα & έξυπνα τιμολόγια (επί πιστώσει vs μετρητά).',
+    notes: 'Ασφαλές 2-Way Cloud Merge προς Ημερολόγιο/Υποχρεώσεις (0 conflicts), άμεσο Cloud sync διαγραφών πληρωμής & βελτιωμένη Γρήγορη.',
     changelog: [
-      'Καρτέλα Γρήγορη: η φόρμα νέας καταχώρησης ανοίγει με κουμπί (+ Νέα Γρήγορη Καταχώρηση) — σε πρώτο πλάνο τα εκκρεμή + ευδιάκριτο κόκκινο κουμπί «🗑️ Διαγραφή».',
-      'Έξυπνος Έλεγχος Διπλοεγγραφής: συγκρίνει μόνο ίδιο τύπο, δείχνει κατηγορία & σημείωση της παλιάς εγγραφής + κουμπί «✓ Δεν είναι διπλό».',
-      'Άμεσο Sync Πληρωμών (νέα/αλλαγή ποσού) προς Ημερολόγιο & Υποχρεώσεις για ενεργά έργα (προστασία παλαιών/ολοκληρωμένων).',
-      'Πληρωμές προμηθευτών από Υποχρεώσεις & τιμολόγια Μετρητοίς → Γρήγορη (Υλικά), ενώ «Επί Πιστώσει» ενημερώνει μόνο Υποχρεώσεις.',
+      'Ασφαλές Cloud Merge (read-merge-write) όταν το VB ενημερώνει Ημερολόγιο, Υποχρεώσεις, Αποθήκη ή Προσφορές — μηδενικός κίνδυνος απώλειας αλλαγών από κινητό.',
+      'Άμεσο Cloud push στο Ημερολόγιο και κατά τη διαγραφή είσπραξης από το Vision Board.',
+      'Καρτέλα Γρήγορη: κρυφή φόρμα πίσω από κουμπί (+ Νέα Γρήγορη), κόκκινο κουμπί «🗑️ Διαγραφή» & έξυπνος έλεγχος διπλοεγγραφής.',
+      'Άμεσο Sync πληρωμών ενεργών έργων προς Ημερολόγιο & Υποχρεώσεις + αυτόματη μείωση υπολοίπων προμηθευτών από «Έναντι λογαριασμού».',
       'Ανοιχτά Έργα: 2-χρωμη μπάρα εξόφλησης (0% / 50% / 100%) + καθολική μετονομασία έργων σε όλη τη Σουίτα.'
     ]
   };
@@ -2070,6 +2070,7 @@
         imer.updatedAt = new Date(nowMs).toISOString();
         localStorage.setItem('imerologio_ergou_state_v1', JSON.stringify(imer));
         if(window.TNSync && typeof window.TNSync.markDirty === 'function') window.TNSync.markDirty('imerologio');
+        if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('imerologio_ergou', 'imerologio', imer);
       }
     }catch(e){}
   }
@@ -5648,12 +5649,151 @@
 
   window.__pushSuiteDocToCloud = async function(docId, appKey, dataObj){
     if(!fbDb || !currentUser || !docId || !dataObj) return false;
+    function toTsMs(v){
+      if(typeof v === 'number' && isFinite(v)) return v;
+      if(!v) return 0;
+      var p = Date.parse(String(v));
+      return isNaN(p) ? 0 : p;
+    }
+    function mergeDelMaps(loc, rem){
+      var m = {};
+      [loc, rem].forEach(function(o){
+        if(!o || typeof o !== 'object') return;
+        if(o.deletedAtMap && typeof o.deletedAtMap === 'object'){
+          Object.keys(o.deletedAtMap).forEach(function(k){
+            var t = toTsMs(o.deletedAtMap[k]);
+            if(t > (m[k] || 0)) m[k] = t;
+          });
+        }
+        if(Array.isArray(o.deletedIds)){
+          o.deletedIds.forEach(function(id){ var k = String(id||''); if(k && !(k in m)) m[k] = 1; });
+        }
+      });
+      return m;
+    }
+    function mergeArrTs(locArr, remArr, delMap){
+      var byId = {};
+      function put(it){
+        if(!it || !it.id) return;
+        var k = String(it.id);
+        var ts = toTsMs(it.updatedAt || it.createdAt);
+        var dts = Number(delMap[k]) || 0;
+        if(dts > 0 && dts >= ts) return;
+        if(dts > 0 && ts > dts) delete delMap[k];
+        var ex = byId[k];
+        if(!ex || ts > toTsMs(ex.updatedAt || ex.createdAt)) byId[k] = it;
+      }
+      (remArr || []).forEach(put);
+      (locArr || []).forEach(put);
+      return Object.keys(byId).map(function(k){ return byId[k]; });
+    }
     try{
       var ref = doc(fbDb, 'cashflowUsers', currentUser.uid, 'state', docId);
+      var snap = await getDoc(ref);
+      var remote = (snap.exists() && snap.data() && snap.data().data) ? snap.data().data : null;
+      var merged = JSON.parse(JSON.stringify(dataObj));
+
+      if(remote && typeof remote === 'object'){
+        var delMap = mergeDelMaps(merged, remote);
+        if(docId === 'suite_debts'){
+          merged = Object.assign({}, remote, merged, {
+            supplierDebts: mergeArrTs(merged.supplierDebts, remote.supplierDebts, delMap),
+            manualReceivables: mergeArrTs(merged.manualReceivables, remote.manualReceivables, delMap),
+            deletedAtMap: delMap,
+            deletedIds: Object.keys(delMap),
+            updatedAt: new Date().toISOString()
+          });
+          try{ localStorage.setItem('tn_suite_debts_v1', JSON.stringify(merged)); }catch(_){}
+        } else if(docId === 'imerologio_ergou'){
+          var pById = {};
+          (remote.projects || []).forEach(function(rp){
+            if(!rp || !rp.id) return;
+            var dts = Number(delMap[rp.id]) || 0;
+            if(dts > 0 && dts >= toTsMs(rp.updatedAt || rp.createdAt)) return;
+            pById[rp.id] = JSON.parse(JSON.stringify(rp));
+          });
+          (merged.projects || []).forEach(function(lp){
+            if(!lp || !lp.id) return;
+            var dts = Number(delMap[lp.id]) || 0;
+            if(dts > 0 && dts >= toTsMs(lp.updatedAt || lp.createdAt)) return;
+            var rp = pById[lp.id];
+            if(!rp){ pById[lp.id] = lp; return; }
+            var newer = toTsMs(lp.updatedAt) >= toTsMs(rp.updatedAt) ? lp : rp;
+            // Deep-merge diaryDays per date by updatedAt + timestamped tombstones
+            var mergedDiary = {};
+            var allDates = Object.keys(Object.assign({}, rp.diaryDays || {}, lp.diaryDays || {}));
+            allDates.forEach(function(dk){
+              var ld = lp.diaryDays && lp.diaryDays[dk];
+              var rd = rp.diaryDays && rp.diaryDays[dk];
+              var lTs = ld ? (toTsMs(ld.updatedAt) || 2) : 0;
+              var rTs = rd ? (toTsMs(rd.updatedAt) || 2) : 0;
+              var tomb = 'diary:' + lp.id + ':' + dk;
+              var tDel = Number(delMap[tomb]) || 0;
+              if(tDel > 0 && tDel >= Math.max(lTs, rTs)) return;
+              if(ld && !rd) mergedDiary[dk] = ld;
+              else if(!ld && rd) mergedDiary[dk] = rd;
+              else mergedDiary[dk] = lTs >= rTs ? ld : rd;
+            });
+            var mEp = (lp.epimetrisi && rp.epimetrisi)
+              ? Object.assign({}, rp.epimetrisi, lp.epimetrisi, { items: mergeArrTs(lp.epimetrisi.items, rp.epimetrisi.items, delMap) })
+              : (lp.epimetrisi || rp.epimetrisi || null);
+            pById[lp.id] = Object.assign({}, rp, lp, {
+              name: newer.name || lp.name || rp.name || '',
+              employer: newer.employer || lp.employer || rp.employer || '',
+              location: newer.location || lp.location || rp.location || '',
+              budget: newer.budget != null ? newer.budget : (lp.budget != null ? lp.budget : rp.budget),
+              status: newer.status || lp.status || rp.status || 'active',
+              diaryDays: mergedDiary,
+              epimetrisi: mEp,
+              transactions: mergeArrTs(lp.transactions, rp.transactions, delMap),
+              materials: mergeArrTs(lp.materials, rp.materials, delMap),
+              notes: mergeArrTs(lp.notes, rp.notes, delMap),
+              photos: mergeArrTs(lp.photos, rp.photos, delMap),
+              plans: mergeArrTs(lp.plans, rp.plans, delMap),
+              ydeRecords: mergeArrTs(lp.ydeRecords, rp.ydeRecords, delMap),
+              extraDebts: mergeArrTs(lp.extraDebts, rp.extraDebts, delMap),
+              subUnits: mergeArrTs(lp.subUnits, rp.subUnits, delMap),
+              updatedAt: new Date(Math.max(toTsMs(lp.updatedAt), toTsMs(rp.updatedAt), Date.now())).toISOString()
+            });
+          });
+          merged = Object.assign({}, remote, merged, {
+            projects: Object.keys(pById).map(function(k){ return pById[k]; }),
+            helpers: mergeArrTs(merged.helpers, remote.helpers, delMap),
+            deletedAtMap: delMap,
+            deletedIds: Object.keys(delMap),
+            updatedAt: new Date().toISOString()
+          });
+          try{ localStorage.setItem('imerologio_ergou_state_v1', JSON.stringify(merged)); }catch(_){}
+        } else if(docId === 'apothiki_edras'){
+          merged = Object.assign({}, remote, merged, {
+            items: mergeArrTs(merged.items, remote.items, delMap),
+            movements: mergeArrTs(merged.movements, remote.movements, delMap),
+            pendingReceipts: mergeArrTs(merged.pendingReceipts, remote.pendingReceipts, delMap),
+            deletedAtMap: delMap,
+            deletedIds: Object.keys(delMap),
+            updatedAt: new Date().toISOString()
+          });
+          try{ localStorage.setItem('tn_apothiki_state_v1', JSON.stringify(merged)); }catch(_){}
+        } else if(docId === 'pending_offers'){
+          merged = Object.assign({}, remote, merged, {
+            items: mergeArrTs(merged.items, remote.items, delMap),
+            deletedAtMap: delMap,
+            deletedIds: Object.keys(delMap),
+            updatedAt: new Date().toISOString()
+          });
+          try{ localStorage.setItem('tn_suite_pending_offers_v1', JSON.stringify(merged)); }catch(_){}
+        } else if(docId === 'prosfores_2026'){
+          merged = Object.assign({}, remote, merged, {
+            history: mergeArrTs(merged.history, remote.history, delMap),
+            updatedAt: new Date().toISOString()
+          });
+        }
+      }
+
       await setDoc(ref, {
         appKey: appKey || docId,
         updatedAt: new Date().toISOString(),
-        data: JSON.parse(JSON.stringify(dataObj))
+        data: JSON.parse(JSON.stringify(merged))
       }, { merge: true });
       return true;
     }catch(e){
