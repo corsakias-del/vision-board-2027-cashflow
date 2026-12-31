@@ -324,7 +324,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.1 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.2 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -1190,7 +1190,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.1',
+    version: 'v17.2',
     updated: '31/12/2026',
     buildDate: '2026-12-31',
     storageKey: 'tn_cashflow_v13',
@@ -1980,7 +1980,7 @@
           if(poChg > 0){
             po.updatedAt = nowIso;
             localStorage.setItem('tn_suite_pending_offers_v1', JSON.stringify(po));
-            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('pending_offers', 'pendingOffers', po);
+            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('suite_pending_offers', 'pendingOffers', po);
             totalChanged += poChg;
           }
         }
@@ -2306,18 +2306,33 @@
     save();
   }
 
-  // If a deleted myTimologio quick item had deducted materials from Apothiki, offer clean Yes / No revert!
-  function offerRevertMyTimologioApothiki(quickItem){
+  // If a deleted myTimologio quick item had deducted materials from Apothiki (local OR Cloud!), offer clean Yes / No revert!
+  async function offerRevertMyTimologioApothiki(quickItem){
     try{
       if(!quickItem) return;
       var qRef = String(quickItem.mytimologioRef || quickItem.tnSyncRef || quickItem.id || '').trim();
       if(!qRef || qRef.indexOf('mytimologio:') !== 0) return;
-      var rawAp = localStorage.getItem('tn_apothiki_state_v1');
-      if(!rawAp) return;
-      var ap = JSON.parse(rawAp);
-      if(!ap || !Array.isArray(ap.movements)) return;
       var prefix = 'mytim_vb:' + qRef + ':';
-      var matchedMovs = ap.movements.filter(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; });
+
+      var ap = null;
+      try{ var rawAp = localStorage.getItem('tn_apothiki_state_v1'); if(rawAp) ap = JSON.parse(rawAp); }catch(_){}
+      var matchedMovs = (ap && Array.isArray(ap.movements))
+        ? ap.movements.filter(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; })
+        : [];
+
+      // Cross-device fallback: if not found in localStorage (e.g. sent from phone, deleted on laptop), pull latest Apothiki from Cloud!
+      if(!matchedMovs.length && typeof window.__fetchSuiteDocFromCloud === 'function'){
+        try{
+          var cloudAp = await window.__fetchSuiteDocFromCloud('apothiki_edras');
+          if(cloudAp && Array.isArray(cloudAp.movements)){
+            ap = cloudAp;
+            matchedMovs = cloudAp.movements.filter(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; });
+            if(matchedMovs.length){
+              try{ localStorage.setItem('tn_apothiki_state_v1', JSON.stringify(cloudAp)); }catch(_){}
+            }
+          }
+        }catch(_){}
+      }
       if(!matchedMovs.length) return;
 
       var modal = document.getElementById('apothikiRevertModal');
@@ -2336,11 +2351,19 @@
       var closeArm = function(){ modal.classList.remove('open'); };
       noBtn.onclick = closeArm;
       if(closeBtn) closeBtn.onclick = closeArm;
-      yesBtn.onclick = function(){
+      yesBtn.onclick = async function(){
         closeArm();
         try{
-          var latestRaw = localStorage.getItem('tn_apothiki_state_v1');
-          var latestAp = latestRaw ? JSON.parse(latestRaw) : ap;
+          var latestAp = ap;
+          try{
+            var latestRaw = localStorage.getItem('tn_apothiki_state_v1');
+            if(latestRaw){
+              var parsedLoc = JSON.parse(latestRaw);
+              if(parsedLoc && Array.isArray(parsedLoc.movements) && parsedLoc.movements.some(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; })){
+                latestAp = parsedLoc;
+              }
+            }
+          }catch(_){}
           if(!latestAp || !Array.isArray(latestAp.movements)) return;
           if(!latestAp.deletedAtMap || typeof latestAp.deletedAtMap !== 'object') latestAp.deletedAtMap = {};
           if(!Array.isArray(latestAp.deletedIds)) latestAp.deletedIds = [];
@@ -2361,8 +2384,8 @@
           if(removed > 0){
             latestAp.updatedAt = new Date(nowTs).toISOString();
             localStorage.setItem('tn_apothiki_state_v1', JSON.stringify(latestAp));
-            if(typeof window.__pushSuiteDocToCloud === 'function') window.__pushSuiteDocToCloud('apothiki_edras', 'apothiki', latestAp);
-            flash('quickToast', '📦 Επιστράφηκαν ' + removed + ' υλικά πίσω στην Αποθήκη Έδρας!');
+            if(typeof window.__pushSuiteDocToCloud === 'function') await window.__pushSuiteDocToCloud('apothiki_edras', 'apothiki', latestAp);
+            flash('quickToast', '📦 Επιστράφηκαν ' + removed + ' υλικά πίσω στην Αποθήκη Έδρας (+ Cloud Sync)!');
           }
         }catch(err){}
       };
@@ -6247,7 +6270,8 @@
           });
         }
         if(Array.isArray(o.deletedIds)){
-          o.deletedIds.forEach(function(id){ var k = String(id||''); if(k && !(k in m)) m[k] = 1; });
+          var fbTs = toTsMs(o.updatedAt) || Date.now();
+          o.deletedIds.forEach(function(id){ var k = String(id||''); if(k && !(k in m)) m[k] = fbTs; });
         }
       });
       return m;
@@ -6269,14 +6293,19 @@
       return Object.keys(byId).map(function(k){ return byId[k]; });
     }
     try{
-      var ref = doc(fbDb, 'cashflowUsers', currentUser.uid, 'state', docId);
+      var realDocId = (docId === 'pending_offers') ? 'suite_pending_offers' : docId;
+      var ref = doc(fbDb, 'cashflowUsers', currentUser.uid, 'state', realDocId);
       var snap = await getDoc(ref);
-      var remote = (snap.exists() && snap.data() && snap.data().data) ? snap.data().data : null;
+      var rawSnap = snap.exists() ? (snap.data() || null) : null;
+      // Match shared/tn-sync.js TOP-LEVEL schema (with backwards-compatible fallback if older build wrote under rawSnap.data)
+      var remote = rawSnap
+        ? ((rawSnap.projects || rawSnap.items || rawSnap.supplierDebts || rawSnap.history || rawSnap.movements) ? rawSnap : (rawSnap.data || rawSnap))
+        : null;
       var merged = JSON.parse(JSON.stringify(dataObj));
 
       if(remote && typeof remote === 'object'){
         var delMap = mergeDelMaps(merged, remote);
-        if(docId === 'suite_debts'){
+        if(realDocId === 'suite_debts'){
           merged = Object.assign({}, remote, merged, {
             supplierDebts: mergeArrTs(merged.supplierDebts, remote.supplierDebts, delMap),
             manualReceivables: mergeArrTs(merged.manualReceivables, remote.manualReceivables, delMap),
@@ -6285,7 +6314,7 @@
             updatedAt: new Date().toISOString()
           });
           try{ localStorage.setItem('tn_suite_debts_v1', JSON.stringify(merged)); }catch(_){}
-        } else if(docId === 'imerologio_ergou'){
+        } else if(realDocId === 'imerologio_ergou'){
           var pById = {};
           (remote.projects || []).forEach(function(rp){
             if(!rp || !rp.id) return;
@@ -6345,17 +6374,18 @@
             updatedAt: new Date().toISOString()
           });
           try{ localStorage.setItem('imerologio_ergou_state_v1', JSON.stringify(merged)); }catch(_){}
-        } else if(docId === 'apothiki_edras'){
+        } else if(realDocId === 'apothiki_edras'){
           merged = Object.assign({}, remote, merged, {
             items: mergeArrTs(merged.items, remote.items, delMap),
             movements: mergeArrTs(merged.movements, remote.movements, delMap),
             pendingReceipts: mergeArrTs(merged.pendingReceipts, remote.pendingReceipts, delMap),
+            importedInvoices: mergeArrTs(merged.importedInvoices, remote.importedInvoices, delMap),
             deletedAtMap: delMap,
             deletedIds: Object.keys(delMap),
             updatedAt: new Date().toISOString()
           });
           try{ localStorage.setItem('tn_apothiki_state_v1', JSON.stringify(merged)); }catch(_){}
-        } else if(docId === 'pending_offers'){
+        } else if(realDocId === 'suite_pending_offers'){
           merged = Object.assign({}, remote, merged, {
             items: mergeArrTs(merged.items, remote.items, delMap),
             deletedAtMap: delMap,
@@ -6363,7 +6393,7 @@
             updatedAt: new Date().toISOString()
           });
           try{ localStorage.setItem('tn_suite_pending_offers_v1', JSON.stringify(merged)); }catch(_){}
-        } else if(docId === 'prosfores_2026'){
+        } else if(realDocId === 'prosfores_2026'){
           merged = Object.assign({}, remote, merged, {
             history: mergeArrTs(merged.history, remote.history, delMap),
             updatedAt: new Date().toISOString()
@@ -6371,15 +6401,32 @@
         }
       }
 
-      await setDoc(ref, {
-        appKey: appKey || docId,
-        updatedAt: new Date().toISOString(),
-        data: JSON.parse(JSON.stringify(merged))
-      }, { merge: true });
+      // Clean top-level payload matching shared/tn-sync.js EXACTLY (never wrap inside .data!)
+      delete merged.data;
+      delete merged.appKey;
+      var payload = JSON.parse(JSON.stringify(Object.assign({}, merged, {
+        _suiteSyncedAt: Date.now()
+      })));
+      await setDoc(ref, payload, { merge: true });
       return true;
     }catch(e){
       console.warn('Suite doc push error (' + docId + '):', e);
       return false;
+    }
+  };
+
+  window.__fetchSuiteDocFromCloud = async function(docId){
+    if(!fbDb || !currentUser || !docId) return null;
+    try{
+      var realDocId = (docId === 'pending_offers') ? 'suite_pending_offers' : docId;
+      var ref = doc(fbDb, 'cashflowUsers', currentUser.uid, 'state', realDocId);
+      var snap = await getDoc(ref);
+      if(!snap.exists()) return null;
+      var raw = snap.data() || null;
+      if(!raw) return null;
+      return (raw.projects || raw.items || raw.supplierDebts || raw.history || raw.movements) ? raw : (raw.data || raw);
+    }catch(e){
+      return null;
     }
   };
 
