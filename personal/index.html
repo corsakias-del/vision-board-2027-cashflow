@@ -194,7 +194,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v2.0</small>
+      <small id="syncStatus">Τοπική λειτουργία v2.1</small>
     </div>
   </div>
   <nav id="tabs">
@@ -494,7 +494,7 @@
           <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
           <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
         </div>
-        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.0</div>
+        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.1</div>
       </div>
 
       <div class="card no-print">
@@ -620,7 +620,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.0</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.1</strong></span>
   <span>Τελευταία ενημέρωση: <strong>31/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -2058,17 +2058,144 @@
       if(parsed.date){ document.getElementById('qDate').value = parsed.date; refreshDateChip(); }
       if(parsed.total > 0) document.getElementById('qAmount').value = parsed.total.toFixed(2);
       if(parsed.paymentMethod) setActiveMethod(parsed.paymentMethod);
+
+      // Auto-check if this PDF invoice contains a Supplier Account Balance («Νέο Υπόλοιπο» / «Υπόλοιπο Λογαριασμού») and sync to Suite Υποχρεώσεις!
+      var supBalHtml = '';
+      try{
+        var supBalInfo = checkAndSyncSupplierBalanceFromPdfText(raw || '', file.name);
+        if(supBalInfo){
+          if(supBalInfo.status === 'created' || supBalInfo.status === 'updated'){
+            supBalHtml = '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:var(--text);font-size:12px;">🔔 <strong>Υποχρεώσεις &amp; Cloud Sync:</strong> Εντοπίστηκε υπόλοιπο <strong>' + esc(supBalInfo.supplier) + '</strong>: <strong>' + fmt(supBalInfo.balance) + '</strong>' + (supBalInfo.invoiceNo ? ' (' + esc(supBalInfo.invoiceNo) + ')' : '') + '</div>';
+          } else if(supBalInfo.status === 'unchanged'){
+            supBalHtml = '<div style="margin-top:5px;font-size:11.5px;color:var(--muted);">ℹ️ Το υπόλοιπο ' + esc(supBalInfo.supplier) + ' (' + fmt(supBalInfo.balance) + ') είναι ήδη ενημερωμένο στις Υποχρεώσεις.</div>';
+          }
+        }
+      }catch(eSup){}
+
       var pdfRawToggle = (raw || '').trim()
         ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:11px;opacity:.8">Προβολή κειμένου PDF</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:120px;overflow:auto;background:var(--panel);padding:6px;border-radius:6px;margin:4px 0 0">' + esc(raw) + '</pre></details>'
         : '';
       statusEl.innerHTML = (parsed.total > 0
         ? '✅ <strong>PDF ΣΥΝΟΛΟ: ' + fmt(parsed.total) + '</strong>' + (parsed.paymentMethod ? ' · Τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>' : '') + (parsed.date ? ' · ' + esc(parsed.date) : '') + ' — επίλεξε κατηγορία &amp; πάτησε Αποθήκευση.'
-        : '⚠️ Δεν εντοπίστηκε καθαρά η γραμμή <strong>ΣΥΝΟΛΟ</strong> στο PDF' + (parsed.paymentMethod ? ' (τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>)' : '') + ' — συμπλήρωσε το ποσό χειροκίνητα.') + pdfRawToggle;
+        : '⚠️ Δεν εντοπίστηκε καθαρά η γραμμή <strong>ΣΥΝΟΛΟ</strong> στο PDF' + (parsed.paymentMethod ? ' (τρόπος: <strong>' + esc(parsed.paymentMethod) + '</strong>)' : '') + ' — συμπλήρωσε το ποσό χειροκίνητα.') + supBalHtml + pdfRawToggle;
     }catch(err){
       statusEl.textContent = '⚠️ Σφάλμα ανάγνωσης PDF: ' + (err && err.message ? err.message : 'δοκίμασε ξανά ή «📷 Φωτό (OCR)».');
     }
     ev.target.value = '';
   };
+
+  function checkAndSyncSupplierBalanceFromPdfText(rawText, fileName){
+    var text = String(rawText || '');
+    if(text.length < 12) return null;
+    var lines = text.split(/\r?\n/).map(function(l){ return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    var normFull = normText(text);
+    var numRe = /(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/g;
+    var accountBalance = 0;
+    function parseGrVal(s){
+      var t = String(s || '').replace(/[€\s]/g, '');
+      if(t.indexOf(',') !== -1 && t.indexOf('.') !== -1) t = t.replace(/\./g, '').replace(',', '.');
+      else if(t.indexOf(',') !== -1) t = t.replace(',', '.');
+      return parseFloat(t);
+    }
+    for(var i = lines.length - 1; i >= 0; i--){
+      var l = lines[i], nl = normText(l);
+      if(/(?:νεο\s*υπολοιπ|υπολοιπ\w*\s*(?:λογαριασμ|πελατ|συνολ|τρεχ|χρεωσ)|συνολικ\w*\s*υπολοιπ)/.test(nl)){
+        var m = l.match(numRe);
+        if(m && m.length){ var v = parseGrVal(m[m.length - 1]); if(v > 0){ accountBalance = v; break; } }
+        if(i + 1 < lines.length){
+          var m2 = lines[i + 1].match(numRe);
+          if(m2 && m2.length){ var v2 = parseGrVal(m2[m2.length - 1]); if(v2 > 0){ accountBalance = v2; break; } }
+        }
+      }
+    }
+    if(!(accountBalance > 0)) return null;
+    accountBalance = Math.round(accountBalance * 100) / 100;
+
+    var supplier = '';
+    var known = [
+      [/μυλωνασ|mylona/i, 'Μυλωνάς'], [/καυκασ|kafkas/i, 'Καυκάς'], [/κωνσταντακατοσ|konstantakatos/i, 'Κωνσταντακάτος'],
+      [/κουβιδησ|kouvidis/i, 'Κουβίδης'], [/μεϊδανησ|μεΐδανησ|meidanis/i, 'Μεϊδάνης'],
+      [/ηλεκτρομαρκετ|electromarket/i, 'Electromarket'], [/ηλεκτροαγορα|electroagora/i, 'Ηλεκτροαγορά'],
+      [/πρακτικερ|praktiker/i, 'Praktiker'], [/leroy\s*merlin/i, 'Leroy Merlin']
+    ];
+    for(var k = 0; k < known.length; k++){ if(known[k][0].test(normFull)){ supplier = known[k][1]; break; } }
+    if(!supplier){
+      for(var j = 0; j < Math.min(lines.length, 14); j++){
+        var ln = lines[j], nln = normText(ln);
+        if(ln.length < 4 || ln.length > 70) continue;
+        if(/τομπουδ|νεκταρ|τιμολογ|δελτιο|αποστολ|ημερομην|α\.?φ\.?μ|πελατ|παραστατ|σελιδα|https?:\/\//i.test(nln)) continue;
+        if(/(?:α\.?ε\.?|ε\.?π\.?ε\.?|ι\.?κ\.?ε\.?|ο\.?ε\.?|ε\.?ε\.?|υλικ|ηλεκτρ)/i.test(ln)){ supplier = ln.slice(0, 48); break; }
+      }
+    }
+    supplier = supplier || (fileName ? String(fileName).replace(/\.pdf$/i, '').slice(0, 32) : 'Προμηθευτής');
+
+    var invoiceDate = todayStr;
+    var fnDateM = String(fileName || '').match(/(20\d{2}-\d{2}-\d{2})/);
+    if(fnDateM) invoiceDate = fnDateM[1];
+    else {
+      var dm = text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2})\b/);
+      if(dm) invoiceDate = dm[3] + '-' + dm[2].padStart(2, '0') + '-' + dm[1].padStart(2, '0');
+    }
+    var invoiceNo = '';
+    var fnNoM = String(fileName || '').match(/(?:ΤΔΑ|ΤΙΜ|ΤΠΥ)[_\-\s]*(\d{2,10})/i);
+    if(fnNoM) invoiceNo = fnNoM[0].replace(/_/g, ' ');
+    else {
+      var nm = text.match(/(?:Τ\.?Δ\.?Α\.?|ΤΙΜΟΛΟΓΙΟ[^\n]{0,20}?)\s*(?:ΑΡ\.?\s*)?([Α-ΩA-Z]?\s*\d{3,9})/i);
+      if(nm) invoiceNo = nm[1].trim();
+    }
+
+    var DEBTS_KEY = 'tn_suite_debts_v1';
+    var d = null;
+    try{ d = JSON.parse(localStorage.getItem(DEBTS_KEY) || 'null'); }catch(e){}
+    if(!d || typeof d !== 'object') d = { supplierDebts: [], manualReceivables: [], deletedAtMap: {}, deletedIds: [] };
+    if(!Array.isArray(d.supplierDebts)) d.supplierDebts = [];
+    if(!d.deletedAtMap || typeof d.deletedAtMap !== 'object') d.deletedAtMap = {};
+    var normSup = normText(supplier);
+    var nowIso = new Date().toISOString();
+    var rec = d.supplierDebts.find(function(x){ return x && normText(x.supplier) === normSup; });
+    var status = 'created';
+    if(rec){
+      var sameInv = invoiceNo && rec.invoiceNo && normText(rec.invoiceNo) === normText(invoiceNo) && Math.abs((Number(rec.balance)||0) - accountBalance) < 0.01;
+      if(sameInv){ status = 'unchanged'; }
+      else if(rec.invoiceDate && invoiceDate < rec.invoiceDate){ status = 'older_ignored'; }
+      else {
+        rec.balance = accountBalance;
+        rec.invoiceDate = invoiceDate;
+        if(invoiceNo) rec.invoiceNo = invoiceNo;
+        rec.source = 'pdf_invoice';
+        rec.sourceApp = 'portofoli';
+        rec.note = 'PDF: ' + (fileName || '');
+        if(!Array.isArray(rec.invoiceHistory)) rec.invoiceHistory = [];
+        rec.invoiceHistory.unshift({ date: invoiceDate, invoiceNo: invoiceNo, balance: accountBalance, sourceApp: 'portofoli', recordedAt: nowIso });
+        if(rec.invoiceHistory.length > 10) rec.invoiceHistory = rec.invoiceHistory.slice(0, 10);
+        rec.updatedAt = nowIso;
+        if(d.deletedAtMap[rec.id]) delete d.deletedAtMap[rec.id];
+        status = 'updated';
+      }
+    } else {
+      rec = {
+        id: 'sdeb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        supplier: supplier,
+        balance: accountBalance,
+        invoiceDate: invoiceDate,
+        invoiceNo: invoiceNo,
+        source: 'pdf_invoice',
+        sourceApp: 'portofoli',
+        note: 'PDF: ' + (fileName || ''),
+        payments: [],
+        invoiceHistory: [{ date: invoiceDate, invoiceNo: invoiceNo, balance: accountBalance, sourceApp: 'portofoli', recordedAt: nowIso }],
+        updatedAt: nowIso
+      };
+      d.supplierDebts.unshift(rec);
+    }
+    if(status === 'created' || status === 'updated'){
+      d.updatedAt = nowIso;
+      d.deletedIds = Object.keys(d.deletedAtMap || {});
+      try{ localStorage.setItem(DEBTS_KEY, JSON.stringify(d)); }catch(e){}
+      if(typeof window.__syncSuiteDebtsToCloud === 'function') window.__syncSuiteDebtsToCloud(rec);
+    }
+    return { supplier: supplier, balance: accountBalance, invoiceNo: invoiceNo, invoiceDate: invoiceDate, status: status };
+  }
 
   document.getElementById('scanReceiptBtn').onclick = function(){
     stopQrCamera();
@@ -2871,6 +2998,33 @@
     }
   };
 
+  window.__syncSuiteDebtsToCloud = async function(newSupRec){
+    if(!currentUser || !isOwnerUser(currentUser) || !newSupRec) return false;
+    try{
+      var dRef = doc(fbDb, 'cashflowUsers', currentUser.uid, 'state', 'suite_debts');
+      var snap = await getDoc(dRef);
+      var remote = (snap.exists() && snap.data() && snap.data().data) ? snap.data().data : { supplierDebts: [], manualReceivables: [], deletedAtMap: {}, deletedIds: [] };
+      if(!Array.isArray(remote.supplierDebts)) remote.supplierDebts = [];
+      var normSup = String(newSupRec.supplier || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').trim();
+      var idx = remote.supplierDebts.findIndex(function(x){
+        return x && String(x.supplier || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').trim() === normSup;
+      });
+      if(idx >= 0){
+        if(!remote.supplierDebts[idx].invoiceDate || (newSupRec.invoiceDate || '') >= remote.supplierDebts[idx].invoiceDate){
+          remote.supplierDebts[idx] = Object.assign({}, remote.supplierDebts[idx], newSupRec);
+        }
+      } else {
+        remote.supplierDebts.unshift(newSupRec);
+      }
+      remote.updatedAt = new Date().toISOString();
+      await setDoc(dRef, { appKey: 'debts', updatedAt: remote.updatedAt, data: JSON.parse(JSON.stringify(remote)) }, { merge: true });
+      return true;
+    }catch(e){
+      console.warn('Suite debts cloud sync error:', e);
+      return false;
+    }
+  };
+
   window.__deleteBizQuickDraft = async function(id){
     if(!currentUser || !isOwnerUser(currentUser)) return;
     try{
@@ -2914,7 +3068,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v2.0 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v2.1 (συνδέσου στο Cloud)', false);
     }
   });
 
