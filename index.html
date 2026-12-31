@@ -324,7 +324,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.2 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.3 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -1168,7 +1168,7 @@
     </div>
   </section>
 
-<div class="modal-backdrop no-print" id="apothikiRevertModal" role="dialog" aria-modal="true" aria-labelledby="armTitle">
+<div class="modal-backdrop no-print" id="apothikiRevertModal" style="z-index:9999" role="dialog" aria-modal="true" aria-labelledby="armTitle">
   <div class="modal-box" style="max-width:440px">
     <div class="modal-head">
       <div>
@@ -1190,7 +1190,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.2',
+    version: 'v17.3',
     updated: '31/12/2026',
     buildDate: '2026-12-31',
     storageKey: 'tn_cashflow_v13',
@@ -2311,14 +2311,32 @@
     try{
       if(!quickItem) return;
       var qRef = String(quickItem.mytimologioRef || quickItem.tnSyncRef || quickItem.id || '').trim();
-      if(!qRef || qRef.indexOf('mytimologio:') !== 0) return;
-      var prefix = 'mytim_vb:' + qRef + ':';
+      var isMyTim = quickItem.sourceApp === 'mytimologio' || qRef.indexOf('mytimologio:') === 0 || String(quickItem.note || '').indexOf('[myTimologio') !== -1;
+      if(!isMyTim) return;
+      var prefix = qRef ? ('mytim_vb:' + qRef + ':') : '';
+      var qDate = String(quickItem.date || '').slice(0, 10);
+      var qClientNorm = normText(quickItem.client || quickItem.project || '');
+
+      function matchApothikiMovements(apObj){
+        if(!apObj || !Array.isArray(apObj.movements)) return [];
+        // 1. Exact sourceRef match from direct myTimologio -> VB deduction
+        var exact = prefix
+          ? apObj.movements.filter(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; })
+          : [];
+        if(exact.length) return exact;
+        // 2. Fallback match for older/synced mytimologio_out movements on same date & client
+        return apObj.movements.filter(function(mv){
+          if(!mv || mv.type !== 'mytimologio_out' || !(Number(mv.qtyDelta) < 0)) return false;
+          if(qDate && String(mv.date || '').slice(0, 10) !== qDate) return false;
+          if(!qClientNorm || qClientNorm.length < 2) return true;
+          var mn = normText(mv.note || '');
+          return mn.indexOf(qClientNorm) !== -1;
+        });
+      }
 
       var ap = null;
       try{ var rawAp = localStorage.getItem('tn_apothiki_state_v1'); if(rawAp) ap = JSON.parse(rawAp); }catch(_){}
-      var matchedMovs = (ap && Array.isArray(ap.movements))
-        ? ap.movements.filter(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; })
-        : [];
+      var matchedMovs = matchApothikiMovements(ap);
 
       // Cross-device fallback: if not found in localStorage (e.g. sent from phone, deleted on laptop), pull latest Apothiki from Cloud!
       if(!matchedMovs.length && typeof window.__fetchSuiteDocFromCloud === 'function'){
@@ -2326,14 +2344,22 @@
           var cloudAp = await window.__fetchSuiteDocFromCloud('apothiki_edras');
           if(cloudAp && Array.isArray(cloudAp.movements)){
             ap = cloudAp;
-            matchedMovs = cloudAp.movements.filter(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; });
+            matchedMovs = matchApothikiMovements(cloudAp);
             if(matchedMovs.length){
               try{ localStorage.setItem('tn_apothiki_state_v1', JSON.stringify(cloudAp)); }catch(_){}
             }
           }
         }catch(_){}
       }
-      if(!matchedMovs.length) return;
+      if(!matchedMovs.length){
+        if(quickItem.apothikiDeducted){
+          flash('quickToast', 'ℹ️ Δεν βρέθηκαν αφαιρεμένα υλικά αυτής της εργασίας στην Αποθήκη (ελέγξτε Αποθήκη → Κινήσεις).');
+        }
+        return;
+      }
+
+      var matchedIds = {};
+      matchedMovs.forEach(function(mv){ if(mv && mv.id) matchedIds[String(mv.id)] = true; });
 
       var modal = document.getElementById('apothikiRevertModal');
       var listEl = document.getElementById('armList');
@@ -2359,7 +2385,7 @@
             var latestRaw = localStorage.getItem('tn_apothiki_state_v1');
             if(latestRaw){
               var parsedLoc = JSON.parse(latestRaw);
-              if(parsedLoc && Array.isArray(parsedLoc.movements) && parsedLoc.movements.some(function(mv){ return mv && String(mv.sourceRef || '').indexOf(prefix) === 0; })){
+              if(parsedLoc && Array.isArray(parsedLoc.movements) && parsedLoc.movements.some(function(mv){ return mv && matchedIds[String(mv.id)]; })){
                 latestAp = parsedLoc;
               }
             }
@@ -2370,12 +2396,14 @@
           var nowTs = Date.now();
           var removed = 0;
           latestAp.movements = latestAp.movements.filter(function(mv){
-            if(mv && String(mv.sourceRef || '').indexOf(prefix) === 0){
+            if(mv && matchedIds[String(mv.id)]){
               latestAp.deletedAtMap[mv.id] = nowTs;
               if(latestAp.deletedIds.indexOf(mv.id) === -1) latestAp.deletedIds.push(mv.id);
-              var sTomb = 'sourceRef:' + mv.sourceRef;
-              latestAp.deletedAtMap[sTomb] = nowTs;
-              if(latestAp.deletedIds.indexOf(sTomb) === -1) latestAp.deletedIds.push(sTomb);
+              if(mv.sourceRef){
+                var sTomb = 'sourceRef:' + mv.sourceRef;
+                latestAp.deletedAtMap[sTomb] = nowTs;
+                if(latestAp.deletedIds.indexOf(sTomb) === -1) latestAp.deletedIds.push(sTomb);
+              }
               removed++;
               return false;
             }
@@ -4411,12 +4439,7 @@
       return '<div class="quick-draft-card"'+(dupMsg?' style="border-color:#f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,0.35)"':'')+'>'+
         '<div class="quick-draft-top">'+
           '<div class="row">'+
-            '<select class="mini" data-qchange-cat="'+esc(q.id)+'" aria-label="Αλλαγή κατηγορίας">'+
-              '<option value="income"'+(q.category==='income'?' selected':'')+'>💰 Έσοδο</option>'+
-              '<option value="expense"'+(q.category==='expense'?' selected':'')+'>🧾 Έξοδο</option>'+
-              '<option value="helper"'+(q.category==='helper'?' selected':'')+'>👷 Βοηθός</option>'+
-              '<option value="material"'+(q.category==='material'?' selected':'')+'>📦 Υλικά</option>'+
-            '</select>'+
+            '<span class="badge" style="font-weight:700">'+esc(meta.label)+'</span>'+
             '<span class="sub">'+esc(q.date||'—')+'</span>'+
             srcBadge+catBadge+
             (dupMsg ? '<span class="badge" style="background:rgba(244,63,94,0.22);color:#fda4af;border-color:rgba(244,63,94,0.45)">⚠️ Πιθανό Διπλό</span>' : '<span class="badge warn">Απαιτεί οριστικοποίηση</span>')+
@@ -4584,19 +4607,6 @@
     save();
     flash('quickToast', '⚡ Αποθηκεύτηκε ως πρόχειρο (' + fmt(qItem.amount) + ') — εκκρεμεί οριστικοποίηση.');
   };
-
-  // Change category directly on a draft card
-  document.addEventListener('change', function(ev){
-    var sel = ev.target.closest('[data-qchange-cat]');
-    if(!sel) return;
-    var qid = sel.getAttribute('data-qchange-cat');
-    var draft = (state.quickItems||[]).find(function(q){ return String(q.id) === String(qid); });
-    if(!draft) return;
-    draft.category = sel.value;
-    draft.updatedAt = Date.now();
-    draft.dedupKey = makeRecordDedupKey('quickItems', draft);
-    save();
-  });
 
   var openExtraForms = {};
   var activePrintProject = null;
