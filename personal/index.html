@@ -194,7 +194,7 @@
     </div>
     <div>
       <h1>Το Πορτοφόλι μου</h1>
-      <small id="syncStatus">Τοπική λειτουργία v2.5</small>
+      <small id="syncStatus">Τοπική λειτουργία v2.6</small>
     </div>
   </div>
   <nav id="tabs">
@@ -511,7 +511,7 @@
           <h1 style="margin:0;font-size:16px">Το Πορτοφόλι μου — Ετήσια Αναφορά (<span class="yrTxt"></span>)</h1>
           <div class="sub">Περίοδος: <strong id="printPeriodTxt"></strong></div>
         </div>
-        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.5</div>
+        <div class="sub" style="text-align:right">Εκτύπωση: <span id="printDateTxt"></span><br>Έκδοση v2.6</div>
       </div>
 
       <div class="card no-print">
@@ -637,7 +637,7 @@
 </main>
 
 <footer class="app-footer">
-  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.5</strong></span>
+  <span><strong>Το Πορτοφόλι μου</strong> · Έκδοση <strong>v2.6</strong></span>
   <span>Τελευταία ενημέρωση: <strong>31/12/2026</strong> · Σύνδεση: <code>cashflowv2026</code></span>
 </footer>
 
@@ -2786,9 +2786,10 @@
       var diff = actual - theoReserve;
       var diffMood = Math.abs(diff) < 1 ? '😌' : (diff > 0 ? '😄' : '😐');
       cmpBox.innerHTML = carryNote + '<div class="callout '+(Math.abs(diff)<1?'':'warn')+'">'+
-        diffMood + ' <strong>Πραγματικό:</strong> '+fmt(actual)+' &nbsp;·&nbsp; <strong>Θεωρητικό:</strong> '+fmt(theoReserve)+' &nbsp;·&nbsp; '+
-        '<strong>Διαφορά:</strong> <strong class="'+(diff>=0?'ok':'bad')+'">'+(diff>=0?'+':'')+fmt(diff)+'</strong>'+
-        ' (μεταφέρεται αυτόματα στο '+(Number(selYear)+1)+')'+
+        diffMood + ' <strong>Πραγματικό</strong> '+fmt(actual)+' − <strong>Θεωρητικό</strong> '+(theoReserve<0?'('+fmt(theoReserve)+')':fmt(theoReserve))+' = '+
+        '<strong>Διαφορά</strong> <strong class="'+(diff>=0?'ok':'bad')+'">'+(diff>=0?'+':'')+fmt(diff)+'</strong>'+
+        '<div class="sub" style="margin-top:4px">'+(Math.abs(diff)<1?'Συμφωνεί με το θεωρητικό.':(diff>0?'Έχεις '+fmt(diff)+' περισσότερα από όσα δείχνουν οι καταχωρήσεις (π.χ. μη καταγεγραμμένο έσοδο).':'Λείπουν '+fmt(-diff)+' σε σχέση με τις καταχωρήσεις (π.χ. μη καταγεγραμμένα έξοδα).'))+'</div>'+
+        '<div style="margin-top:4px">➡️ <strong>Μεταφορά στο '+(Number(selYear)+1)+':</strong> το <strong>Πραγματικό '+fmt(actual)+'</strong> (όχι η διαφορά).</div>'+
         (meta.note?'<br><span class="sub">'+esc(meta.note)+'</span>':'')+
       '</div>';
     } else {
@@ -3255,7 +3256,7 @@
     } else {
       uEl.textContent = 'Μη συνδεδεμένος';
       if(typeof window.__applyUserRoleUI === 'function') window.__applyUserRoleUI(false, '');
-      setStatus('Τοπική λειτουργία v2.5 (συνδέσου στο Cloud)', false);
+      setStatus('Τοπική λειτουργία v2.6 (συνδέσου στο Cloud)', false);
     }
   });
 

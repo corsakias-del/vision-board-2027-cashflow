@@ -324,7 +324,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.3 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.4 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -442,11 +442,10 @@
       <div class="card">
         <div class="sub">Δεσμευμένο (Τρόπος Β)</div>
         <div class="kpi" id="kpiHeld">0,00 €</div>
-        <div class="sub" id="kpiHeldAll" style="margin-top:2px">Σύνολο όλων των μηνών: 0,00 €</div>
         <div class="hint">Το 50% του προσωπικού οφέλους από <strong>έναντι / προκαταβολές</strong>. Απελευθερώνεται στην εξόφληση του έργου.</div>
       </div>
       <div class="card">
-        <div class="sub">ΦΠΑ τριμήνου προς πληρωμή (Μήνας)</div>
+        <div class="sub">ΦΠΑ τριμήνου προς πληρωμή (υπόλοιπο έως τέλος μήνα)</div>
         <div class="kpi" id="kpiVat">0,00 €</div>
         <div class="hint" id="vatHint">Αφαιρούνται άμεσα οι πληρωμές «ΦΠΑ πληρωμή» (2 δόσεις/τρίμηνο). Στις 28/29-02, 31-05, 31-08, 30-11 το θετικό υπόλοιπο περνάει στο αποθεματικό.</div>
       </div>
@@ -1190,12 +1189,13 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.3',
-    updated: '31/12/2026',
-    buildDate: '2026-12-31',
+    version: 'v17.4',
+    updated: '01/01/2027',
+    buildDate: '2027-01-01',
     storageKey: 'tn_cashflow_v13',
     notes: 'Έτοιμο για 2027! Σύγκριση Ετών (Όλο το έτος / YTD), νέα καρτέλα «🏦 Συνολικά Οικονομικά» (Επιχείρηση + Προσωπικό Πορτοφόλι), καρτέλα «ℹ️ Info / Οδηγός Φορμουλών», βελάκια μήνα ◀ ▶ & αμφίδρομο Sync προϋπολογισμού.',
     changelog: [
+      'v17.4: «ΦΠΑ τριμήνου προς πληρωμή» στη Σύνοψη δείχνει το κυλιόμενο υπόλοιπο μαζί με τη μεταφορά από το προηγούμενο έτος. «Δεσμευμένο»: αφαιρέθηκε η γραμμή «Σύνολο όλων των μηνών».',
       'Νέα καρτέλα «🏦 Συνολικά» (read-only): συνδυάζει Επιχείρηση + Προσωπικό Πορτοφόλι με Πραγματικό Cash Flow (κοινώς αποδεκτό) & έλεγχο Κουμπαράδων 35/12/53 → καθαρό αποθεματικό επόμενου έτους.',
       'Νέα καρτέλα «ℹ️ Info»: πλήρης οδηγός φόρμουλων, αποθεματικού, αλλαγής έτους 2026→2027 & κανόνων συγχρονισμού.',
       'Σύγκριση Ετών στη Σύνοψη: Όλο το έτος ή Ίδια περίοδος (YTD) + μηνιαίο συγκριτικό γράφημα (Έσοδα / Εκροές / Καθαρό / Προσωπικό Όφελος).',
@@ -3834,7 +3834,8 @@
       reserveMonth += transferredToReserveMonth;
       var settlementDates = getVatSettlementDates(selectedYear);
       var isSettlementMonth = settlementDates.some(function(d){ return d.slice(0,7) === selectedMonth; });
-      var vatDisplayMonth = isSettlementMonth ? Math.max(0, vatPoolAtMonthEnd) : Math.max(0, vatMonth - vatPaidMonth);
+      // v17.4: πάντα κυλιόμενο υπόλοιπο έως το τέλος του μήνα (περιλαμβάνει μεταφορά από προηγούμενο έτος)
+      var vatDisplayMonth = Math.max(0, vatPoolAtMonthEnd);
       var vatCarryNet = Math.max(0, allVatCollectedToYear - vatPaidCarry - totalMovedAllYears);
 
       // Helper totals
@@ -4092,10 +4093,9 @@
       benefitBar.style.width = Math.min(100,(personalMonth/1200)*100) + '%';
       document.getElementById('benefitGoalLabel').textContent = goalMet ? 'Ο στόχος 1.200,00 € επιτεύχθηκε!' : 'Στόχος: 1.200,00 € (απομένουν '+fmt(Math.max(0,1200-personalMonth))+')';
       document.getElementById('kpiHeld').textContent = fmt(heldMonth);
-      document.getElementById('kpiHeldAll').textContent = 'Σύνολο όλων των μηνών: '+fmt(heldAll);
       document.getElementById('kpiVat').textContent = fmt(vatDisplayMonth);
       var prevVatTxt = fmt(vatCarryPrevNet) + (prevYearEndPool < 0 ? ' (εκκρεμής συμψηφισμός: '+fmt(prevYearEndPool)+')' : '');
-      document.getElementById('vatHint').innerHTML = (isSettlementMonth ? 'Μήνας κλεισίματος τριμήνου · μεταφορά στο αποθεματικό: <strong>'+fmt(transferredToReserveMonth)+'</strong> · ' : '') + 'Μεταφορά από '+esc(prevYearStr)+': <strong>'+prevVatTxt+'</strong> · Πληρωμές ΦΠΑ μήνα: <strong>'+fmt(vatPaidMonth)+'</strong> · Σύνολο έτους στο αποθεματικό: <strong>'+fmt(transferredToReserveYear)+'</strong>.';
+      document.getElementById('vatHint').innerHTML = (isSettlementMonth ? 'Μήνας κλεισίματος τριμήνου · μεταφορά στο αποθεματικό: <strong>'+fmt(transferredToReserveMonth)+'</strong> · ' : '') + 'Μεταφορά από '+esc(prevYearStr)+' (περιλαμβάνεται): <strong>'+prevVatTxt+'</strong> · ΦΠΑ μήνα: <strong>'+fmt(vatMonth)+'</strong> · Πληρωμές ΦΠΑ μήνα: <strong>'+fmt(vatPaidMonth)+'</strong> · Σύνολο έτους στο αποθεματικό: <strong>'+fmt(transferredToReserveYear)+'</strong>.';
       document.getElementById('kpiReserve').textContent = fmt(reserveMonth);
       document.getElementById('reserveHint').textContent = transferredToReserveMonth > 0
         ? 'Περιλαμβάνει μεταφορά υπολοίπου ΦΠΑ τριμήνου: ' + fmt(transferredToReserveMonth)
