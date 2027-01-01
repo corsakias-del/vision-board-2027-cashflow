@@ -325,7 +325,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.7 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.8 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -340,6 +340,7 @@
     <button type="button" data-tab="expenses" onclick="showTab('expenses',this)">Έξοδα</button>
     <button type="button" data-tab="helper" onclick="showTab('helper',this)">Βοηθός</button>
     <button type="button" data-tab="projects" onclick="showTab('projects',this)">Υλικά</button>
+    <button type="button" data-tab="vat" onclick="showTab('vat',this)">🧾 ΦΠΑ</button>
     <span class="nav-sep" aria-hidden="true"></span>
     <button type="button" data-tab="fixed" onclick="showTab('fixed',this)">Πάγια</button>
     <button type="button" data-tab="cloud" onclick="showTab('cloud',this)">Cloud</button>
@@ -381,6 +382,10 @@
             <button type="button" class="qcat-btn" data-qcat="material">📦 Υλικά</button>
           </div>
         </div>
+        <label id="qHasVatWrap" style="display:none;align-items:center;gap:8px;cursor:pointer;color:#a5f3fc;font-size:13px;font-weight:600">
+          <input type="checkbox" id="qHasVat" style="width:17px;height:17px;min-height:0;accent-color:#38bdf8" />
+          🧾 Με Τιμολόγιο (ΦΠΑ 24% — εκπίπτει)
+        </label>
         <label style="color:#a5f3fc">Χειρόγραφες σημειώσεις
           <textarea id="qNote" class="quick-note-input" placeholder="π.χ. Λιαμίδης έναντι μετρητά, βενζίνη, Βαγγέλης μεροκάματο..."></textarea>
         </label>
@@ -737,6 +742,7 @@
       <label>Ποσό (€) <input type="number" step="0.01" id="expAmount" required /></label>
       <label>Αφορά (προαιρετικό) <input type="text" id="expForPeriod" placeholder="π.χ. 2026-12 ή 2026" /></label>
       <label>Σημείωση <input type="text" id="expNote" /></label>
+      <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;padding-top:16px"><input type="checkbox" id="expHasVat" style="width:17px;height:17px;min-height:0;accent-color:#38bdf8" /> 🧾 Τιμολόγιο με ΦΠΑ 24% (εκπίπτει)</label>
       <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="expSubmitBtn" style="width:100%">+ Καταχώρηση</button></div>
     </form>
     <div class="toast" id="expToast"></div>
@@ -814,6 +820,7 @@
       <label>Κωδικός Παραστατικού <input type="text" id="matRef" placeholder="π.χ. INV-412" /></label>
       <label>Ποσό (€, αρνητικό = επιστροφή) <input type="number" step="0.01" id="matCost" required /></label>
       <label>Link αρχείου (OneDrive / Drive) <input type="url" id="matUrl" placeholder="https://..." /></label>
+      <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;padding-top:16px"><input type="checkbox" id="matHasVat" checked style="width:17px;height:17px;min-height:0;accent-color:#38bdf8" /> 🧾 Τιμολόγιο με ΦΠΑ 24% (εκπίπτει)</label>
       <div style="display:flex;align-items:flex-end"><button class="primary" type="submit" id="matSubmitBtn" style="width:100%">+ Καταχώρηση</button></div>
     </form>
     <div class="toast" id="matToast"></div>
@@ -841,6 +848,49 @@
       <span class="filter-stats" id="matFilterStats"></span>
     </div>
     <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th class="rn">#</th><th>Ημ/νία</th><th>Τύπος Πληρωμής</th><th>Πληροφορία Έργου</th><th>Τρόπος</th><th>Περιγραφή / Ref</th><th>Ποσό</th><th>Παραπομπή</th><th></th></tr></thead><tbody id="materialsBody"></tbody></table></div>
+  </section>
+
+  <!-- ΚΑΡΤΕΛΑ ΦΠΑ (ΓΡΗΓΟΡΟΣ ΕΛΕΓΧΟΣ & ΕΚΠΤΩΣΗ ΦΠΑ ΕΞΟΔΩΝ / ΥΛΙΚΩΝ) -->
+  <section id="tab-vat" class="tab-section card">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div>
+        <h2 style="margin:0">🧾 Έλεγχος ΦΠΑ Τριμήνου (<span class="yrTxt"></span>)</h2>
+        <div class="sub">ΦΠΑ Εσόδων − ΦΠΑ Τιμολογίων (Υλικά, Εργαλεία, Εξοπλισμός, Σχεδιαστικό &amp; Έξοδα με τιμολόγιο). Πάτησε το τικ σε κάθε γραμμή για άμεση αλλαγή.</div>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <select id="vatQuarterFilter" style="width:auto;min-height:36px">
+          <option value="Q1">Α' Τρίμηνο (Ιαν–Μαρ)</option>
+          <option value="Q2">Β' Τρίμηνο (Απρ–Ιουν)</option>
+          <option value="Q3">Γ' Τρίμηνο (Ιουλ–Σεπ)</option>
+          <option value="Q4">Δ' Τρίμηνο (Οκτ–Δεκ)</option>
+          <option value="ALL">Όλο το έτος (12 μήνες)</option>
+        </select>
+        <select id="vatModeFilter" style="width:auto;min-height:36px">
+          <option value="all">Όλα τα έξοδα &amp; υλικά</option>
+          <option value="with">Μόνο με ΦΠΑ ✓</option>
+          <option value="without">Χωρίς ΦΠΑ</option>
+        </select>
+        <input type="search" id="vatSearch" placeholder="Αναζήτηση..." style="width:165px;min-height:36px" />
+      </div>
+    </div>
+    <div class="grid" id="vatTabKpis" style="margin-top:10px"></div>
+    <div class="toast" id="vatTabToast" style="margin-top:6px"></div>
+    <h3 style="margin-top:14px">Έξοδα &amp; Υλικά — Έλεγχος Έκπτωσης ΦΠΑ (1-Κλικ)</h3>
+    <div class="table-wrap">
+      <table class="compact-tbl">
+        <thead><tr><th style="width:48px;text-align:center">ΦΠΑ</th><th>Ημ/νία</th><th>Προέλευση</th><th>Κατηγορία / Περιγραφή</th><th class="num">Ποσό (€)</th><th class="num">ΦΠΑ 24% (−)</th></tr></thead>
+        <tbody id="vatDeductBody"></tbody>
+      </table>
+    </div>
+    <details style="margin-top:14px;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px">
+      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:#38bdf8">💰 Έσοδα με ΦΠΑ περιόδου (<span id="vatIncCountLbl">0</span>)</summary>
+      <div class="table-wrap" style="margin-top:8px">
+        <table class="compact-tbl">
+          <thead><tr><th>Ημ/νία</th><th>Πελάτης / Έργο</th><th class="num">Σύνολο (€)</th><th class="num">ΦΠΑ 24% (+)</th></tr></thead>
+          <tbody id="vatIncBody"></tbody>
+        </table>
+      </div>
+    </details>
   </section>
 
   <!-- ΠΑΓΙΑ -->
@@ -1192,12 +1242,14 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.7',
+    version: 'v17.8',
     updated: '01/01/2027',
     buildDate: '2027-01-01',
     storageKey: 'tn_cashflow_v13',
     notes: 'Έτοιμο για 2027! Σύγκριση Ετών (Όλο το έτος / YTD), νέα καρτέλα «🏦 Συνολικά Οικονομικά» (Επιχείρηση + Προσωπικό Πορτοφόλι), καρτέλα «ℹ️ Info / Οδηγός Φορμουλών», βελάκια μήνα ◀ ▶ & αμφίδρομο Sync προϋπολογισμού.',
     changelog: [
+      'v17.8: Νέα καρτέλα «🧾 ΦΠΑ» για γρήγορο 1-κλικ έλεγχο έκπτωσης ΦΠΑ 24% από Υλικά, Εργαλεία, Εξοπλισμό, Σχεδιαστικό & Έξοδα με τιμολόγιο — ο ΦΠΑ τριμήνου υπολογίζει πλέον το πραγματικό καθαρό ΦΠΑ Εφορίας.',
+
       'v17.5: Διορθωμένο κλείσιμο ΦΠΑ τριμήνου (μεταφέρεται στο αποθεματικό μόνο το περίσσευμα του τριμήνου που έκλεισε), προσυμπλήρωση ΦΠΑ & υλικών (με ΦΠΑ άνευ προσαύξησης) από myTimologio, και αυτόματη/κατ\' επιλογήν ενημέρωση Ανοιχτών Έργων προηγούμενων ετών με νέες πληρωμές στο τρέχον έτος.',
 
       'v17.4: «ΦΠΑ τριμήνου προς πληρωμή» στη Σύνοψη δείχνει το κυλιόμενο υπόλοιπο μαζί με τη μεταφορά από το προηγούμενο έτος. «Δεσμευμένο»: αφαιρέθηκε η γραμμή «Σύνολο όλων των μηνών».',
@@ -1704,7 +1756,28 @@
     var isLeap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
     return y + '-' + (isLeap ? '02-29' : '02-28');
   }
-  // v17.5: Στο κλείσιμο μεταφέρεται στο αποθεματικό ΜΟΝΟ το περίσσευμα του τριμήνου που έκλεισε
+  // v17.8: Έκπτωση ΦΠΑ 24% από Υλικά, Εργαλεία, Εξοπλισμός, Σχεδιαστικό & Έξοδα με Τιμολόγιο
+  function isDefaultVatExpenseCategory(cat){
+    var c = normText(cat).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if(!c || isVatPaymentCategory(cat)) return false;
+    if(/εφκα|εφορια|φορο|τελη κυκλοφορ|ασφαλεια|εετεμ|ενοικιο|μισθ|διοδια/.test(c)) return false;
+    return /εργαλει|εξοπλισμ|σχεδιαστ|υλικ|καυσιμ|βενζιν|πετρελαι|σερβις|service|συντηρ|ελαστικ|κινητ|ιντερνετ|internet|λογιστ|δεη|ρευμα/.test(c);
+  }
+  function isExpenseVatDeductible(e){
+    if(!e || isVatPaymentCategory(e.category)) return false;
+    if(e.hasVat === true) return true;
+    if(e.hasVat === false) return false;
+    return isDefaultVatExpenseCategory(e.category);
+  }
+  function isMaterialVatDeductible(m){
+    if(!m) return false;
+    return m.hasVat !== false;
+  }
+  function vatFromGross24(amount){
+    var a = Number(amount) || 0;
+    return a - (a / 1.24);
+  }
+  // v17.5/v17.8: Στο κλείσιμο μεταφέρεται στο αποθεματικό ΜΟΝΟ το περίσσευμα του τριμήνου που έκλεισε
   function vatQuarterEndForSettle(d){
     var y = Number(d.slice(0,4)), m = d.slice(5,7);
     if(m === '02') return (y - 1) + '-12-31';
@@ -1714,7 +1787,12 @@
   }
   function vatSumCollectedUpTo(events, d){
     var s = 0;
-    events.forEach(function(ev){ if(ev.type === 'collect' && ev.date <= d) s += ev.amount; });
+    events.forEach(function(ev){
+      if(ev.date <= d){
+        if(ev.type === 'collect') s += ev.amount;
+        else if(ev.type === 'deduct') s -= ev.amount;
+      }
+    });
     return s;
   }
   function getVatSettlementDates(year){
@@ -2220,6 +2298,8 @@
       document.getElementById('expAmount').value = item.amount != null ? item.amount : '';
       document.getElementById('expForPeriod').value = item.forPeriod || '';
       document.getElementById('expNote').value = item.note || '';
+      var ehvEdit = document.getElementById('expHasVat');
+      if(ehvEdit) ehvEdit.checked = isExpenseVatDeductible(item);
       document.getElementById('expenseForm').scrollIntoView({ behavior:'smooth', block:'center' });
     } else if(type === 'helper'){
       document.getElementById('helpDate').value = item.date || todayStr;
@@ -2239,6 +2319,8 @@
       document.getElementById('matRef').value = item.invoiceRef || '';
       document.getElementById('matCost').value = item.cost != null ? item.cost : '';
       document.getElementById('matUrl').value = item.fileUrl || '';
+      var mhvEdit = document.getElementById('matHasVat');
+      if(mhvEdit) mhvEdit.checked = isMaterialVatDeductible(item);
       document.getElementById('materialForm').scrollIntoView({ behavior:'smooth', block:'center' });
     } else if(type === 'fixed'){
       var curYrFix = monthInput.value ? monthInput.value.slice(0,4) : String(todayObj.getFullYear());
@@ -2792,8 +2874,20 @@
     });
     state.expenses.forEach(function(e){
       var d = e.date||'';
-      if(isVatPaymentCategory(e.category) && d && d <= targetDate){
+      if(!d || d > targetDate) return;
+      if(isVatPaymentCategory(e.category)){
         events.push({ date:d, type:'pay', amount:Number(e.amount)||0 });
+      } else if(isExpenseVatDeductible(e)){
+        var dv = vatFromGross24(e.amount);
+        if(Math.abs(dv) > 0.001) events.push({ date:d, type:'deduct', amount:dv });
+      }
+    });
+    state.materials.forEach(function(m){
+      var d = m.date||'';
+      if(!d || d > targetDate) return;
+      if(isMaterialVatDeductible(m)){
+        var dv = vatFromGross24(m.cost);
+        if(Math.abs(dv) > 0.001) events.push({ date:d, type:'deduct', amount:dv });
       }
     });
     for(var yr = minYear; yr <= targetYear; yr++){
@@ -2803,12 +2897,13 @@
     }
     events.sort(function(a,b){
       if(a.date !== b.date) return a.date < b.date ? -1 : 1;
-      var ord = { collect:0, pay:1, settle:2 };
+      var ord = { collect:0, deduct:1, pay:2, settle:3 };
       return ord[a.type] - ord[b.type];
     });
     var pool = 0, cumPaid = 0, cumMoved = 0;
     events.forEach(function(ev){
       if(ev.type === 'collect') pool += ev.amount;
+      else if(ev.type === 'deduct') pool -= ev.amount;
       else if(ev.type === 'pay'){ pool -= ev.amount; cumPaid += ev.amount; }
       else if(ev.type === 'settle'){
         var closedPart = vatSumCollectedUpTo(events, vatQuarterEndForSettle(ev.date)) - cumPaid - cumMoved;
@@ -3771,26 +3866,42 @@
         eBody.appendChild(tr);
       });
 
-      // Rolling VAT settlement (logic preserved intact)
+      // Rolling VAT settlement (includes VAT deductions from materials & invoice expenses)
       var minYear = yrNum;
       state.payments.forEach(function(p){ var y = Number((p.date||'').slice(0,4)); if(y && y < minYear) minYear = y; });
       state.expenses.forEach(function(e){ var y = Number((e.date||'').slice(0,4)); if(y && y < minYear) minYear = y; });
+      state.materials.forEach(function(m){ var y = Number((m.date||'').slice(0,4)); if(y && y < minYear) minYear = y; });
 
       var events = [];
+      var allVatDeductedToYear = 0;
       state.payments.forEach(function(p){
         var d = p.date||'', y = Number(d.slice(0,4));
         if(y && y <= yrNum){ var v = calcPayment(p).vat; if(v > 0) events.push({ date:d, type:'collect', amount:v }); }
       });
       state.expenses.forEach(function(e){
         var d = e.date||'', y = Number(d.slice(0,4));
-        if(isVatPaymentCategory(e.category) && y && y <= yrNum) events.push({ date:d, type:'pay', amount:Number(e.amount)||0 });
+        if(!y || y > yrNum) return;
+        if(isVatPaymentCategory(e.category)){
+          events.push({ date:d, type:'pay', amount:Number(e.amount)||0 });
+        } else if(isExpenseVatDeductible(e)){
+          var dv = vatFromGross24(e.amount);
+          if(Math.abs(dv) > 0.001){ events.push({ date:d, type:'deduct', amount:dv }); allVatDeductedToYear += dv; }
+        }
+      });
+      state.materials.forEach(function(m){
+        var d = m.date||'', y = Number(d.slice(0,4));
+        if(!y || y > yrNum) return;
+        if(isMaterialVatDeductible(m)){
+          var dv = vatFromGross24(m.cost);
+          if(Math.abs(dv) > 0.001){ events.push({ date:d, type:'deduct', amount:dv }); allVatDeductedToYear += dv; }
+        }
       });
       for(var yr = minYear; yr <= yrNum; yr++){
         getVatSettlementDates(yr).forEach(function(cp){ events.push({ date:cp, type:'settle', amount:0 }); });
       }
       events.sort(function(a,b){
         if(a.date !== b.date) return a.date < b.date ? -1 : 1;
-        var ord = { collect:0, pay:1, settle:2 };
+        var ord = { collect:0, deduct:1, pay:2, settle:3 };
         return ord[a.type] - ord[b.type];
       });
 
@@ -3804,6 +3915,7 @@
         if(!capturedPrev && evYear >= selectedYear){ prevYearEndPool = rollingVatPool; capturedPrev = true; }
         if(!capturedMonth && ev.date > monthEndDate){ vatPoolAtMonthEnd = rollingVatPool; capturedMonth = true; }
         if(ev.type === 'collect') rollingVatPool += ev.amount;
+        else if(ev.type === 'deduct') rollingVatPool -= ev.amount;
         else if(ev.type === 'pay'){ rollingVatPool -= ev.amount; cumPaidVatLedger += ev.amount; }
         else if(ev.type === 'settle' && rollingVatPool > 0 && (vatSumCollectedUpTo(events, vatQuarterEndForSettle(ev.date)) - cumPaidVatLedger - totalMovedAllYears) > 0.005){
           var moved = Math.min(rollingVatPool, vatSumCollectedUpTo(events, vatQuarterEndForSettle(ev.date)) - cumPaidVatLedger - totalMovedAllYears);
@@ -3859,7 +3971,7 @@
       var isSettlementMonth = settlementDates.some(function(d){ return d.slice(0,7) === selectedMonth; });
       // v17.4: πάντα κυλιόμενο υπόλοιπο έως το τέλος του μήνα (περιλαμβάνει μεταφορά από προηγούμενο έτος)
       var vatDisplayMonth = Math.max(0, vatPoolAtMonthEnd);
-      var vatCarryNet = Math.max(0, allVatCollectedToYear - vatPaidCarry - totalMovedAllYears);
+      var vatCarryNet = Math.max(0, allVatCollectedToYear - allVatDeductedToYear - vatPaidCarry - totalMovedAllYears);
 
       // Helper totals
       var helperMonth=0, helperYear=0;
@@ -4145,6 +4257,7 @@
       renderAnnualDonuts(selectedYear);
       renderByProject(selectedYear);
       renderYearComparison(selectedYear, selectedMonth, withMat);
+      renderVatTab(selectedYear, selectedMonth);
       renderCombinedFinances(selectedYear, withMat, {
         incYear: incYear,
         outYear: outYear,
@@ -4570,6 +4683,10 @@
         if(targetExpCat && Array.from(selExp.options).some(function(o){ return o.value === targetExpCat; })) selExp.value = targetExpCat;
       }
       document.getElementById('expNote').value = draft.note || '';
+      var ehvQ = document.getElementById('expHasVat');
+      if(ehvQ){
+        ehvQ.checked = (draft.hasVat === true) ? true : (draft.hasVat === false ? false : isDefaultVatExpenseCategory(selExp ? selExp.value : ''));
+      }
       if(typeof window.__updateExpenseFixedHint === 'function') window.__updateExpenseFixedHint();
       showTab('expenses');
       document.getElementById('expenseForm').scrollIntoView({ behavior:'smooth', block:'center' });
@@ -4622,24 +4739,35 @@
     document.querySelectorAll('#quickCatButtons .qcat-btn').forEach(function(btn){
       btn.classList.toggle('active', btn === b);
     });
+    var qvWrap = document.getElementById('qHasVatWrap');
+    var qvCb = document.getElementById('qHasVat');
+    if(qvWrap){
+      var showVatOpt = (cat === 'expense' || cat === 'material');
+      qvWrap.style.display = showVatOpt ? 'flex' : 'none';
+      if(qvCb) qvCb.checked = (cat === 'material');
+    }
   });
 
   // Quick form submit
   document.getElementById('quickForm').onsubmit = function(e){
     e.preventDefault();
+    var qCat = document.getElementById('qCategory').value || 'income';
+    var qvCb = document.getElementById('qHasVat');
     var qItem = {
       id: newId(),
       updatedAt: Date.now(),
       date: document.getElementById('qDate').value || todayStr,
-      category: document.getElementById('qCategory').value || 'income',
+      category: qCat,
       amount: Number(document.getElementById('qAmount').value) || 0,
       note: document.getElementById('qNote').value.trim()
     };
+    if((qCat === 'expense' || qCat === 'material') && qvCb) qItem.hasVat = !!qvCb.checked;
     qItem.dedupKey = makeRecordDedupKey('quickItems', qItem);
     state.quickItems.unshift(qItem);
     document.getElementById('qDate').value = todayStr;
     document.getElementById('qAmount').value = '';
     document.getElementById('qNote').value = '';
+    if(qvCb) qvCb.checked = (qCat === 'material');
     save();
     flash('quickToast', '⚡ Αποθηκεύτηκε ως πρόχειρο (' + fmt(qItem.amount) + ') — εκκρεμεί οριστικοποίηση.');
   };
@@ -5604,6 +5732,121 @@
   }
 
   /* ---------------- Year-over-Year Comparison (Σύγκριση Ετών — Όλο το έτος / YTD) ---------------- */
+  function renderVatTab(selectedYear, selectedMonth){
+    var kpiEl = document.getElementById('vatTabKpis');
+    var bodyEl = document.getElementById('vatDeductBody');
+    var incEl = document.getElementById('vatIncBody');
+    var incCntEl = document.getElementById('vatIncCountLbl');
+    var qSel = document.getElementById('vatQuarterFilter');
+    var mSel = document.getElementById('vatModeFilter');
+    var sInp = document.getElementById('vatSearch');
+    if(!kpiEl || !bodyEl) return;
+
+    if(qSel && !qSel.dataset.inited){
+      var mNum = (selectedMonth && selectedMonth.length >= 7) ? Number(selectedMonth.slice(5,7)) : (todayObj.getMonth() + 1);
+      qSel.value = mNum <= 3 ? 'Q1' : (mNum <= 6 ? 'Q2' : (mNum <= 9 ? 'Q3' : 'Q4'));
+      qSel.dataset.inited = '1';
+    }
+    var qVal = qSel ? qSel.value : 'ALL';
+    var modeVal = mSel ? mSel.value : 'all';
+    var qTxt = normText(sInp ? sInp.value : '');
+
+    function inPeriod(d){
+      if(!d || d.slice(0,4) !== selectedYear) return false;
+      if(qVal === 'ALL') return true;
+      var m = Number(d.slice(5,7)) || 0;
+      if(qVal === 'Q1') return m >= 1 && m <= 3;
+      if(qVal === 'Q2') return m >= 4 && m <= 6;
+      if(qVal === 'Q3') return m >= 7 && m <= 9;
+      return m >= 10 && m <= 12;
+    }
+
+    var vatIncList = [];
+    var totalVatIn = 0;
+    (state.payments||[]).forEach(function(p){
+      if(!inPeriod(p.date)) return;
+      var v = calcPayment(p).vat;
+      if(v > 0){
+        totalVatIn += v;
+        vatIncList.push({ date: p.date, label: getProjectDisplay(p) || p.source || '—', total: Number(p.amount)||0, vat: v });
+      }
+    });
+
+    var totalVatPaid = 0;
+    var rows = [];
+    (state.materials||[]).forEach(function(m){
+      if(!inPeriod(m.date)) return;
+      var hasV = isMaterialVatDeductible(m);
+      var amt = Number(m.cost)||0;
+      rows.push({ type: 'materials', id: m.id, date: m.date||'', origin: '📦 Υλικά', label: [m.payType, m.item, m.project].filter(Boolean).join(' · '), amount: amt, hasVat: hasV, vat: hasV ? vatFromGross24(amt) : 0 });
+    });
+    (state.expenses||[]).forEach(function(e){
+      if(!inPeriod(e.date)) return;
+      if(isVatPaymentCategory(e.category)){ totalVatPaid += Number(e.amount)||0; return; }
+      var hasV = isExpenseVatDeductible(e);
+      var amt = Number(e.amount)||0;
+      rows.push({ type: 'expenses', id: e.id, date: e.date||'', origin: '🧾 Έξοδο', label: [e.category, e.project, e.note].filter(Boolean).join(' · '), amount: amt, hasVat: hasV, vat: hasV ? vatFromGross24(amt) : 0 });
+    });
+
+    var totalVatOut = rows.reduce(function(s,r){ return s + r.vat; }, 0);
+    var netVatDue = totalVatIn - totalVatOut;
+    var remAfterPaid = netVatDue - totalVatPaid;
+
+    kpiEl.innerHTML =
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">ΦΠΑ Εσόδων (+)</div><div class="kpi warn" style="font-size:19px">'+fmt(totalVatIn)+'</div><div class="sub">'+vatIncList.length+' τιμολόγια</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">ΦΠΑ Εξόδων &amp; Υλικών (−)</div><div class="kpi ok" style="font-size:19px">−'+fmt(totalVatOut)+'</div><div class="sub">'+rows.filter(function(r){ return r.hasVat; }).length+' από '+rows.length+' εγγραφές</div></div>'+
+      '<div class="card" style="background:rgba(56,189,248,0.10);border-color:rgba(56,189,248,0.45)"><div class="sub">Καθαρό ΦΠΑ Εφορίας</div><div class="kpi '+(netVatDue>0?'warn':'ok')+'" style="font-size:20px">'+fmt(netVatDue)+'</div><div class="sub">'+(netVatDue<0?'Πιστωτικό υπόλοιπο ΦΠΑ':'ΦΠΑ Εσόδων − ΦΠΑ Εξόδων/Υλικών')+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Πληρωμές ΦΠΑ / Υπόλοιπο</div><div class="kpi '+(remAfterPaid>0.01?'warn':'ok')+'" style="font-size:19px">'+fmt(Math.max(0,remAfterPaid))+'</div><div class="sub">Πληρώθηκαν: '+fmt(totalVatPaid)+'</div></div>';
+
+    var filtered = rows.filter(function(r){
+      if(modeVal === 'with' && !r.hasVat) return false;
+      if(modeVal === 'without' && r.hasVat) return false;
+      if(qTxt && normText(r.origin + ' ' + r.label + ' ' + r.date).indexOf(qTxt) === -1) return false;
+      return true;
+    }).sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+
+    bodyEl.innerHTML = filtered.length ? filtered.map(function(r){
+      return '<tr style="'+(r.hasVat?'background:rgba(34,197,94,0.06)':'opacity:0.78')+'">'+
+        '<td style="text-align:center"><input type="checkbox" data-toggle-vat-type="'+r.type+'" data-toggle-vat-id="'+esc(r.id)+'" '+(r.hasVat?'checked':'')+' style="width:18px;height:18px;min-height:0;cursor:pointer;accent-color:#22c55e" title="Προσμέτρηση στον ΦΠΑ 24%" /></td>'+
+        '<td>'+esc(r.date)+'</td>'+
+        '<td><span class="badge">'+r.origin+'</span></td>'+
+        '<td>'+esc(r.label||'—')+'</td>'+
+        '<td class="num">'+fmt(r.amount)+'</td>'+
+        '<td class="num '+(r.hasVat?'ok':'sub')+'"><strong>'+(r.hasVat?('−'+fmt(r.vat)):'—')+'</strong></td>'+
+      '</tr>';
+    }).join('') : '<tr><td colspan="6" class="sub" style="text-align:center;padding:12px">Δεν βρέθηκαν εγγραφές για αυτή την περίοδο.</td></tr>';
+
+    if(incCntEl) incCntEl.textContent = String(vatIncList.length);
+    if(incEl){
+      vatIncList.sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+      incEl.innerHTML = vatIncList.length ? vatIncList.map(function(p){
+        return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.label)+'</td><td class="num">'+fmt(p.total)+'</td><td class="num warn"><strong>+'+fmt(p.vat)+'</strong></td></tr>';
+      }).join('') : '<tr><td colspan="4" class="sub" style="text-align:center">Δεν υπάρχουν έσοδα με ΦΠΑ σε αυτή την περίοδο.</td></tr>';
+    }
+  }
+
+  ['vatQuarterFilter','vatModeFilter','vatSearch'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el){ el.addEventListener('change', function(){ render(); }); el.addEventListener('input', function(){ render(); }); }
+  });
+  var vatBodyListen = document.getElementById('vatDeductBody');
+  if(vatBodyListen){
+    vatBodyListen.addEventListener('change', function(ev){
+      var cb = ev.target.closest('[data-toggle-vat-id]');
+      if(!cb) return;
+      var t = cb.getAttribute('data-toggle-vat-type');
+      var id = cb.getAttribute('data-toggle-vat-id');
+      var arr = state[t];
+      if(!Array.isArray(arr)) return;
+      var rec = arr.find(function(x){ return String(x.id) === String(id); });
+      if(!rec) return;
+      rec.hasVat = !!cb.checked;
+      rec.updatedAt = Date.now();
+      save();
+      flash('vatTabToast', cb.checked ? '✓ Προστέθηκε στον ΦΠΑ 24% (εκπίπτει).' : 'Αφαιρέθηκε από τον ΦΠΑ.');
+    });
+  }
+
   var MONTH_LABELS = ['Ιαν','Φεβ','Μαρ','Απρ','Μαΐ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
 
   function computeYearMonthlyMetrics(yearStr, withMat){
@@ -5861,9 +6104,14 @@
   window.__refreshCombinedFromPersonal = function(){ render(); };
 
   var expCatSelEl = document.getElementById('expenseCategorySelect');
-  if(expCatSelEl) expCatSelEl.addEventListener('change', function(){ if(typeof window.__updateExpenseFixedHint === 'function') window.__updateExpenseFixedHint(); });
+  if(expCatSelEl) expCatSelEl.addEventListener('change', function(){
+    if(typeof window.__updateExpenseFixedHint === 'function') window.__updateExpenseFixedHint();
+    var ehv = document.getElementById('expHasVat');
+    if(ehv && editing.expenses == null) ehv.checked = isDefaultVatExpenseCategory(expCatSelEl.value);
+  });
   document.getElementById('expenseForm').onsubmit = function(e){
     e.preventDefault();
+    var ehvSub = document.getElementById('expHasVat');
     var data = {
       date: document.getElementById('expDate').value || todayStr,
       category: document.getElementById('expenseCategorySelect').value,
@@ -5871,6 +6119,7 @@
       amount: Number(document.getElementById('expAmount').value)||0,
       forPeriod: document.getElementById('expForPeriod').value.trim(),
       note: document.getElementById('expNote').value.trim(),
+      hasVat: ehvSub ? !!ehvSub.checked : false,
       updatedAt: Date.now()
     };
     if(editing.expenses != null){
@@ -5939,6 +6188,7 @@
 
   document.getElementById('materialForm').onsubmit = function(e){
     e.preventDefault();
+    var mhvSub = document.getElementById('matHasVat');
     var data = {
       date: document.getElementById('matDate').value || todayStr,
       payType: document.getElementById('matPayType').value,
@@ -5948,6 +6198,7 @@
       invoiceRef: document.getElementById('matRef').value.trim(),
       cost: Number(document.getElementById('matCost').value)||0,
       fileUrl: safeUrl(document.getElementById('matUrl').value),
+      hasVat: mhvSub ? !!mhvSub.checked : true,
       updatedAt: Date.now()
     };
     if(editing.materials != null){

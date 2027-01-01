@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tn-cashflow-v31';
+const CACHE_NAME = 'tn-cashflow-v32';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
