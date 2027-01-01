@@ -254,7 +254,8 @@
       .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
       #cashBalanceBox .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
       .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-      .card{background:#f9fafb !important;border:1px solid #d1d5db !important;border-radius:6px;padding:8px 10px;box-shadow:none !important;break-inside:avoid;page-break-inside:avoid}
+      .card{background:#f9fafb !important;border:1px solid #d1d5db !important;border-radius:6px;padding:8px 10px;box-shadow:none !important;break-inside:auto;page-break-inside:auto}
+  .card h2,.card h3,.sec-block h3{break-after:avoid;page-break-after:avoid}
       .card.goal-met{background:#f0fdf4 !important;border-color:#22c55e !important}
       .card h2,.card h3{font-size:12px;margin:0 0 6px;color:#111827}
       .kpi{font-size:14px !important;color:#c2410c}
@@ -274,7 +275,7 @@
       th,td{padding:4px 5px;border-bottom:1px solid #e5e7eb}
       th{color:#1f2937;background:#ffedd5 !important}
       tr.total-row td{background:#f3f4f6 !important;border-top:1.5px solid #9ca3af}
-      .sec-block{background:#fff !important;border:1px solid #d1d5db !important;padding:6px 8px;margin-top:6px;break-inside:avoid;page-break-inside:avoid}
+      .sec-block{background:#fff !important;border:1px solid #d1d5db !important;padding:6px 8px;margin-top:6px;break-inside:auto;page-break-inside:auto}
       .sec-head{margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid #d1d5db}
       .sec-head h3{font-size:11px;color:#111827}
       .sec-tag{background:#f3f4f6 !important;border-color:#d1d5db !important;color:#374151 !important;font-size:9px}
@@ -324,7 +325,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.6 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.7 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -1191,7 +1192,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.6',
+    version: 'v17.7',
     updated: '01/01/2027',
     buildDate: '2027-01-01',
     storageKey: 'tn_cashflow_v13',
@@ -4745,19 +4746,24 @@
     state.expenses.forEach(function(e){ if(!isVatPaymentCategory(e.category)) addIfUnpaid(e.project, e.date); });
 
     // Also include active open projects from Ημερολόγιο Έργου (including previous years & projects WITHOUT budget) without duplicating VB entries
+    // AND exclude any project that was moved to Αρχείο (completed/archived) in Ημερολόγιο!
     try {
       var imRawOp = localStorage.getItem('imerologio_ergou_state_v1');
       if(imRawOp){
         var imOp = JSON.parse(imRawOp);
         (imOp && Array.isArray(imOp.projects) ? imOp.projects : []).forEach(function(pr){
           if(!pr || !pr.name) return;
-          var st = String(pr.status || '').toLowerCase();
-          if(st === 'completed' || st === 'closed' || st === 'archived' || pr.archived) return;
           var trimmed = String(pr.name).trim();
           if(!trimmed) return;
+          var st = String(pr.status || '').toLowerCase();
+          var isArch = (st === 'completed' || st === 'closed' || st === 'archived' || Boolean(pr.archived));
+          var existingK = findExistingKey(trimmed, pr.client || pr.employer || '');
+          if(isArch){
+            if(existingK && map[existingK]) delete map[existingK];
+            return;
+          }
           var imBudget = Number(pr.budget || pr.agreedBudget || pr.totalBudget || 0);
           var imStart = String(pr.startDate || pr.createdAt || '').slice(0,10);
-          var existingK = findExistingKey(trimmed, pr.client || '');
           if(existingK){
             if(map[existingK]){
               if(imBudget > 0 && !(map[existingK].quote > 0)) map[existingK].quote = imBudget;
@@ -5598,6 +5604,8 @@
   }
 
   /* ---------------- Year-over-Year Comparison (Σύγκριση Ετών — Όλο το έτος / YTD) ---------------- */
+  var MONTH_LABELS = ['Ιαν','Φεβ','Μαρ','Απρ','Μαΐ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
+
   function computeYearMonthlyMetrics(yearStr, withMat){
     var mInc = [], mOut = [], mExp = [], mHelp = [], mMat = [], mPers = [], mHeld = [];
     for(var i=0;i<12;i++){ mInc[i]=0; mOut[i]=0; mExp[i]=0; mHelp[i]=0; mMat[i]=0; mPers[i]=0; mHeld[i]=0; }
