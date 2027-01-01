@@ -324,7 +324,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.5 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.6 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -1191,7 +1191,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.5',
+    version: 'v17.6',
     updated: '01/01/2027',
     buildDate: '2027-01-01',
     storageKey: 'tn_cashflow_v13',
@@ -4685,23 +4685,66 @@
       }
     });
 
+    // Accent- & dash-insensitive matcher so materials, expenses & Imerologio projects NEVER duplicate existing VB open/closed projects
+    function stripProjKey(s){
+      return String(s||'').trim().toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[—–\-_/.,()]+/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+    }
+    var strippedToPayKey = {};
+    Object.keys(paysByKey).forEach(function(k){
+      var sk = stripProjKey(k);
+      if(sk) strippedToPayKey[sk] = k;
+      paysByKey[k].forEach(function(p){
+        var sp = stripProjKey(p.project);
+        if(sp && sp.length >= 3 && !strippedToPayKey[sp]) strippedToPayKey[sp] = k;
+        var sc = stripProjKey((p.client||'') + ' ' + (p.project||''));
+        if(sc && !strippedToPayKey[sc]) strippedToPayKey[sc] = k;
+      });
+    });
+    function findExistingKey(rawName, rawClient){
+      var kExact = normText(rawName);
+      if(paysByKey[kExact] || map[kExact]) return kExact;
+      var candidates = [stripProjKey(rawName)];
+      if(rawClient) candidates.push(stripProjKey(rawClient + ' ' + rawName));
+      for(var ci = 0; ci < candidates.length; ci++){
+        var c = candidates[ci];
+        if(!c) continue;
+        if(strippedToPayKey[c]) return strippedToPayKey[c];
+        var mapKeys = Object.keys(map);
+        for(var mi = 0; mi < mapKeys.length; mi++){
+          var mk = mapKeys[mi], msk = stripProjKey(mk);
+          if(msk === c || (c.length >= 4 && msk.length >= 4 && (msk.indexOf(c) !== -1 || c.indexOf(msk) !== -1))) return mk;
+        }
+        var payKeys = Object.keys(paysByKey);
+        for(var pi = 0; pi < payKeys.length; pi++){
+          var pk = payKeys[pi], psk = stripProjKey(pk);
+          if(psk === c || (c.length >= 4 && psk.length >= 4 && (psk.indexOf(c) !== -1 || c.indexOf(psk) !== -1))) return pk;
+        }
+      }
+      return '';
+    }
+
     // Also include named projects present in materials or non-VAT expenses that have ZERO non-info payments yet
     function addIfUnpaid(rawProj, d){
       var trimmed = String(rawProj||'').trim();
       if(!trimmed) return;
-      var k = normText(trimmed);
-      if(paysByKey[k]) return;
+      var existingK = findExistingKey(trimmed, '');
       var ds = String(d||'').slice(0,10);
-      if(!map[k]){
-        map[k] = { key: k, name: trimmed, quote: 0, paid: 0, cashPaid: 0, withholding: 0, payments: [], allPayments: [], startDate: ds, reason: 'no_payment' };
-      } else if(ds && (!map[k].startDate || ds < map[k].startDate)){
-        map[k].startDate = ds;
+      if(existingK){
+        if(map[existingK] && ds && (!map[existingK].startDate || ds < map[existingK].startDate)){
+          map[existingK].startDate = ds;
+        }
+        return;
       }
+      var k = normText(trimmed);
+      map[k] = { key: k, name: trimmed, quote: 0, paid: 0, cashPaid: 0, withholding: 0, payments: [], allPayments: [], startDate: ds, reason: 'no_payment' };
     }
     state.materials.forEach(function(m){ addIfUnpaid(m.project, m.date); });
     state.expenses.forEach(function(e){ if(!isVatPaymentCategory(e.category)) addIfUnpaid(e.project, e.date); });
 
-    // Also include active open projects from Ημερολόγιο Έργου (including previous years) if not already closed in VB
+    // Also include active open projects from Ημερολόγιο Έργου (including previous years & projects WITHOUT budget) without duplicating VB entries
     try {
       var imRawOp = localStorage.getItem('imerologio_ergou_state_v1');
       if(imRawOp){
@@ -4712,15 +4755,18 @@
           if(st === 'completed' || st === 'closed' || st === 'archived' || pr.archived) return;
           var trimmed = String(pr.name).trim();
           if(!trimmed) return;
-          var k = normText(trimmed);
           var imBudget = Number(pr.budget || pr.agreedBudget || pr.totalBudget || 0);
           var imStart = String(pr.startDate || pr.createdAt || '').slice(0,10);
-          if(map[k]){
-            if(imBudget > 0 && !(map[k].quote > 0)) map[k].quote = imBudget;
-            if(imStart && (!map[k].startDate || imStart < map[k].startDate)) map[k].startDate = imStart;
-          } else if(!paysByKey[k]){
-            map[k] = { key: k, name: trimmed, quote: imBudget > 0 ? imBudget : 0, paid: 0, cashPaid: 0, withholding: 0, payments: [], allPayments: [], startDate: imStart, reason: 'imerologio_open' };
+          var existingK = findExistingKey(trimmed, pr.client || '');
+          if(existingK){
+            if(map[existingK]){
+              if(imBudget > 0 && !(map[existingK].quote > 0)) map[existingK].quote = imBudget;
+              if(imStart && (!map[existingK].startDate || imStart < map[existingK].startDate)) map[existingK].startDate = imStart;
+            }
+            return;
           }
+          var k = normText(trimmed);
+          map[k] = { key: k, name: trimmed, quote: imBudget > 0 ? imBudget : 0, paid: 0, cashPaid: 0, withholding: 0, payments: [], allPayments: [], startDate: imStart, reason: 'imerologio_open' };
         });
       }
     } catch(_eOp){}
