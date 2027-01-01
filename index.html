@@ -324,7 +324,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.4 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.5 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -607,9 +607,11 @@
       <input type="search" id="openProjSearch" placeholder="Αναζήτηση ανοιχτού έργου..." />
       <select id="openProjFilter">
         <option value="all">Όλα τα ανοιχτά</option>
+        <option value="prev_years">Από προηγούμενα έτη</option>
         <option value="with_quote">Με ορισμένο υπόλοιπο</option>
         <option value="no_quote">Χωρίς προσφορά / χωρίς πληρωμή</option>
       </select>
+      <button type="button" class="mini" id="pullPrevOpenProjBtn" title="Φέρνει ανοιχτά έργα από το Ημερολόγιο Έργου (και προηγουμένων ετών)">🔄 Ενημέρωση από Ημερολόγιο</button>
       <span class="filter-stats" id="openProjStats"></span>
     </div>
     <div class="toast" id="openProjToast" style="margin-top:4px"></div>
@@ -1189,12 +1191,14 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.4',
+    version: 'v17.5',
     updated: '01/01/2027',
     buildDate: '2027-01-01',
     storageKey: 'tn_cashflow_v13',
     notes: 'Έτοιμο για 2027! Σύγκριση Ετών (Όλο το έτος / YTD), νέα καρτέλα «🏦 Συνολικά Οικονομικά» (Επιχείρηση + Προσωπικό Πορτοφόλι), καρτέλα «ℹ️ Info / Οδηγός Φορμουλών», βελάκια μήνα ◀ ▶ & αμφίδρομο Sync προϋπολογισμού.',
     changelog: [
+      'v17.5: Διορθωμένο κλείσιμο ΦΠΑ τριμήνου (μεταφέρεται στο αποθεματικό μόνο το περίσσευμα του τριμήνου που έκλεισε), προσυμπλήρωση ΦΠΑ & υλικών (με ΦΠΑ άνευ προσαύξησης) από myTimologio, και αυτόματη/κατ\' επιλογήν ενημέρωση Ανοιχτών Έργων προηγούμενων ετών με νέες πληρωμές στο τρέχον έτος.',
+
       'v17.4: «ΦΠΑ τριμήνου προς πληρωμή» στη Σύνοψη δείχνει το κυλιόμενο υπόλοιπο μαζί με τη μεταφορά από το προηγούμενο έτος. «Δεσμευμένο»: αφαιρέθηκε η γραμμή «Σύνολο όλων των μηνών».',
       'Νέα καρτέλα «🏦 Συνολικά» (read-only): συνδυάζει Επιχείρηση + Προσωπικό Πορτοφόλι με Πραγματικό Cash Flow (κοινώς αποδεκτό) & έλεγχο Κουμπαράδων 35/12/53 → καθαρό αποθεματικό επόμενου έτους.',
       'Νέα καρτέλα «ℹ️ Info»: πλήρης οδηγός φόρμουλων, αποθεματικού, αλλαγής έτους 2026→2027 & κανόνων συγχρονισμού.',
@@ -1698,6 +1702,19 @@
     var y = Number(year);
     var isLeap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
     return y + '-' + (isLeap ? '02-29' : '02-28');
+  }
+  // v17.5: Στο κλείσιμο μεταφέρεται στο αποθεματικό ΜΟΝΟ το περίσσευμα του τριμήνου που έκλεισε
+  function vatQuarterEndForSettle(d){
+    var y = Number(d.slice(0,4)), m = d.slice(5,7);
+    if(m === '02') return (y - 1) + '-12-31';
+    if(m === '05') return y + '-03-31';
+    if(m === '08') return y + '-06-30';
+    return y + '-09-30';
+  }
+  function vatSumCollectedUpTo(events, d){
+    var s = 0;
+    events.forEach(function(ev){ if(ev.type === 'collect' && ev.date <= d) s += ev.amount; });
+    return s;
   }
   function getVatSettlementDates(year){
     return [
@@ -2788,11 +2805,14 @@
       var ord = { collect:0, pay:1, settle:2 };
       return ord[a.type] - ord[b.type];
     });
-    var pool = 0;
+    var pool = 0, cumPaid = 0, cumMoved = 0;
     events.forEach(function(ev){
       if(ev.type === 'collect') pool += ev.amount;
-      else if(ev.type === 'pay') pool -= ev.amount;
-      else if(ev.type === 'settle' && pool > 0) pool = 0;
+      else if(ev.type === 'pay'){ pool -= ev.amount; cumPaid += ev.amount; }
+      else if(ev.type === 'settle'){
+        var closedPart = vatSumCollectedUpTo(events, vatQuarterEndForSettle(ev.date)) - cumPaid - cumMoved;
+        if(closedPart > 0.005){ var mv = Math.min(closedPart, Math.max(0, pool)); pool -= mv; cumMoved += mv; }
+      }
     });
     return pool;
   }
@@ -3777,14 +3797,16 @@
       var vatPoolAtMonthEnd = 0, capturedMonth = false;
       var transferredToReserveYear = 0, transferredToReserveMonth = 0, totalMovedAllYears = 0;
       var movedVatByYear = {};
+      var cumPaidVatLedger = 0;
       events.forEach(function(ev){
         var evYear = ev.date.slice(0,4);
         if(!capturedPrev && evYear >= selectedYear){ prevYearEndPool = rollingVatPool; capturedPrev = true; }
         if(!capturedMonth && ev.date > monthEndDate){ vatPoolAtMonthEnd = rollingVatPool; capturedMonth = true; }
         if(ev.type === 'collect') rollingVatPool += ev.amount;
-        else if(ev.type === 'pay') rollingVatPool -= ev.amount;
-        else if(ev.type === 'settle' && rollingVatPool > 0){
-          var moved = rollingVatPool; rollingVatPool = 0; totalMovedAllYears += moved;
+        else if(ev.type === 'pay'){ rollingVatPool -= ev.amount; cumPaidVatLedger += ev.amount; }
+        else if(ev.type === 'settle' && rollingVatPool > 0 && (vatSumCollectedUpTo(events, vatQuarterEndForSettle(ev.date)) - cumPaidVatLedger - totalMovedAllYears) > 0.005){
+          var moved = Math.min(rollingVatPool, vatSumCollectedUpTo(events, vatQuarterEndForSettle(ev.date)) - cumPaidVatLedger - totalMovedAllYears);
+          rollingVatPool -= moved; totalMovedAllYears += moved;
           movedVatByYear[evYear] = (movedVatByYear[evYear] || 0) + moved;
           if(evYear === selectedYear){
             transferredToReserveYear += moved;
@@ -4436,12 +4458,16 @@
       var catBadge = detectedExpCat
         ? '<span class="badge ok" style="background:rgba(34,197,94,0.16)">🏷️ '+esc(detectedExpCat)+'</span>'
         : '';
+      var myTimMetaBadges = q.sourceApp === 'mytimologio'
+        ? (q.vat ? '<span class="badge '+(q.vat==='yes'?'info':'')+'">'+(q.vat==='yes'?'ΦΠΑ 24%':'Χωρίς ΦΠΑ')+'</span>' : '') +
+          (Number(q.knownMaterials) > 0 ? '<span class="badge">Υλικά: '+fmt(q.knownMaterials)+'</span>' : '')
+        : '';
       return '<div class="quick-draft-card"'+(dupMsg?' style="border-color:#f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,0.35)"':'')+'>'+
         '<div class="quick-draft-top">'+
           '<div class="row">'+
             '<span class="badge" style="font-weight:700">'+esc(meta.label)+'</span>'+
             '<span class="sub">'+esc(q.date||'—')+'</span>'+
-            srcBadge+catBadge+
+            srcBadge+catBadge+myTimMetaBadges+
             (dupMsg ? '<span class="badge" style="background:rgba(244,63,94,0.22);color:#fda4af;border-color:rgba(244,63,94,0.45)">⚠️ Πιθανό Διπλό</span>' : '<span class="badge warn">Απαιτεί οριστικοποίηση</span>')+
           '</div>'+
           '<div class="quick-draft-amt">'+fmt(q.amount)+'</div>'+
@@ -4507,8 +4533,17 @@
       if(draft.client && document.getElementById('payClient')) document.getElementById('payClient').value = draft.client;
       document.getElementById('payProject').value = draft.project || draft.note || '';
       if(draft.vat && document.getElementById('payVat')) document.getElementById('payVat').value = draft.vat;
+      if(document.getElementById('payMaterials')){
+        var kmVal = Number(draft.knownMaterials) || 0;
+        document.getElementById('payMaterials').value = kmVal > 0 ? kmVal.toFixed(2) : '0';
+      }
       if(draft.payKind && document.getElementById('payKind')) document.getElementById('payKind').value = draft.payKind;
-      if(draft.payMethod && document.getElementById('payMethod')) document.getElementById('payMethod').value = draft.payMethod;
+      if(draft.payMethod && document.getElementById('payMethod')){
+        var pmNormMap = { cash:'Μετρητά', bank:'Κατάθεση', transfer:'Κατάθεση', iris:'IRIS', pos:'POS', card:'POS' };
+        var pmVal = pmNormMap[String(draft.payMethod).toLowerCase()] || draft.payMethod;
+        var pmSel = document.getElementById('payMethod');
+        if(Array.from(pmSel.options).some(function(o){ return o.value === pmVal; })) pmSel.value = pmVal;
+      }
       if(draft.quoteTotal && document.getElementById('payQuote')) document.getElementById('payQuote').value = draft.quoteTotal;
       payWithholdingChecked = Boolean(draft.withholding3);
       updateWithholdingPrompt();
@@ -4666,6 +4701,31 @@
     state.materials.forEach(function(m){ addIfUnpaid(m.project, m.date); });
     state.expenses.forEach(function(e){ if(!isVatPaymentCategory(e.category)) addIfUnpaid(e.project, e.date); });
 
+    // Also include active open projects from Ημερολόγιο Έργου (including previous years) if not already closed in VB
+    try {
+      var imRawOp = localStorage.getItem('imerologio_ergou_state_v1');
+      if(imRawOp){
+        var imOp = JSON.parse(imRawOp);
+        (imOp && Array.isArray(imOp.projects) ? imOp.projects : []).forEach(function(pr){
+          if(!pr || !pr.name) return;
+          var st = String(pr.status || '').toLowerCase();
+          if(st === 'completed' || st === 'closed' || st === 'archived' || pr.archived) return;
+          var trimmed = String(pr.name).trim();
+          if(!trimmed) return;
+          var k = normText(trimmed);
+          var imBudget = Number(pr.budget || pr.agreedBudget || pr.totalBudget || 0);
+          var imStart = String(pr.startDate || pr.createdAt || '').slice(0,10);
+          if(map[k]){
+            if(imBudget > 0 && !(map[k].quote > 0)) map[k].quote = imBudget;
+            if(imStart && (!map[k].startDate || imStart < map[k].startDate)) map[k].startDate = imStart;
+          } else if(!paysByKey[k]){
+            map[k] = { key: k, name: trimmed, quote: imBudget > 0 ? imBudget : 0, paid: 0, cashPaid: 0, withholding: 0, payments: [], allPayments: [], startDate: imStart, reason: 'imerologio_open' };
+          }
+        });
+      }
+    } catch(_eOp){}
+
+    var curYrStrList = String(todayObj.getFullYear());
     return Object.keys(map).map(function(k){
       var item = map[k];
       var extras = (state.projectExtras||[]).filter(function(ex){
@@ -4677,6 +4737,9 @@
       item.extrasTotal = extras.reduce(function(s,ex){ return s + (Number(ex.amount)||0); }, 0);
       item.totalAgreed = item.quote > 0 ? (item.quote + item.extrasTotal) : 0;
       item.remaining = item.totalAgreed > 0 ? Math.max(0, item.totalAgreed - item.paid) : 0;
+      item.prevYearPaid = item.payments.reduce(function(s,p){ return s + ((p.date||'').slice(0,4) < curYrStrList ? (Number(p.amount)||0) : 0); }, 0);
+      item.currYearPaid = item.payments.reduce(function(s,p){ return s + ((p.date||'').slice(0,4) === curYrStrList ? (Number(p.amount)||0) : 0); }, 0);
+      item.isPrevYear = !!(item.startDate && item.startDate.slice(0,4) < curYrStrList);
       return item;
     }).sort(function(a,b){
       if(b.remaining !== a.remaining) return b.remaining - a.remaining;
@@ -4694,6 +4757,7 @@
     var q = normText((document.getElementById('openProjSearch')||{}).value || '');
     var filt = (document.getElementById('openProjFilter')||{}).value || 'all';
     var rows = allOpen.filter(function(r){
+      if(filt === 'prev_years' && !r.isPrevYear) return false;
       if(filt === 'with_quote' && !(r.quote > 0)) return false;
       if(filt === 'no_quote' && r.quote > 0) return false;
       if(q && normText(r.name).indexOf(q) === -1) return false;
@@ -4701,13 +4765,14 @@
     });
 
     var withQuoteCount = allOpen.filter(function(r){ return r.quote > 0; }).length;
-    var noQuoteCount = allOpen.length - withQuoteCount;
+    var prevYrCount = allOpen.filter(function(r){ return r.isPrevYear; }).length;
     var totalRem = allOpen.reduce(function(s,r){ return s + r.remaining; }, 0);
+    var curYrLabel = String(todayObj.getFullYear());
 
     kpiBox.innerHTML =
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Ανοιχτά Έργα</div><div class="kpi info" style="font-size:19px">'+allOpen.length+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Μεταφορά από προηγ. έτη</div><div class="kpi" style="font-size:19px;color:var(--warn)">'+prevYrCount+'</div><div class="sub">Νέες πληρωμές → '+curYrLabel+'</div></div>'+
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Με ορισμένη προσφορά</div><div class="kpi" style="font-size:19px;color:var(--accent)">'+withQuoteCount+'</div></div>'+
-      '<div class="card" style="background:var(--panel-2)"><div class="sub">Χωρίς προσφορά / πληρωμή</div><div class="kpi" style="font-size:19px;color:var(--muted)">'+noQuoteCount+'</div></div>'+
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Σύνολο Υπολοίπων</div><div class="kpi" style="font-size:19px;color:var(--warn)">'+fmt(totalRem)+'</div></div>';
 
     if(statsEl) statsEl.textContent = rows.length + ' από ' + allOpen.length + ' ανοιχτά έργα';
@@ -4720,11 +4785,16 @@
     container.innerHTML = rows.map(function(r){
       var hasQuote = r.quote > 0;
       var pct = (hasQuote && r.totalAgreed > 0) ? Math.min(100, (r.paid / r.totalAgreed) * 100) : 0;
-      var badgeHtml = r.reason === 'no_payment'
-        ? '<span class="badge">Χωρίς πληρωμή ακόμα</span>'
-        : (hasQuote ? '<span class="badge warn">Σε εξέλιξη</span>' : '<span class="badge">Έναντι · χωρίς προσφορά</span>');
+      var badgeHtml = r.reason === 'imerologio_open'
+        ? '<span class="badge info">Από Ημερολόγιο · χωρίς πληρωμή</span>'
+        : (r.reason === 'no_payment'
+          ? '<span class="badge">Χωρίς πληρωμή ακόμα</span>'
+          : (hasQuote ? '<span class="badge warn">Σε εξέλιξη</span>' : '<span class="badge">Έναντι · χωρίς προσφορά</span>'));
 
-      var whSubOpen = r.withholding > 0 ? '<div class="sub">εισπρ. καθαρά '+fmt(r.cashPaid)+' · −3%: '+fmt(r.withholding)+'</div>' : '';
+      var yrSplitSub = r.isPrevYear && r.paid > 0
+        ? '<div class="sub">προηγ. έτη: '+fmt(r.prevYearPaid)+' · '+curYrLabel+': '+fmt(r.currYearPaid)+'</div>'
+        : '';
+      var whSubOpen = (r.withholding > 0 ? '<div class="sub">εισπρ. καθαρά '+fmt(r.cashPaid)+' · −3%: '+fmt(r.withholding)+'</div>' : '') + yrSplitSub;
       var remPct = Math.max(0, 100 - pct);
       var kpisHtml = hasQuote
         ? '<div class="open-proj-kpis">'+
@@ -4786,7 +4856,7 @@
       }
       var isPrevYrStart = !!(r.startDate && r.startDate.slice(0,4) < curYrStr);
       var prevBadge = fmtStartDate
-        ? '<span class="badge '+(isPrevYrStart?'warn':'info')+'" title="Ημερομηνία έναρξης έργου">Έναρξη: '+esc(fmtStartDate)+'</span>'
+        ? '<span class="badge '+(isPrevYrStart?'warn':'info')+'" title="Ημερομηνία έναρξης έργου">'+(isPrevYrStart?'📅 Μεταφορά από '+esc(r.startDate.slice(0,4))+' · ':'')+'Έναρξη: '+esc(fmtStartDate)+'</span>'
         : '';
       return '<div class="open-proj-card'+(hasQuote?'':' no-quote')+'">'+
         '<div class="open-proj-head">'+
@@ -5041,6 +5111,7 @@
     if(payOpenBtn){
       var pN = payOpenBtn.getAttribute('data-pay-open-project');
       showTab('payments');
+      document.getElementById('payDate').value = todayStr;
       document.getElementById('payProject').value = pN;
       document.getElementById('payKind').value = 'advance';
       updatePayProjectHelper({ forceFill: true });
@@ -5315,6 +5386,15 @@
     el.addEventListener('input', function(){ render(); });
     el.addEventListener('change', function(){ render(); });
   });
+  var pullPrevBtn = document.getElementById('pullPrevOpenProjBtn');
+  if(pullPrevBtn){
+    pullPrevBtn.addEventListener('click', function(){
+      renderOpenProjects();
+      var allOp = getOpenProjectsList();
+      var prevCnt = allOp.filter(function(r){ return r.isPrevYear; }).length;
+      flash('openProjToast', 'Ενημερώθηκαν τα ανοιχτά έργα (' + allOp.length + ' σύνολο · ' + prevCnt + ' από προηγούμενα έτη). Οι νέες πληρωμές καταχωρούνται στο ' + todayObj.getFullYear() + '.');
+    });
+  }
 
   // Forms (Add & Edit)
   document.getElementById('paymentForm').onsubmit = function(e){
