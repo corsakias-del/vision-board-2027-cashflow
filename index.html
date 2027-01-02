@@ -325,7 +325,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.10 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.11 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -1123,6 +1123,14 @@
       <div id="combinedBucketCallout" style="margin-top:10px"></div>
     </div>
 
+    <!-- BLOCK 2B: ΘΕΩΡΗΤΙΚΟΣ ΔΙΑΧΩΡΙΣΜΟΣ ΚΟΙΝΟΥ ΤΑΜΕΙΟΥ -->
+    <div class="card" style="border-color:rgba(168,85,247,0.38)">
+      <h3 style="margin:0 0 4px">📐 Επιθυμητός Διαχωρισμός Κοινού Ταμείου (Θεωρητική Αναφορά)</h3>
+      <div class="sub" style="margin-bottom:10px">Ακόμα κι αν στην πράξη τα χρήματα είναι σε ένα κοινό ταμείο (τράπεζα + μετρητά), εδώ φαίνεται πώς ιδανικά πρέπει να «χωρίζονται» σε Εφορία, Προκαταβολές, Κεφάλαιο Επιχείρησης &amp; Ελεύθερο Προσωπικό.</div>
+      <div class="grid" id="combinedSplitKpis"></div>
+      <div id="combinedSplitHint" style="margin-top:8px"></div>
+    </div>
+
     <!-- BLOCK 3: ΜΗΝΙΑΙΑ ΕΙΚΟΝΑ ΕΠΙΧΕΙΡΗΣΗΣ vs ΠΡΟΣΩΠΙΚΩΝ ΕΞΟΔΩΝ -->
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
@@ -1155,6 +1163,17 @@
       <div class="sub">Συγκεντρωμένη τεκμηρίωση των υπολογισμών, κανόνων και συγχρονισμών της ΝΤ Web Suite. Εμπλουτίζεται κάθε φορά που συζητάμε και οριστικοποιούμε κάτι νέο.</div>
     </div>
 
+    <div class="card" id="aboutAppCard" style="border-color:rgba(56,189,248,0.35);background:var(--panel-2)">
+      <h3 style="margin:0 0 8px;font-size:15px">📱 Πληροφορίες Εφαρμογής</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;font-size:13px;line-height:1.55">
+        <div><span class="sub">Εφαρμογή:</span> <strong>ΝΤ // Έλεγχος Ταμείου &amp; Έργων (Vision Board)</strong></div>
+        <div><span class="sub">Έκδοση:</span> <strong id="aboutVerTxt">v17.11</strong> · <span id="aboutDateTxt">02/01/2027</span></div>
+        <div><span class="sub">Ανάπτυξη:</span> <strong>TN Apps</strong></div>
+        <div><span class="sub">Υπεύθυνος Δημιουργίας:</span> <strong>Τομπούδης Νεκτάριος</strong></div>
+      </div>
+      <div class="sub" style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-weight:600">© 2027 TN Apps</div>
+    </div>
+
     <div class="card" style="display:grid;gap:10px">
       <details open style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel-2)">
         <summary style="cursor:pointer;font-weight:800;font-size:14.5px;color:#38bdf8">1. Πώς δουλεύουν οι Φόρμουλες: Κουμπαράδες (35/12/53) vs Πραγματικό Cash Flow</summary>
@@ -1179,11 +1198,9 @@
             <div class="sub" style="margin-top:4px">💵 <strong>Τι σημαίνει «Καθαρό Αποθεματικό»:</strong> Είναι το πραγματικό διαθέσιμο κεφάλαιο που υπάρχει <strong>αυτή τη στιγμή σε μετρητά και τράπεζα</strong> (Επιχείρηση + Προσωπικό), αφού βγάλεις στην άκρη τον εκκρεμή ΦΠΑ.</div>
           </div>
           <div style="border-top:1px solid var(--line);padding-top:8px">
-            <strong>Γ) Πώς βγαίνει το «Συνδυαστικό Αποθεματικό Κουμπαράδων» (στην καρτέλα 🏦 Συνολικά):</strong><br>
-            <code>1. Διαθέσιμο Σπιτιού = Ετήσιο Προσωπικό Όφελος (από δουλειά) + Προσωπικά Έσοδα (Πορτοφόλι)</code><br>
-            <code>2. Υπόλοιπο Σπιτιού = Διαθέσιμο Σπιτιού − Πραγματικά Προσωπικά Έξοδα (Πορτοφόλι)</code><br>
-            <code>3. Συνδυαστικό Αποθεματικό Κουμπαράδων = Σωρευτικό Αποθεματικό Επιχείρησης + Υπόλοιπο Σπιτιού</code>
-            <div class="sub" style="margin-top:4px">Αν τα έξοδα του σπιτιού είναι λιγότερα από το Διαθέσιμο Σπιτιού, το περίσσευμα <strong>προστίθεται</strong> στο Αποθεματικό Επιχείρησης. Αν το ξεπερνούν, η υπέρβαση <strong>αφαιρείται</strong> από αυτό.</div>
+            <strong>Γ) Έλεγχος Κουμπαράδων &amp; Επιθυμητός Διαχωρισμός Κοινού Ταμείου (Επιλογή 2):</strong><br>
+            <code>Κάλυψη Σπιτιού Έτους = Ετήσιο Προσωπικό Όφελος (από δουλειά) + Προσωπικά Έσοδα − Προσωπικά Έξοδα</code>
+            <div class="sub" style="margin-top:4px">Το <strong>Αποθεματικό Επιχείρησης</strong> μένει <strong>ανέγγιχτο</strong> (δεν αφαιρούνται προσωπικά έξοδα από αυτό). Δίπλα, η <em>Θεωρητική Αναφορά Διαχωρισμού</em> δείχνει πώς πρέπει να χωρίζεται το κοινό σου ταμείο σε 4 κουτάκια: <strong>Εκκρεμής ΦΠΑ</strong>, <strong>Δεσμευμένο (Τρόπος Β)</strong>, <strong>Αποθεματικό &amp; Κεφάλαιο Κίνησης Επιχείρησης</strong>, και <strong>Ελεύθερο Προσωπικό</strong>.</div>
           </div>
         </div>
       </details>
@@ -1251,7 +1268,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.10',
+    version: 'v17.11',
     updated: '02/01/2027',
     buildDate: '2027-01-02',
     storageKey: 'tn_cashflow_v13',
@@ -1276,8 +1293,11 @@
   function renderAppMeta(){
     var fEl = document.getElementById('appFooter');
     if(fEl){
-      fEl.innerHTML = '<span><strong>ΝΤ // Έλεγχος Ταμείου &amp; Έργων</strong> · Νεκτάριος Τομπούδης · Έκδοση <strong>'+esc(APP_INFO.version)+'</strong></span><span>Τελευταία ενημέρωση: <strong>'+esc(APP_INFO.updated)+'</strong></span>';
+      fEl.innerHTML = '<span><strong>ΝΤ // Έλεγχος Ταμείου &amp; Έργων</strong> · Έκδοση <strong>'+esc(APP_INFO.version)+'</strong> · <strong>© 2027 TN Apps</strong></span><span>Τελευταία ενημέρωση: <strong>'+esc(APP_INFO.updated)+'</strong></span>';
     }
+    var abVer = document.getElementById('aboutVerTxt'), abDt = document.getElementById('aboutDateTxt');
+    if(abVer) abVer.textContent = APP_INFO.version;
+    if(abDt) abDt.textContent = APP_INFO.updated;
     var pvEl = document.getElementById('printVersionLabel');
     if(pvEl) pvEl.textContent = 'Έκδοση ' + APP_INFO.version + ' (' + APP_INFO.updated + ')';
     var box = document.getElementById('appVersionBox');
@@ -1285,8 +1305,9 @@
       var clHtml = (Array.isArray(APP_INFO.changelog) && APP_INFO.changelog.length)
         ? '<div style="margin-top:8px"><strong style="font-size:12.5px;color:var(--accent)">✨ Τι νέο υπάρχει ('+esc(APP_INFO.version)+'):</strong><ul class="changelog-list">'+APP_INFO.changelog.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join('')+'</ul></div>'
         : '<div class="hint" style="margin-top:6px">'+esc(APP_INFO.notes)+'</div>';
-      box.innerHTML = '<h3 style="margin-bottom:6px">Πληροφορίες Έκδοσης</h3>'+
-        '<div class="sub">Έκδοση: <strong>'+esc(APP_INFO.version)+'</strong> &nbsp;·&nbsp; Τελευταία ενημέρωση: <strong>'+esc(APP_INFO.updated)+'</strong> &nbsp;·&nbsp; Αποθήκευση: <code>'+esc(APP_INFO.storageKey)+'</code></div>'+
+      box.innerHTML = '<h3 style="margin-bottom:6px">Πληροφορίες Εφαρμογής</h3>'+
+        '<div class="sub"><strong>ΝΤ // Έλεγχος Ταμείου &amp; Έργων</strong> &nbsp;·&nbsp; Έκδοση: <strong>'+esc(APP_INFO.version)+'</strong> ('+esc(APP_INFO.updated)+')</div>'+
+        '<div class="sub" style="margin-top:3px">Ανάπτυξη: <strong>TN Apps</strong> &nbsp;·&nbsp; Υπεύθυνος Δημιουργίας: <strong>Τομπούδης Νεκτάριος</strong> &nbsp;·&nbsp; <strong>© 2027 TN Apps</strong></div>'+
         clHtml;
     }
   }
@@ -4341,6 +4362,7 @@
         reserveCarry: reserveCarry,
         reserveCarryPrev: reserveCarryPrev,
         heldAll: heldAll,
+        remainingStable: Math.max(0, stableTargetTotal - stablePaidTotal),
         yrPct: yrPct
       });
 
@@ -6134,21 +6156,39 @@
       cashBdEl.innerHTML = '<div class="hint"><strong>Φόρμουλα Cash Flow:</strong> (Εισπράξεις Επιχείρησης '+fmt(ctx.incYear)+' − Εκροές '+fmt(ctx.outYear)+') + (Προσωπικά Έσοδα '+fmt(persIncYear)+' − Προσωπικά Έξοδα '+fmt(persExpYear)+')'+(deductVat ? ' − Εκκρεμής ΦΠΑ '+fmt(pendingVat) : '')+' = <strong>'+fmt(realNetSurplusYear)+'</strong>. Ξεχωριστά (εκτός ελεύθερου): Δεσμευμένο Τρόπου Β <strong>'+fmt(ctx.heldAll)+'</strong> · Εκκρεμής ΦΠΑ <strong>'+fmt(pendingVat)+'</strong>.</div>';
     }
 
-    // 2. BUCKET MODEL CHECK (35/12/53 Personal Benefit vs Real Household Expenses)
+    // 2. BUCKET MODEL CHECK — Επιλογή 2: Αποθεματικό Επιχείρησης ανέγγιχτο + καθαρός δείκτης κάλυψης σπιτιού έτους
     var householdBudgetAvail = bizPersBenefitYear + persIncYear;
     var bucketPersonalLeftover = householdBudgetAvail - persExpYear;
-    var bucketCombinedReserve = (Number(ctx.reserveCarry) || 0) + bucketPersonalLeftover;
+    var bizReserveClean = Number(ctx.reserveCarry) || 0;
 
     bktKpiEl.innerHTML =
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Ετήσιο Προσωπικό Όφελος (από δουλειά)</div><div class="kpi ok" style="font-size:18px">'+fmt(bizPersBenefitYear)+'</div><div class="sub">Δεσμευμένο έτους (Τρόπος Β): '+fmt(bizHeldYear)+'</div></div>'+
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Διαθέσιμο Σπιτιού (Όφελος + Προσ. Έσοδα)</div><div class="kpi" style="font-size:18px;color:#38bdf8">'+fmt(householdBudgetAvail)+'</div><div class="sub">Προσωπικά έσοδα: '+fmt(persIncYear)+'</div></div>'+
-      '<div class="card" style="background:var(--panel-2)"><div class="sub">Προσωπικά Έξοδα vs Διαθέσιμο</div><div class="kpi '+(bucketPersonalLeftover>=0?'ok':'bad')+'" style="font-size:18px">'+(bucketPersonalLeftover>=0?'+':'')+fmt(bucketPersonalLeftover)+'</div><div class="sub">Έξοδα σπιτιού: '+fmt(persExpYear)+'</div></div>'+
-      '<div class="card" style="background:var(--panel-2)"><div class="sub">Συνδυαστικό Αποθεματικό Κουμπαράδων → '+esc(nextYrStr)+'</div><div class="kpi '+(bucketCombinedReserve>=0?'ok':'bad')+'" style="font-size:18px">'+fmt(bucketCombinedReserve)+'</div><div class="sub">Αποθ. Επιχ. ('+fmt(ctx.reserveCarry)+') '+(bucketPersonalLeftover>=0?'+ ':'− ')+fmt(Math.abs(bucketPersonalLeftover))+'</div></div>';
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Κάλυψη Σπιτιού Έτους (Έσοδα − Έξοδα)</div><div class="kpi '+(bucketPersonalLeftover>=0?'ok':'bad')+'" style="font-size:18px">'+(bucketPersonalLeftover>=0?'+':'')+fmt(bucketPersonalLeftover)+'</div><div class="sub">Προσωπικά έξοδα: '+fmt(persExpYear)+'</div></div>'+
+      '<div class="card" style="background:var(--panel-2)"><div class="sub">Αποθεματικό Επιχείρησης (Ανέγγιχτο)</div><div class="kpi '+(bizReserveClean>=0?'ok':'bad')+'" style="font-size:18px">'+fmt(bizReserveClean)+'</div><div class="sub">Δεν αφαιρούνται προσωπικά έξοδα</div></div>';
 
     if(bktCallEl){
       bktCallEl.innerHTML = bucketPersonalLeftover >= 0
-        ? '<div class="callout"><strong>✅ Τα προσωπικά έξοδα ('+fmt(persExpYear)+') χωράνε μέσα στο Προσωπικό Όφελος της δουλειάς!</strong> Περισσεύουν επιπλέον <strong>'+fmt(bucketPersonalLeftover)+'</strong> πέρα από το Αποθεματικό Επιχείρησης ('+fmt(ctx.reserveCarry)+').</div>'
-        : '<div class="callout info"><strong>⚠️ Υπέρβαση Προσωπικού Οφέλους κατά '+fmt(Math.abs(bucketPersonalLeftover))+':</strong> τα προσωπικά έξοδα ('+fmt(persExpYear)+') ξεπέρασαν το θεωρητικό 53% + προσωπικά έσοδα ('+fmt(householdBudgetAvail)+') — το υπόλοιπο καλύπτεται από το αποθεματικό.</div>';
+        ? '<div class="callout"><strong>✅ Φέτος η δουλειά καλύπτει τα έξοδα του σπιτιού ('+fmt(persExpYear)+')!</strong> Υπάρχει ετήσιο προσωπικό πλεόνασμα <strong>+'+fmt(bucketPersonalLeftover)+'</strong>, ενώ το Αποθεματικό Επιχείρησης ('+fmt(bizReserveClean)+') μένει ανέγγιχτο.</div>'
+        : '<div class="callout info"><strong>⚠️ Φετινή διαφορά σπιτιού '+fmt(bucketPersonalLeftover)+':</strong> τα φετινά προσωπικά έξοδα ('+fmt(persExpYear)+') υπερβαίνουν το φετινό Προσωπικό Όφελος + προσωπικά έσοδα ('+fmt(householdBudgetAvail)+') — το κενό καλύπτεται από παλαιότερο προσωπικό υπόλοιπο ή κοινό ταμείο.</div>';
+    }
+
+    // 2B. ΘΕΩΡΗΤΙΚΟΣ ΔΙΑΧΩΡΙΣΜΟΣ ΚΟΙΝΟΥ ΤΑΜΕΙΟΥ (Εφορία / Δεσμευμένο / Επιχείρηση / Ελεύθερο Προσωπικό)
+    var splitKpiEl = document.getElementById('combinedSplitKpis');
+    var splitHintEl = document.getElementById('combinedSplitHint');
+    if(splitKpiEl){
+      var remFixedNeed = Math.max(0, Number(ctx.remainingStable) || 0);
+      var heldTotalAll = Math.max(0, Number(ctx.heldAll) || 0);
+      var workingCapBiz = Math.max(0, bizReserveClean) + remFixedNeed;
+      var freePersonalEst = realNextYearReserve - heldTotalAll - Math.max(0, bizReserveClean);
+      splitKpiEl.innerHTML =
+        '<div class="card" style="background:var(--panel-2)"><div class="sub">1. Εκκρεμής ΦΠΑ (Εφορία)</div><div class="kpi warn" style="font-size:18px">'+fmt(pendingVat)+'</div><div class="sub">Κρατημένο εκτός ελεύθερου</div></div>'+
+        '<div class="card" style="background:var(--panel-2)"><div class="sub">2. Δεσμευμένο (Τρόπος Β)</div><div class="kpi" style="font-size:18px;color:#f59e0b">'+fmt(heldTotalAll)+'</div><div class="sub">50% ανοιχτών προκαταβολών</div></div>'+
+        '<div class="card" style="background:var(--panel-2)"><div class="sub">3. Αποθ. &amp; Κεφάλαιο Κίνησης Επιχ.</div><div class="kpi" style="font-size:18px;color:#c084fc">'+fmt(workingCapBiz)+'</div><div class="sub">Αποθ. '+fmt(bizReserveClean)+' + υπόλ. παγίων '+fmt(remFixedNeed)+'</div></div>'+
+        '<div class="card" style="background:var(--panel-2)"><div class="sub">4. Ελεύθερο Προσωπικό (Εκτίμηση)</div><div class="kpi '+(freePersonalEst>=0?'ok':'bad')+'" style="font-size:18px">'+fmt(freePersonalEst)+'</div><div class="sub">Καθαρό ταμείο − Δεσμευμένο − Αποθ. Επιχ.</div></div>';
+      if(splitHintEl){
+        splitHintEl.innerHTML = '<div class="hint"><strong>Στόχος διαχωρισμού:</strong> Ιδανικά στον επαγγελματικό λογαριασμό μένουν τα <strong>1 + 2 + 3</strong> ('+fmt(pendingVat + heldTotalAll + workingCapBiz)+') για ΦΠΑ, προκαταβολές &amp; κεφάλαιο κίνησης, και το <strong>4</strong> ('+fmt(freePersonalEst)+') είναι ελεύθερο για προσωπική χρήση.</div>';
+      }
     }
 
     // 3. Monthly combined table (Jan-Dec)
