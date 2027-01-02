@@ -325,7 +325,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.8 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.9 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -451,8 +451,9 @@
         <div class="hint">Το 50% του προσωπικού οφέλους από <strong>έναντι / προκαταβολές</strong>. Απελευθερώνεται στην εξόφληση του έργου.</div>
       </div>
       <div class="card">
-        <div class="sub">ΦΠΑ τριμήνου προς πληρωμή (υπόλοιπο έως τέλος μήνα)</div>
+        <div class="sub" id="kpiVatTitle">ΦΠΑ τριμήνου προς πληρωμή</div>
         <div class="kpi" id="kpiVat">0,00 €</div>
+        <div class="sub" id="kpiVatNextQ" style="margin-top:3px;font-weight:700;color:#38bdf8"></div>
         <div class="hint" id="vatHint">Αφαιρούνται άμεσα οι πληρωμές «ΦΠΑ πληρωμή» (2 δόσεις/τρίμηνο). Στις 28/29-02, 31-05, 31-08, 30-11 το θετικό υπόλοιπο περνάει στο αποθεματικό.</div>
       </div>
       <div class="card">
@@ -1242,12 +1243,14 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.8',
-    updated: '01/01/2027',
-    buildDate: '2027-01-01',
+    version: 'v17.9',
+    updated: '02/01/2027',
+    buildDate: '2027-01-02',
     storageKey: 'tn_cashflow_v13',
     notes: 'Έτοιμο για 2027! Σύγκριση Ετών (Όλο το έτος / YTD), νέα καρτέλα «🏦 Συνολικά Οικονομικά» (Επιχείρηση + Προσωπικό Πορτοφόλι), καρτέλα «ℹ️ Info / Οδηγός Φορμουλών», βελάκια μήνα ◀ ▶ & αμφίδρομο Sync προϋπολογισμού.',
     changelog: [
+      'v17.9: Ξεκάθαρος διαχωρισμός ΦΠΑ ανά τρίμηνο στη Σύνοψη & στο banner (ξεχωριστά το ΦΠΑ του τριμήνου προς πληρωμή και ξεχωριστά το ΦΠΑ του επόμενου/τρέχοντος τριμήνου) + διόρθωση μελλοντικών κλεισιμάτων ΦΠΑ.',
+
       'v17.8: Νέα καρτέλα «🧾 ΦΠΑ» για γρήγορο 1-κλικ έλεγχο έκπτωσης ΦΠΑ 24% από Υλικά, Εργαλεία, Εξοπλισμό, Σχεδιαστικό & Έξοδα με τιμολόγιο — ο ΦΠΑ τριμήνου υπολογίζει πλέον το πραγματικό καθαρό ΦΠΑ Εφορίας.',
 
       'v17.5: Διορθωμένο κλείσιμο ΦΠΑ τριμήνου (μεταφέρεται στο αποθεματικό μόνο το περίσσευμα του τριμήνου που έκλεισε), προσυμπλήρωση ΦΠΑ & υλικών (με ΦΠΑ άνευ προσαύξησης) από myTimologio, και αυτόματη/κατ\' επιλογήν ενημέρωση Ανοιχτών Έργων προηγούμενων ετών με νέες πληρωμές στο τρέχον έτος.',
@@ -2913,6 +2916,53 @@
     return pool;
   }
 
+  function computeVatQuarterSplit(yearNum, monthNum, upToDate){
+    var y = Number(yearNum) || todayObj.getFullYear();
+    var m = Number(monthNum) || (todayObj.getMonth() + 1);
+    var qIdx = m <= 3 ? 1 : (m <= 6 ? 2 : (m <= 9 ? 3 : 4));
+    var qRoman = ['','Α\'','Β\'','Γ\'','Δ\''];
+    var qRanges = [null, ['01-01','03-31'], ['04-01','06-30'], ['07-01','09-30'], ['10-01','12-31']];
+    var currStart = y + '-' + qRanges[qIdx][0];
+    var currEnd = y + '-' + qRanges[qIdx][1];
+    var currLabel = qRoman[qIdx] + ' Τρίμ. ' + y;
+    var limitEnd = (upToDate && upToDate < currEnd) ? upToDate : currEnd;
+
+    // Net VAT accrued inside the current quarter up to limitEnd (collect - deduct)
+    var currQNet = 0;
+    (state.payments||[]).forEach(function(p){
+      var d = p.date||'';
+      if(d >= currStart && d <= limitEnd) currQNet += calcPayment(p).vat;
+    });
+    (state.expenses||[]).forEach(function(e){
+      var d = e.date||'';
+      if(d >= currStart && d <= limitEnd && isExpenseVatDeductible(e)) currQNet -= vatFromGross24(e.amount);
+    });
+    (state.materials||[]).forEach(function(mt){
+      var d = mt.date||'';
+      if(d >= currStart && d <= limitEnd && isMaterialVatDeductible(mt)) currQNet -= vatFromGross24(mt.cost);
+    });
+
+    // Previous closed quarter currently in its 2-month payment window (Jan-Feb -> Q4 prev, Apr-May -> Q1, Jul-Aug -> Q2, Oct-Nov -> Q3)
+    var isPayWindow = (m === 1 || m === 2 || m === 4 || m === 5 || m === 7 || m === 8 || m === 10 || m === 11);
+    var dueLabel = '';
+    if(isPayWindow){
+      if(m <= 2) dueLabel = 'Δ\' Τρίμ. ' + (y - 1);
+      else if(m <= 5) dueLabel = 'Α\' Τρίμ. ' + y;
+      else if(m <= 8) dueLabel = 'Β\' Τρίμ. ' + y;
+      else dueLabel = 'Γ\' Τρίμ. ' + y;
+    }
+    var totalPool = computeRollingVatPoolUpTo(limitEnd);
+    var dueRemaining = isPayWindow ? Math.max(0, totalPool - currQNet) : 0;
+    return {
+      isPayWindow: isPayWindow,
+      dueLabel: dueLabel,
+      dueRemaining: dueRemaining,
+      currLabel: currLabel,
+      currQNet: currQNet,
+      totalPool: Math.max(0, totalPool)
+    };
+  }
+
   function renderVatDeadlineBanner(){
     var box = document.getElementById('vatDeadlineBanner');
     if(!box) return;
@@ -2920,17 +2970,17 @@
     var y = todayObj.getFullYear();
     var info = null;
     if(m === 1) info = '1η δόση ΦΠΑ Δ\' τριμήνου ' + (y - 1) + ' (λήξη τέλος Ιανουαρίου).';
-    else if(m === 2) info = '2η δόση ΦΠΑ Δ\' τριμήνου ' + (y - 1) + ' — στο τέλος του μήνα (' + getFebLastDay(y).slice(8,10) + '/02) το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
+    else if(m === 2) info = '2η δόση ΦΠΑ Δ\' τριμήνου ' + (y - 1) + ' — στο τέλος του μήνα (' + getFebLastDay(y).slice(8,10) + '/02) το θετικό υπόλοιπο του ΦΠΑ Δ\' τριμήνου περνάει στο αποθεματικό.';
     else if(m === 4) info = '1η δόση ΦΠΑ Α\' τριμήνου ' + y + ' (λήξη τέλος Απριλίου).';
-    else if(m === 5) info = '2η δόση ΦΠΑ Α\' τριμήνου ' + y + ' — στις 31/05 το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
+    else if(m === 5) info = '2η δόση ΦΠΑ Α\' τριμήνου ' + y + ' — στις 31/05 το θετικό υπόλοιπο του ΦΠΑ Α\' τριμήνου περνάει στο αποθεματικό.';
     else if(m === 7) info = '1η δόση ΦΠΑ Β\' τριμήνου ' + y + ' (λήξη τέλος Ιουλίου).';
-    else if(m === 8) info = '2η δόση ΦΠΑ Β\' τριμήνου ' + y + ' — στις 31/08 το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
+    else if(m === 8) info = '2η δόση ΦΠΑ Β\' τριμήνου ' + y + ' — στις 31/08 το θετικό υπόλοιπο του ΦΠΑ Β\' τριμήνου περνάει στο αποθεματικό.';
     else if(m === 10) info = '1η δόση ΦΠΑ Γ\' τριμήνου ' + y + ' (λήξη τέλος Οκτωβρίου).';
-    else if(m === 11) info = '2η δόση ΦΠΑ Γ\' τριμήνου ' + y + ' — στις 30/11 το θετικό υπόλοιπο του ΦΠΑ τριμήνου προς πληρωμή περνάει στο αποθεματικό.';
+    else if(m === 11) info = '2η δόση ΦΠΑ Γ\' τριμήνου ' + y + ' — στις 30/11 το θετικό υπόλοιπο του ΦΠΑ Γ\' τριμήνου περνάει στο αποθεματικό.';
 
     if(!info){ box.innerHTML = ''; return; }
-    var curPool = Math.max(0, computeRollingVatPoolUpTo(todayStr));
-    box.innerHTML = '<div class="callout vat"><strong>Υπενθύμιση ΦΠΑ:</strong> '+esc(info)+'<br>Τρέχον διαθέσιμο στο ΦΠΑ τριμήνου προς πληρωμή (έως σήμερα): <strong>'+fmt(curPool)+'</strong>.</div>';
+    var qs = computeVatQuarterSplit(y, m, todayStr);
+    box.innerHTML = '<div class="callout vat"><strong>Υπενθύμιση ΦΠΑ:</strong> '+esc(info)+'<br>Προς πληρωμή (<strong>'+esc(qs.dueLabel)+'</strong>): <strong>'+fmt(qs.dueRemaining)+'</strong> &nbsp;·&nbsp; Επόμενο (<strong>'+esc(qs.currLabel)+'</strong>): <strong>'+fmt(Math.max(0, qs.currQNet))+'</strong>.</div>';
   }
 
   function hasRecordsForYear(yr){
@@ -3897,7 +3947,10 @@
         }
       });
       for(var yr = minYear; yr <= yrNum; yr++){
-        getVatSettlementDates(yr).forEach(function(cp){ events.push({ date:cp, type:'settle', amount:0 }); });
+        getVatSettlementDates(yr).forEach(function(cp){
+          // Μην κλείνεις μελλοντικά τρίμηνα πριν έρθει η ημερομηνία κλεισίματός τους!
+          if(cp <= todayStr) events.push({ date:cp, type:'settle', amount:0 });
+        });
       }
       events.sort(function(a,b){
         if(a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -4228,9 +4281,21 @@
       benefitBar.style.width = Math.min(100,(personalMonth/1200)*100) + '%';
       document.getElementById('benefitGoalLabel').textContent = goalMet ? 'Ο στόχος 1.200,00 € επιτεύχθηκε!' : 'Στόχος: 1.200,00 € (απομένουν '+fmt(Math.max(0,1200-personalMonth))+')';
       document.getElementById('kpiHeld').textContent = fmt(heldMonth);
-      document.getElementById('kpiVat').textContent = fmt(vatDisplayMonth);
+      var selMonthNumVat = (selectedMonth && selectedMonth.length >= 7) ? Number(selectedMonth.slice(5,7)) : (todayObj.getMonth() + 1);
+      var vatQSplit = computeVatQuarterSplit(yrNum, selMonthNumVat, monthEndDate);
+      var vatTitleEl = document.getElementById('kpiVatTitle');
+      var vatNextQEl = document.getElementById('kpiVatNextQ');
+      if(vatQSplit.isPayWindow){
+        if(vatTitleEl) vatTitleEl.textContent = 'ΦΠΑ προς πληρωμή (' + vatQSplit.dueLabel + ')';
+        document.getElementById('kpiVat').textContent = fmt(vatQSplit.dueRemaining);
+        if(vatNextQEl) vatNextQEl.textContent = vatQSplit.currLabel + ' (επόμενο): ' + fmt(Math.max(0, vatQSplit.currQNet)) + (vatQSplit.currQNet < -0.005 ? ' (πιστ. ' + fmt(vatQSplit.currQNet) + ')' : '');
+      } else {
+        if(vatTitleEl) vatTitleEl.textContent = 'ΦΠΑ ' + vatQSplit.currLabel + ' (υπό διαμόρφωση)';
+        document.getElementById('kpiVat').textContent = fmt(Math.max(0, vatQSplit.currQNet));
+        if(vatNextQEl) vatNextQEl.textContent = vatQSplit.currQNet < -0.005 ? ('Πιστωτικό υπόλοιπο: ' + fmt(vatQSplit.currQNet)) : 'Πληρώνεται το επόμενο δίμηνο';
+      }
       var prevVatTxt = fmt(vatCarryPrevNet) + (prevYearEndPool < 0 ? ' (εκκρεμής συμψηφισμός: '+fmt(prevYearEndPool)+')' : '');
-      document.getElementById('vatHint').innerHTML = (isSettlementMonth ? 'Μήνας κλεισίματος τριμήνου · μεταφορά στο αποθεματικό: <strong>'+fmt(transferredToReserveMonth)+'</strong> · ' : '') + 'Μεταφορά από '+esc(prevYearStr)+' (περιλαμβάνεται): <strong>'+prevVatTxt+'</strong> · ΦΠΑ μήνα: <strong>'+fmt(vatMonth)+'</strong> · Πληρωμές ΦΠΑ μήνα: <strong>'+fmt(vatPaidMonth)+'</strong> · Σύνολο έτους στο αποθεματικό: <strong>'+fmt(transferredToReserveYear)+'</strong>.';
+      document.getElementById('vatHint').innerHTML = (isSettlementMonth ? 'Μήνας κλεισίματος τριμήνου · μεταφορά στο αποθεματικό: <strong>'+fmt(transferredToReserveMonth)+'</strong> · ' : '') + 'Σύνολο κουμπαρά ΦΠΑ: <strong>'+fmt(vatQSplit.totalPool)+'</strong> · Μεταφορά από '+esc(prevYearStr)+': <strong>'+prevVatTxt+'</strong> · Πληρωμές ΦΠΑ μήνα: <strong>'+fmt(vatPaidMonth)+'</strong> · Μεταφέρθηκε έτος στο αποθ.: <strong>'+fmt(transferredToReserveYear)+'</strong>.';
       document.getElementById('kpiReserve').textContent = fmt(reserveMonth);
       document.getElementById('reserveHint').textContent = transferredToReserveMonth > 0
         ? 'Περιλαμβάνει μεταφορά υπολοίπου ΦΠΑ τριμήνου: ' + fmt(transferredToReserveMonth)
