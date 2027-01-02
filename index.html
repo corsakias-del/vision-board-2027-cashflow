@@ -325,13 +325,13 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.11 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.12 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
     <button type="button" data-tab="quick" class="nav-quick" onclick="showTab('quick',this)">⚡ Γρήγορη <span class="nav-count" id="quickPendingBadge" style="display:none">0</span></button>
     <span class="nav-sep" aria-hidden="true"></span>
-    <button type="button" data-tab="dash" class="active" onclick="showTab('dash',this)">Σύνοψη</button>
+    <button type="button" data-tab="dash" class="active" onclick="showTab('dash',this)">Σύνοψη Επιχείρησης</button>
     <button type="button" data-tab="combined" onclick="showTab('combined',this)">🏦 Συνολικά</button>
     <button type="button" data-tab="openprojects" onclick="showTab('openprojects',this)">Ανοιχτά Έργα</button>
     <button type="button" data-tab="byproject" onclick="showTab('byproject',this)">Ανά Έργο</button>
@@ -535,12 +535,12 @@
           <div class="sub" id="capVatPrev">Μεταφορά ΦΠΑ από προηγούμενο έτος: 0,00 €</div>
         </div>
         <div>
-          <div class="sub">Σωρευτικό Αποθεματικό (κεφάλαιο)</div>
+          <div class="sub">Καθαρό Αποθεματικό Επιχείρησης (εκτός ΦΠΑ)</div>
           <div class="kpi" id="capReserve" style="font-size:18px">0,00 €</div>
           <div class="sub" id="capVatMoved">Μεταφορά αποθεματικού από προηγούμενο έτος: 0,00 € · ΦΠΑ τριμήνων: 0,00 €</div>
         </div>
         <div>
-          <div class="sub">Συνολικό Μεταφερόμενο Κεφάλαιο</div>
+          <div class="sub">Συνολικό Μεταφερόμενο Κεφάλαιο (με ΦΠΑ)</div>
           <div class="kpi" id="capTotal" style="font-size:18px">0,00 €</div>
           <div class="sub" id="capTotalPrev">Μεταφορά από προηγούμενο έτος: 0,00 € → επόμενο έτος</div>
         </div>
@@ -585,16 +585,6 @@
       <div id="yoySummaryTableWrap" class="table-wrap" style="margin-bottom:10px"></div>
       <div class="chart-wrap" id="yoyChartWrap"></div>
       <div class="legend" id="yoyLegend"></div>
-    </div>
-
-    <div class="card no-print" id="combinedSummaryTeaser" style="border-color:rgba(56,189,248,0.35);background:linear-gradient(135deg,rgba(14,165,233,0.08),rgba(16,185,129,0.06))">
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
-        <div>
-          <strong style="font-size:14px">🏦 Συνολικά Οικονομικά (Επιχείρηση + Προσωπικό Πορτοφόλι)</strong>
-          <div class="sub" id="combinedTeaserText" style="margin-top:3px">Φόρτωση συνδυαστικής εικόνας…</div>
-        </div>
-        <button type="button" class="primary" onclick="showTab('combined')">Άνοιγμα Ανάλυσης →</button>
-      </div>
     </div>
 
     <div class="card print-only" id="printProjectsCard">
@@ -1089,22 +1079,30 @@
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
         <div>
           <h2 style="margin:0;font-size:18px">🏦 Συνολικά Οικονομικά (<span class="yrTxt"></span>) — Επιχείρηση + Προσωπικό</h2>
-          <div class="sub" style="margin-top:3px">Συνδυαστική read-only ανάλυση από Vision Board &amp; «Το Πορτοφόλι μου». <strong>Τα νούμερα της επιχείρησης παραμένουν ανέπαφα.</strong></div>
+          <div class="sub" style="margin-top:3px">Απλή ετήσια σύνοψη οικονομικών (Επιχείρηση + Πορτοφόλι, read-only). <strong>Η «Σύνοψη Επιχείρησης» μένει 100% καθαρά επιχειρηματική.</strong></div>
         </div>
-        <div class="row no-print" style="gap:6px">
-          <a href="./personal/index.html" style="text-decoration:none;display:inline-flex;align-items:center;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35)">👛 Άνοιγμα Πορτοφολιού</a>
-          <button type="button" class="ghost" style="border:1px solid var(--line)" onclick="showTab('info')">ℹ️ Επεξήγηση Φορμουλών</button>
+        <div class="row no-print" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="ghost" style="border:1px solid var(--line)" onclick="showTab('fixed')">✎ Πάγια / Αποθεματικό</button>
+          <a href="./personal/index.html" style="text-decoration:none;display:inline-flex;align-items:center;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35)">👛 Πορτοφόλι</a>
+          <button type="button" class="ghost" style="border:1px solid var(--line)" onclick="showTab('info')">ℹ️ Φόρμουλες</button>
         </div>
       </div>
       <div id="combinedPersStatus" class="sub" style="margin-top:8px"></div>
     </div>
 
-    <!-- BLOCK 1: ΠΡΑΓΜΑΤΙΚΗ ΤΑΜΕΙΑΚΗ ΡΟΗ (CASH FLOW — 100% ΚΟΙΝΩΣ ΑΠΟΔΕΚΤΗ) -->
+    <!-- BLOCK 0: ΧΕΙΡΟΚΙΝΗΤΑ ΑΠΟΘΕΜΑΤΙΚΑ / ΚΑΤΑΜΕΤΡΗΣΕΙΣ (ΕΠΑΓΓΕΛΜΑΤΙΚΟ + ΠΡΟΣΩΠΙΚΟ) -->
+    <div class="card" style="border-color:rgba(251,191,36,0.35)">
+      <h3 style="margin:0 0 4px">💼 Χειροκίνητα Αποθεματικά / Υπόλοιπα Αφετηρίας</h3>
+      <div class="sub" style="margin-bottom:10px">Τα πραγματικά ποσά που έχεις καταχωρήσει χειροκίνητα σε Επαγγελματικό (Πάγια) και Προσωπικό (Πορτοφόλι).</div>
+      <div class="grid" id="combinedManualKpis"></div>
+    </div>
+
+    <!-- BLOCK 1: ΠΡΑΓΜΑΤΙΚΗ ΤΑΜΕΙΑΚΗ ΡΟΗ (CASH FLOW — ΚΥΡΙΑ ΕΙΚΟΝΑ) -->
     <div class="card" style="border-color:rgba(34,197,94,0.35)">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
         <div>
-          <h3 style="margin:0">💵 Πραγματική Ταμειακή Ροή Έτους (Cash Flow — Κύρια Εικόνα)</h3>
-          <div class="sub">Πραγματικές εισπράξεις μείον πραγματικές εκροές (Επιχείρηση + Προσωπικό − εκκρεμής ΦΠΑ).</div>
+          <h3 style="margin:0">💵 Ετήσια Σύνοψη Οικονομικών (Μετρητά &amp; Τράπεζα)</h3>
+          <div class="sub">Πραγματικές εισπράξεις μείον πραγματικές εκροές (Επιχείρηση + Προσωπικό).</div>
         </div>
         <label class="no-print" style="flex-direction:row;align-items:center;gap:6px">
           <input type="checkbox" id="combDeductVat" checked />
@@ -1115,27 +1113,11 @@
       <div id="combinedCashBreakdown" style="margin-top:10px"></div>
     </div>
 
-    <!-- BLOCK 2: ΕΛΕΓΧΟΣ ΚΟΥΜΠΑΡΑΔΩΝ (35/12/53) vs ΠΡΑΓΜΑΤΙΚΑ ΕΞΟΔΑ ΣΠΙΤΙΟΥ -->
-    <div class="card" style="border-color:rgba(56,189,248,0.35)">
-      <h3 style="margin:0 0 4px">🎯 Έλεγχος Κανόνα Κουμπαράδων (<span id="combRuleLabel">35% / 12% / 53%</span>) vs Πραγματικά Προσωπικά Έξοδα</h3>
-      <div class="sub" style="margin-bottom:10px">Δείχνει αν τα έξοδα του σπιτιού χωράνε μέσα στο «Προσωπικό Όφελος» που έβγαλε η επιχείρηση, και τι καθαρό αποθεματικό μένει για το <span id="combNextYrLbl"></span>.</div>
-      <div class="grid" id="combinedBucketKpis"></div>
-      <div id="combinedBucketCallout" style="margin-top:10px"></div>
-    </div>
-
-    <!-- BLOCK 2B: ΘΕΩΡΗΤΙΚΟΣ ΔΙΑΧΩΡΙΣΜΟΣ ΚΟΙΝΟΥ ΤΑΜΕΙΟΥ -->
-    <div class="card" style="border-color:rgba(168,85,247,0.38)">
-      <h3 style="margin:0 0 4px">📐 Επιθυμητός Διαχωρισμός Κοινού Ταμείου (Θεωρητική Αναφορά)</h3>
-      <div class="sub" style="margin-bottom:10px">Ακόμα κι αν στην πράξη τα χρήματα είναι σε ένα κοινό ταμείο (τράπεζα + μετρητά), εδώ φαίνεται πώς ιδανικά πρέπει να «χωρίζονται» σε Εφορία, Προκαταβολές, Κεφάλαιο Επιχείρησης &amp; Ελεύθερο Προσωπικό.</div>
-      <div class="grid" id="combinedSplitKpis"></div>
-      <div id="combinedSplitHint" style="margin-top:8px"></div>
-    </div>
-
-    <!-- BLOCK 3: ΜΗΝΙΑΙΑ ΕΙΚΟΝΑ ΕΠΙΧΕΙΡΗΣΗΣ vs ΠΡΟΣΩΠΙΚΩΝ ΕΞΟΔΩΝ -->
+    <!-- BLOCK 2: ΜΗΝΙΑΙΑ ΕΙΚΟΝΑ ΕΠΙΧΕΙΡΗΣΗΣ vs ΠΡΟΣΩΠΙΚΟΥ (ΜΟΝΟ ΠΡΑΓΜΑΤΙΚΕΣ ΚΙΝΗΣΕΙΣ) -->
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
         <h3 style="margin:0">📅 Μηνιαία Πορεία: Επιχείρηση vs Προσωπικό (<span class="yrTxt"></span>)</h3>
-        <span class="sub">Καθαρή εικόνα κάθε μήνα (χωρίς αλλαγή στα επιχειρηματικά)</span>
+        <span class="sub">Μόνο πραγματικές εισπράξεις &amp; εκροές κάθε μήνα</span>
       </div>
       <div class="table-wrap">
         <table class="compact-tbl">
@@ -1144,7 +1126,6 @@
               <th>Μήνας</th>
               <th class="num">Είσπρ. Επιχ.</th>
               <th class="num">Εκροές Επιχ.</th>
-              <th class="num">Προσωπ. Όφελος</th>
               <th class="num">Προσωπ. Έσοδα</th>
               <th class="num">Προσωπ. Έξοδα</th>
               <th class="num">Καθαρό Ρευστό</th>
@@ -1154,6 +1135,28 @@
         </table>
       </div>
     </div>
+
+    <!-- BLOCK 3 (ΠΡΟΑΙΡΕΤΙΚΟ ΠΤΥΣΣΟΜΕΝΟ — ΔΙΑΦΟΡΕΤΙΚΗ ΜΟΡΦΟΠΟΙΗΣΗ ΕΛΕΓΧΟΥ & ΕΠΙΒΕΒΑΙΩΣΗΣ) -->
+    <details id="combinedAuditDetails" style="margin-top:14px;border-radius:14px;border:1px solid rgba(168,85,247,0.45);border-left:5px solid #a855f7;background:linear-gradient(180deg,rgba(88,28,135,0.16),rgba(15,23,42,0.72));padding:14px 16px">
+      <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:14.5px;color:#e9d5ff">
+        <span>📐 Προαιρετικός Έλεγχος Κουμπαράδων (<span id="combRuleLabel">35% / 12% / 53%</span>) &amp; Θεωρητικός Διαχωρισμός</span>
+        <span class="badge" style="background:rgba(168,85,247,0.22);color:#e9d5ff;border-color:rgba(168,85,247,0.45)">Έλεγχος / Επιβεβαίωση ▾</span>
+      </summary>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(168,85,247,0.35);display:grid;gap:14px">
+        <div style="background:rgba(15,23,42,0.62);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:12px 14px">
+          <div style="font-weight:800;font-size:13.5px;color:#7dd3fc;margin-bottom:3px">🎯 Α. Έλεγχος Κουμπαράδων vs Πραγματικά Προσωπικά Έξοδα (Επιλογή 2)</div>
+          <div class="sub" style="margin-bottom:10px">Επιβεβαιώνει αν η φετινή δουλειά καλύπτει τα έξοδα του σπιτιού, κρατώντας το Αποθεματικό Επιχείρησης ανέγγιχτο (για το <span id="combNextYrLbl"></span>).</div>
+          <div class="grid" id="combinedBucketKpis"></div>
+          <div id="combinedBucketCallout" style="margin-top:10px"></div>
+        </div>
+        <div style="background:rgba(15,23,42,0.62);border:1px solid rgba(168,85,247,0.32);border-radius:10px;padding:12px 14px">
+          <div style="font-weight:800;font-size:13.5px;color:#d8b4fe;margin-bottom:3px">⚖️ Β. Επιθυμητός Διαχωρισμός Κοινού Ταμείου (Εφορία / Προκαταβολές / Επιχείρηση / Προσωπικό)</div>
+          <div class="sub" style="margin-bottom:10px">Θεωρητική κατανομή του κοινού ταμείου (μετρητά + τράπεζα) σε 4 ξεχωριστά «κουτάκια».</div>
+          <div class="grid" id="combinedSplitKpis"></div>
+          <div id="combinedSplitHint" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </details>
   </section>
 
   <!-- INFO / ΟΔΗΓΟΣ & ΦΟΡΜΟΥΛΕΣ -->
@@ -1268,7 +1271,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.11',
+    version: 'v17.12',
     updated: '02/01/2027',
     buildDate: '2027-01-02',
     storageKey: 'tn_cashflow_v13',
@@ -4359,25 +4362,34 @@
         helperYear: helperYear,
         matYear: matYear,
         vatCarryNet: vatCarryNet,
+        vatCarryPrevNet: vatCarryPrevNet,
         reserveCarry: reserveCarry,
         reserveCarryPrev: reserveCarryPrev,
+        hasCurSnap: hasCurSnap,
+        curSnapVal: hasCurSnap ? Number(curSnapCheck.actualReserve) : null,
+        hasPrevSnap: hasPrevSnap,
+        prevSnapYear: baseSnapYear,
+        prevSnapVal: hasPrevSnap ? Number(state.walletSnapshots[baseSnapYear].actualReserve) : null,
         heldAll: heldAll,
         remainingStable: Math.max(0, stableTargetTotal - stablePaidTotal),
         yrPct: yrPct
       });
 
-      var totalCapital = vatCarryNet + reserveCarry;
+      // Όταν υπάρχει χειροκίνητη καταμέτρηση (π.χ. 5.000€), αυτή είναι το ΣΥΝΟΛΙΚΟ κεφάλαιο (περιλαμβάνει ήδη τον εκκρεμή ΦΠΑ!).
+      var totalCapital = hasCurSnap ? Number(curSnapCheck.actualReserve) : (vatCarryNet + (hasPrevSnap ? Math.max(0, reserveCarryPrev - vatCarryPrevNet) + reservePaymentsCurr + transferredToReserveYear : reserveCarry));
+      var cleanBizReserve = hasCurSnap ? Math.max(0, totalCapital - vatCarryNet) : (hasPrevSnap ? Math.max(0, reserveCarryPrev - vatCarryPrevNet) + reservePaymentsCurr + transferredToReserveYear : reserveCarry);
+      var displayCarryPrevTotal = hasPrevSnap ? Number(state.walletSnapshots[baseSnapYear].actualReserve) : carryTotalPrev;
       var remainingStable = Math.max(0, stableTargetTotal - stablePaidTotal);
-      var usableCapital = Math.max(0, reserveCarry - remainingStable);
+      var usableCapital = Math.max(0, cleanBizReserve - remainingStable);
       document.getElementById('capVat').textContent = fmt(vatCarryNet);
       document.getElementById('capVatPrev').textContent = 'Μεταφορά ΦΠΑ από ' + prevYearStr + ': ' + fmt(vatCarryPrevNet) + (prevYearEndPool < 0 ? ' (συμψηφισμός: '+fmt(prevYearEndPool)+')' : '');
-      document.getElementById('capReserve').textContent = fmt(reserveCarry);
+      document.getElementById('capReserve').textContent = fmt(cleanBizReserve);
       document.getElementById('capVatMoved').textContent =
         (hasCurSnap
-          ? 'Χειροκίνητο/πραγματικό υπόλοιπο ' + selectedYear + ' (θεωρητικό: ' + fmt(theoreticalReserveCurr) + ' · διαφορά ' + (reserveCurrDiff>=0?'+':'') + fmt(reserveCurrDiff) + ') → μεταφέρεται αυτόματα στο ' + (yrNum + 1)
-          : 'Μεταφορά αποθεματικού από ' + prevYearStr + ': ' + fmt(reserveCarryPrev) + (hasPrevSnap ? ' (χειροκίνητο από ' + baseSnapYear + ' · διαφορά ' + (reservePrevDiff>=0?'+':'') + fmt(reservePrevDiff) + ')' : '') + ' · ΦΠΑ τριμήνων (' + selectedYear + '): ' + fmt(transferredToReserveYear));
+          ? 'Χειροκίνητο σύνολο ' + fmt(totalCapital) + ' − εκκρεμής ΦΠΑ ' + fmt(vatCarryNet) + ' (θεωρητικό αποθ.: ' + fmt(theoreticalReserveCurr) + ')'
+          : 'Μεταφορά καθαρού από ' + prevYearStr + ': ' + fmt(hasPrevSnap ? Math.max(0, reserveCarryPrev - vatCarryPrevNet) : reserveCarryPrev) + (hasPrevSnap ? ' (από χειροκίνητο ' + baseSnapYear + ')' : '') + ' · ΦΠΑ τριμήνων (' + selectedYear + '): ' + fmt(transferredToReserveYear));
       document.getElementById('capTotal').textContent = fmt(totalCapital);
-      document.getElementById('capTotalPrev').textContent = 'Μεταφορά από ' + prevYearStr + ': ' + fmt(carryTotalPrev) + ' → επόμενο (' + (yrNum + 1) + ')';
+      document.getElementById('capTotalPrev').textContent = (hasCurSnap ? 'Χειροκίνητη καταμέτρηση ' + selectedYear + ' (περιλαμβάνει ΦΠΑ)' : 'Μεταφορά από ' + prevYearStr + ': ' + fmt(displayCarryPrevTotal)) + ' → ' + (yrNum + 1);
       document.getElementById('capFixedCov').textContent = fmt(stablePaidTotal)+' / '+fmt(stableTargetTotal);
 
       var alertEl = document.getElementById('annualFixedAlert');
@@ -6104,7 +6116,22 @@
     var pYearMeta = (pState && pState.yearMeta && typeof pState.yearMeta === 'object') ? pState.yearMeta : {};
     var curPMeta = pYearMeta[selectedYear] || {};
     var prevPMeta = pYearMeta[prevYrStr] || {};
-    var persCarryPrev = (prevPMeta.actualWallet != null && isFinite(Number(prevPMeta.actualWallet))) ? Number(prevPMeta.actualWallet) : 0;
+    var hasPrevPersSnap = (prevPMeta.actualWallet != null && isFinite(Number(prevPMeta.actualWallet)));
+    var hasCurPersSnap = (curPMeta.actualWallet != null && isFinite(Number(curPMeta.actualWallet)));
+    var persCarryPrev = hasPrevPersSnap ? Number(prevPMeta.actualWallet) : 0;
+
+    // BLOCK 0: Χειροκίνητα Αποθεματικά / Υπόλοιπα Αφετηρίας (Επαγγελματικό & Προσωπικό)
+    var manualKpiEl = document.getElementById('combinedManualKpis');
+    if(manualKpiEl){
+      var bizManLabel = ctx.hasCurSnap ? ('Χειροκίνητο ' + selectedYear) : (ctx.hasPrevSnap ? ('Χειροκίνητο ' + ctx.prevSnapYear + ' → ' + selectedYear) : 'Δεν έχει δοθεί (θεωρητικό)');
+      var bizManVal = ctx.hasCurSnap ? ctx.curSnapVal : (ctx.hasPrevSnap ? ctx.prevSnapVal : (Number(ctx.reserveCarryPrev) || 0));
+      var persManLabel = hasCurPersSnap ? ('Χειροκίνητο ' + selectedYear) : (hasPrevPersSnap ? ('Χειροκίνητο ' + prevYrStr + ' → ' + selectedYear) : 'Δεν έχει δοθεί');
+      var persManVal = hasCurPersSnap ? Number(curPMeta.actualWallet) : (hasPrevPersSnap ? persCarryPrev : 0);
+      manualKpiEl.innerHTML =
+        '<div class="card" style="background:var(--panel-2)"><div class="sub">🏢 Επαγγελματικό (VB → Πάγια)</div><div class="kpi" style="font-size:19px;color:#fbbf24">'+fmt(bizManVal)+'</div><div class="sub">'+esc(bizManLabel)+'</div></div>'+
+        '<div class="card" style="background:var(--panel-2)"><div class="sub">👛 Προσωπικό (Πορτοφόλι)</div><div class="kpi" style="font-size:19px;color:#34d399">'+(hasCurPersSnap||hasPrevPersSnap?fmt(persManVal):'—')+'</div><div class="sub">'+esc(persManLabel)+'</div></div>'+
+        '<div class="card" style="background:var(--panel-2)"><div class="sub">💰 Σύνολο Αφετηρίας ('+esc(prevYrStr)+' → '+esc(selectedYear)+')</div><div class="kpi" style="font-size:19px;color:#38bdf8">'+fmt((ctx.hasPrevSnap?ctx.prevSnapVal:(Number(ctx.reserveCarryPrev)||0)) + persCarryPrev)+'</div><div class="sub">Επαγγελματικό + Προσωπικό (αρχή έτους)</div></div>';
+    }
 
     var pExpM = [], pIncM = [];
     for(var i=0;i<12;i++){ pExpM[i]=0; pIncM[i]=0; }
@@ -6191,22 +6218,22 @@
       }
     }
 
-    // 3. Monthly combined table (Jan-Dec)
+    // 3. Monthly combined table (Jan-Dec — μόνο πραγματικές εισπράξεις & εκροές)
     if(mBodyEl){
       var mRows = '';
-      var tInc=0, tOut=0, tBen=0, tPi=0, tPe=0, tNet=0;
+      var tInc=0, tOut=0, tPi=0, tPe=0, tNet=0;
       for(var mi=0;mi<12;mi++){
-        var bi = bizM.mInc[mi]||0, bo = bizM.mOut[mi]||0, bp = bizM.mPers[mi]||0;
+        var bi = bizM.mInc[mi]||0, bo = bizM.mOut[mi]||0;
         var pi = pIncM[mi]||0, pe = pExpM[mi]||0;
         var netM = (bi - bo) + (pi - pe);
-        tInc+=bi; tOut+=bo; tBen+=bp; tPi+=pi; tPe+=pe; tNet+=netM;
-        mRows += '<tr><td><strong>'+esc(MONTH_LABELS[mi])+'</strong></td><td class="num ok">'+fmt(bi)+'</td><td class="num warn">'+fmt(bo)+'</td><td class="num" style="color:#38bdf8">'+fmt(bp)+'</td><td class="num ok">'+(pi>0?'+'+fmt(pi):'—')+'</td><td class="num bad">'+fmt(pe)+'</td><td class="num '+(netM>=0?'ok':'bad')+'"><strong>'+(netM>=0?'+':'')+fmt(netM)+'</strong></td></tr>';
+        tInc+=bi; tOut+=bo; tPi+=pi; tPe+=pe; tNet+=netM;
+        mRows += '<tr><td><strong>'+esc(MONTH_LABELS[mi])+'</strong></td><td class="num ok">'+fmt(bi)+'</td><td class="num warn">'+fmt(bo)+'</td><td class="num ok">'+(pi>0?'+'+fmt(pi):'—')+'</td><td class="num bad">'+fmt(pe)+'</td><td class="num '+(netM>=0?'ok':'bad')+'"><strong>'+(netM>=0?'+':'')+fmt(netM)+'</strong></td></tr>';
       }
       if(persMetaExtra > 0){
         tPi += persMetaExtra; tNet += persMetaExtra;
-        mRows += '<tr style="background:rgba(34,197,94,0.06)"><td colspan="4"><em>Λοιπά ετήσια προσωπικά έσοδα (Πορτοφόλι)</em></td><td class="num ok">+'+fmt(persMetaExtra)+'</td><td class="num">—</td><td class="num ok"><strong>+'+fmt(persMetaExtra)+'</strong></td></tr>';
+        mRows += '<tr style="background:rgba(34,197,94,0.06)"><td colspan="3"><em>Λοιπά ετήσια προσωπικά έσοδα (Πορτοφόλι)</em></td><td class="num ok">+'+fmt(persMetaExtra)+'</td><td class="num">—</td><td class="num ok"><strong>+'+fmt(persMetaExtra)+'</strong></td></tr>';
       }
-      mRows += '<tr style="background:rgba(56,189,248,0.10)"><td><strong>Σύνολο</strong></td><td class="num ok"><strong>'+fmt(tInc)+'</strong></td><td class="num warn"><strong>'+fmt(tOut)+'</strong></td><td class="num" style="color:#38bdf8"><strong>'+fmt(tBen)+'</strong></td><td class="num ok"><strong>'+fmt(tPi)+'</strong></td><td class="num bad"><strong>'+fmt(tPe)+'</strong></td><td class="num '+(tNet>=0?'ok':'bad')+'"><strong>'+(tNet>=0?'+':'')+fmt(tNet)+'</strong></td></tr>';
+      mRows += '<tr style="background:rgba(56,189,248,0.10)"><td><strong>Σύνολο</strong></td><td class="num ok"><strong>'+fmt(tInc)+'</strong></td><td class="num warn"><strong>'+fmt(tOut)+'</strong></td><td class="num ok"><strong>'+fmt(tPi)+'</strong></td><td class="num bad"><strong>'+fmt(tPe)+'</strong></td><td class="num '+(tNet>=0?'ok':'bad')+'"><strong>'+(tNet>=0?'+':'')+fmt(tNet)+'</strong></td></tr>';
       mBodyEl.innerHTML = mRows;
     }
 
