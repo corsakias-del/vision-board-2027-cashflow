@@ -256,6 +256,8 @@
       .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .card{background:#f9fafb !important;border:1px solid #d1d5db !important;border-radius:6px;padding:8px 10px;box-shadow:none !important;break-inside:auto;page-break-inside:auto}
   .card h2,.card h3,.sec-block h3{break-after:avoid;page-break-after:avoid}
+  details.annual-tables-details > summary{display:none !important}
+  details.annual-tables-details > div{display:grid !important}
       .card.goal-met{background:#f0fdf4 !important;border-color:#22c55e !important}
       .card h2,.card h3{font-size:12px;margin:0 0 6px;color:#111827}
       .kpi{font-size:14px !important;color:#c2410c}
@@ -325,7 +327,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.12 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.13 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -552,16 +554,22 @@
       <div id="annualFixedAlert"></div>
     </div>
 
-    <div class="grid-2">
-      <div class="card">
-        <h3>Ετήσια Επισκόπηση Εσόδων ανά Κατηγορία (<span class="yrTxt"></span>)</h3>
-        <div class="table-wrap"><table><thead><tr><th>Κατηγορία</th><th>Περιγραφή Προέλευσης</th><th>Σύνολο (€)</th></tr></thead><tbody id="annualIncomeBody"></tbody></table></div>
+    <details class="annual-tables-details card" style="padding:10px 14px">
+      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:#38bdf8;list-style:none;display:flex;justify-content:space-between;align-items:center">
+        <span>📋 Αναλυτικοί Πίνακες Εσόδων &amp; Εξόδων ανά Κατηγορία (<span class="yrTxt"></span>)</span>
+        <span class="sub" style="margin:0">Προβολή / Απόκρυψη ▾</span>
+      </summary>
+      <div class="grid-2" style="margin-top:10px">
+        <div class="card" style="background:var(--panel-2)">
+          <h3>Ετήσια Επισκόπηση Εσόδων ανά Κατηγορία (<span class="yrTxt"></span>)</h3>
+          <div class="table-wrap"><table><thead><tr><th>Κατηγορία</th><th>Περιγραφή Προέλευσης</th><th>Σύνολο (€)</th></tr></thead><tbody id="annualIncomeBody"></tbody></table></div>
+        </div>
+        <div class="card" style="background:var(--panel-2)">
+          <h3>Ετήσια Επισκόπηση Εξόδων &amp; Βοηθού (<span class="yrTxt"></span>)</h3>
+          <div class="table-wrap"><table><thead><tr><th>Κατηγορία</th><th>Περιγραφή Προέλευσης</th><th>Σύνολο (€)</th></tr></thead><tbody id="annualExpenseBody"></tbody></table></div>
+        </div>
       </div>
-      <div class="card">
-        <h3>Ετήσια Επισκόπηση Εξόδων &amp; Βοηθού (<span class="yrTxt"></span>)</h3>
-        <div class="table-wrap"><table><thead><tr><th>Κατηγορία</th><th>Περιγραφή Προέλευσης</th><th>Σύνολο (€)</th></tr></thead><tbody id="annualExpenseBody"></tbody></table></div>
-      </div>
-    </div>
+    </details>
 
     <div class="card" id="yearCompareCard">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
@@ -1271,7 +1279,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.12',
+    version: 'v17.13',
     updated: '02/01/2027',
     buildDate: '2027-01-02',
     storageKey: 'tn_cashflow_v13',
@@ -6030,7 +6038,7 @@
       { label: 'Έσοδα (εισπράξεις)', a: sumSlice(dA.mInc), b: sumSlice(dB.mInc), higherBetter: true },
       { label: 'Εκροές (' + (withMat ? 'Έξοδα+Βοηθός+Υλικά' : 'Έξοδα+Βοηθός') + ')', a: sumSlice(dA.mOut), b: sumSlice(dB.mOut), higherBetter: false },
       { label: 'Καθαρή Διαφορά (Έσοδα − Εκροές)', a: sumSlice(dA.mInc) - sumSlice(dA.mOut), b: sumSlice(dB.mInc) - sumSlice(dB.mOut), higherBetter: true, bold: true },
-      { label: 'Προσωπικό Όφελος (53%)', a: sumSlice(dA.mPers), b: sumSlice(dB.mPers), higherBetter: true },
+      { label: 'Προσωπικό Όφελος', a: sumSlice(dA.mPers), b: sumSlice(dB.mPers), higherBetter: true },
       { label: 'Υλικά', a: sumSlice(dA.mMat), b: sumSlice(dB.mMat), higherBetter: false },
       { label: 'Βοηθός', a: sumSlice(dA.mHelp), b: sumSlice(dB.mHelp), higherBetter: false },
       { label: 'Λοιπά Έξοδα & Πάγια', a: sumSlice(dA.mExp), b: sumSlice(dB.mExp), higherBetter: false }
