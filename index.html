@@ -325,7 +325,7 @@
     <div class="logo">ΝΤ</div>
     <div>
       <h1>Έλεγχος Ταμείου &amp; Έργων</h1>
-      <small id="syncStatus">Τοπική λειτουργία v17.9 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
+      <small id="syncStatus">Τοπική λειτουργία v17.10 (Firebase Auth &amp; Firestore sync έτοιμα)</small>
     </div>
   </div>
   <nav id="tabs">
@@ -1173,9 +1173,17 @@
             <div class="sub" style="margin-top:6px">ℹ️ Ο κανόνας 35/12/53 <strong>δεν είναι λογιστικός νόμος</strong>, αλλά η διεθνώς γνωστή μέθοδος <em>Profit First</em> για αυτοαπασχολούμενους — προστατεύει από το να ξοδευτούν προκαταβολές, πάγια ή ΦΠΑ. Τα ποσοστά αλλάζουν ανά έτος από την καρτέλα <strong>Πάγια</strong>.</div>
           </div>
           <div style="border-top:1px solid var(--line);padding-top:8px">
-            <strong>Β) Η 100% κοινώς αποδεκτή λογιστική/ταμειακή φόρμουλα (Πραγματικό Cash Flow):</strong><br>
-            <code>Πραγματικό Καθαρό Πλεόνασμα = (Εισπράξεις Επιχείρησης − Πραγματικές Εκροές) + (Προσωπικά Έσοδα − Προσωπικά Έξοδα) − Εκκρεμής ΦΠΑ</code>
-            <div class="sub" style="margin-top:4px">Επειδή τα πραγματικά πάγια/έξοδα μιας χρονιάς μπορεί να είναι 28% ή 42% (όχι ακριβώς 35%), στην καρτέλα <strong>🏦 Συνολικά</strong> βλέπεις <strong>πρώτα το πραγματικό Cash Flow</strong> (τι πραγματικό μετρητό έμεινε) και δίπλα τον <strong>έλεγχο 35/12/53</strong> (αν τα έξοδα του σπιτιού χώρεσαν μέσα στο προσωπικό όφελος).</div>
+            <strong>Β) Πραγματικό Cash Flow &amp; «Καθαρό Αποθεματικό» (Τι υπάρχει σε Μετρητά + Τράπεζα):</strong><br>
+            <code>Πραγματικό Καθαρό Πλεόνασμα = (Εισπράξεις Επιχείρησης − Πραγματικές Εκροές) + (Προσωπικά Έσοδα − Προσωπικά Έξοδα) − Εκκρεμής ΦΠΑ</code><br>
+            <code>Καθαρό Αποθεματικό → Επόμενο Έτος = Αφετηρία προηγ. έτους + Πραγματικό Καθαρό Πλεόνασμα</code>
+            <div class="sub" style="margin-top:4px">💵 <strong>Τι σημαίνει «Καθαρό Αποθεματικό»:</strong> Είναι το πραγματικό διαθέσιμο κεφάλαιο που υπάρχει <strong>αυτή τη στιγμή σε μετρητά και τράπεζα</strong> (Επιχείρηση + Προσωπικό), αφού βγάλεις στην άκρη τον εκκρεμή ΦΠΑ.</div>
+          </div>
+          <div style="border-top:1px solid var(--line);padding-top:8px">
+            <strong>Γ) Πώς βγαίνει το «Συνδυαστικό Αποθεματικό Κουμπαράδων» (στην καρτέλα 🏦 Συνολικά):</strong><br>
+            <code>1. Διαθέσιμο Σπιτιού = Ετήσιο Προσωπικό Όφελος (από δουλειά) + Προσωπικά Έσοδα (Πορτοφόλι)</code><br>
+            <code>2. Υπόλοιπο Σπιτιού = Διαθέσιμο Σπιτιού − Πραγματικά Προσωπικά Έξοδα (Πορτοφόλι)</code><br>
+            <code>3. Συνδυαστικό Αποθεματικό Κουμπαράδων = Σωρευτικό Αποθεματικό Επιχείρησης + Υπόλοιπο Σπιτιού</code>
+            <div class="sub" style="margin-top:4px">Αν τα έξοδα του σπιτιού είναι λιγότερα από το Διαθέσιμο Σπιτιού, το περίσσευμα <strong>προστίθεται</strong> στο Αποθεματικό Επιχείρησης. Αν το ξεπερνούν, η υπέρβαση <strong>αφαιρείται</strong> από αυτό.</div>
           </div>
         </div>
       </details>
@@ -1243,7 +1251,7 @@
 <script>
 (function(){
   var APP_INFO = {
-    version: 'v17.9',
+    version: 'v17.10',
     updated: '02/01/2027',
     buildDate: '2027-01-02',
     storageKey: 'tn_cashflow_v13',
@@ -6120,7 +6128,7 @@
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Καθαρό Επιχείρησης ('+esc(selectedYear)+')</div><div class="kpi '+(bizCashDiff>=0?'ok':'bad')+'" style="font-size:19px">'+fmt(bizCashDiff)+'</div><div class="sub">Είσπρ. '+fmt(ctx.incYear)+' − Εκρ. '+fmt(ctx.outYear)+'</div></div>'+
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Προσωπικά Πορτοφολιού ('+esc(selectedYear)+')</div><div class="kpi '+(persNetYear>=0?'ok':'warn')+'" style="font-size:19px">'+fmt(persNetYear)+'</div><div class="sub">Έσοδα '+fmt(persIncYear)+' − Έξοδα '+fmt(persExpYear)+'</div></div>'+
       '<div class="card" style="background:var(--panel-2)"><div class="sub">Πραγματικό Καθαρό Πλεόνασμα Έτους</div><div class="kpi '+(realNetSurplusYear>=0?'ok':'bad')+'" style="font-size:20px">'+fmt(realNetSurplusYear)+'</div><div class="sub">'+(deductVat ? 'Μετά εκκρεμή ΦΠΑ ('+fmt(pendingVat)+')' : 'Χωρίς αφαίρεση εκκρεμούς ΦΠΑ')+'</div></div>'+
-      '<div class="card" style="background:rgba(34,197,94,0.10);border-color:rgba(34,197,94,0.45)"><div class="sub">Καθαρό Αποθεματικό → '+esc(nextYrStr)+'</div><div class="kpi '+(realNextYearReserve>=0?'ok':'bad')+'" style="font-size:21px">'+fmt(realNextYearReserve)+'</div><div class="sub">Αφετηρία '+esc(prevYrStr)+' ('+fmt(startCarryTotal)+') + Πλεόνασμα έτους</div></div>';
+      '<div class="card" style="background:rgba(34,197,94,0.10);border-color:rgba(34,197,94,0.45)"><div class="sub">Καθαρό Αποθεματικό → '+esc(nextYrStr)+' (Μετρητά + Τράπεζα)</div><div class="kpi '+(realNextYearReserve>=0?'ok':'bad')+'" style="font-size:21px">'+fmt(realNextYearReserve)+'</div><div class="sub">Ό,τι υπάρχει αυτή τη στιγμή σε μετρητά &amp; τράπεζα (αφετηρία '+esc(prevYrStr)+' '+fmt(startCarryTotal)+' + πλεόνασμα)</div></div>';
 
     if(cashBdEl){
       cashBdEl.innerHTML = '<div class="hint"><strong>Φόρμουλα Cash Flow:</strong> (Εισπράξεις Επιχείρησης '+fmt(ctx.incYear)+' − Εκροές '+fmt(ctx.outYear)+') + (Προσωπικά Έσοδα '+fmt(persIncYear)+' − Προσωπικά Έξοδα '+fmt(persExpYear)+')'+(deductVat ? ' − Εκκρεμής ΦΠΑ '+fmt(pendingVat) : '')+' = <strong>'+fmt(realNetSurplusYear)+'</strong>. Ξεχωριστά (εκτός ελεύθερου): Δεσμευμένο Τρόπου Β <strong>'+fmt(ctx.heldAll)+'</strong> · Εκκρεμής ΦΠΑ <strong>'+fmt(pendingVat)+'</strong>.</div>';
